@@ -1,6 +1,6 @@
 {
 'use strict';
-const SITE_URL = 'https://claude.ai/artifact/Fzt53XXe36EteqRt9J9mqN';   // endereço público do site
+const SITE_URL = 'https://lidomar-me.github.io/';   // endereço público do site
 const D = window.LIDO;
 try { if (window.top !== window.self) document.documentElement.classList.add('emb'); } catch (e) { document.documentElement.classList.add('emb'); }
 const ALB = D.albuns, BY = Object.fromEntries(ALB.map(a => [a.slug, a]));
@@ -284,11 +284,13 @@ let shObj = null, shF = 0;
 const baseURL = () => (SITE_URL || location.href.split('#')[0]);
 function abreShare(x) {
   const t = tid(x), a = t ? t.a : BY[x];
-  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + (t ? linkT(t) : linkA(a)) };
+  const tt = t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
+  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + (t ? linkT(t) : linkA(a)), faixa: tt };
   $('#shArt').src = shObj.img || ''; $('#shNome').textContent = shObj.titulo;
   $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
   $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(`Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`);
-  $('#shPng').hidden = true; $('#shAviso').textContent = '';
+  $('#shPng').hidden = true; $('#shAviso').textContent = ''; limpaMidia();
+  $('#shVid').hidden = !shObj.faixa;
   pintaFundos(); abre(folha, shVeu);
 }
 function pintaFundos() {
@@ -299,26 +301,118 @@ function fechaShare() { fecha(folha, shVeu); }
 $('#shFundos').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; shF = +b.dataset.f; pintaFundos(); $('#shPng').hidden = true; });
 $('#shX').onclick = fechaShare; shVeu.onclick = fechaShare;
 $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(shObj.link); toast('Link copiado'); } catch (e) { $('#shAviso').textContent = 'Copie o link: ' + shObj.link; } };
-$('#shImg').onclick = () => {
-  const f = FUNDOS[shF], cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
-  const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 1920);
-  gr.addColorStop(0, f[0]); gr.addColorStop(1, f[1]); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
-  const im = new Image();
-  im.onload = () => {
-    const tx = f[2] ? '#F5EBDD' : '#3A342C';
-    g.save(); g.shadowColor = 'rgba(40,20,5,.45)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
-    roundRect(g, 140, 360, 800, 800, 26); g.clip(); g.drawImage(im, 140, 360, 800, 800); g.restore();
-    g.fillStyle = tx; g.textAlign = 'center';
-    g.font = '800 72px Inter, sans-serif'; quebra(g, shObj.titulo, 540, 1300, 900, 84);
-    g.font = '600 44px Inter, sans-serif'; g.globalAlpha = .8; g.fillText('Lidomar', 540, 1470);
-    g.font = '600 34px Inter, sans-serif'; g.globalAlpha = .65; g.fillText($('#shEnd').textContent, 540, 1780); g.globalAlpha = 1;
-    g.font = '500 40px Cinzel, Georgia, serif'; g.fillText('L I D O M A R', 540, 230);
+/* Cartão (imagem 9:16) desenhado em canvas; base da imagem e do vídeo */
+function carregaImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
+function desenhaCard(g, W, H, im, opt = {}) {
+  const f = FUNDOS[shF], k = W / 1080, tx = f[2] ? '#F5EBDD' : '#3A342C';
+  g.save(); g.scale(k, k);
+  const gr = g.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, f[0]); gr.addColorStop(1, f[1]); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  const z = opt.zoom || 1, s = 800 * z, x = 540 - s / 2, y = 760 - s / 2;
+  g.save(); g.shadowColor = 'rgba(40,20,5,.45)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
+  roundRect(g, x, y, s, s, 26); g.fillStyle = '#000'; g.fill(); g.restore();
+  g.save(); roundRect(g, x, y, s, s, 26); g.clip(); if (im) g.drawImage(im, x, y, s, s); g.restore();
+  g.fillStyle = tx; g.textAlign = 'center';
+  g.font = '800 72px Inter, sans-serif'; quebra(g, shObj.titulo, 540, 1300, 900, 84);
+  g.font = '600 44px Inter, sans-serif'; g.globalAlpha = .8; g.fillText('Lidomar', 540, 1470);
+  g.font = '600 34px Inter, sans-serif'; g.globalAlpha = .7; g.fillText(baseURL().replace(/^https?:\/\//, '').replace(/\/$/, ''), 540, 1800); g.globalAlpha = 1;
+  g.font = '500 40px Cinzel, Georgia, serif'; g.fillText('L I D O M A R', 540, 230);
+  if (opt.prog == null) {
     g.beginPath(); g.arc(880, 1560, 58, 0, 7); g.fillStyle = tx; g.fill();
     g.fillStyle = f[2] ? '#3A342C' : '#FFFFFF'; g.beginPath(); g.moveTo(862, 1528); g.lineTo(862, 1592); g.lineTo(912, 1560); g.closePath(); g.fill();
-    cv.toBlob(b => { if (!b) return; $('#shPngImg').src = URL.createObjectURL(b); $('#shPng').hidden = false; }, 'image/png');
-  };
-  im.src = shObj.img;
+  } else {
+    // barras de som + progresso
+    const n = 28, bw = 14, gap = 12, x0 = 540 - (n * (bw + gap) - gap) / 2;
+    g.fillStyle = tx;
+    for (let i = 0; i < n; i++) { const v = opt.niveis ? opt.niveis[i] : .3; const h = 16 + v * 110; g.globalAlpha = .55 + v * .45; roundRect(g, x0 + i * (bw + gap), 1600 - h / 2, bw, h, 7); g.fill(); }
+    g.globalAlpha = .25; roundRect(g, 140, 1700, 800, 8, 4); g.fill();
+    g.globalAlpha = 1; roundRect(g, 140, 1700, Math.max(8, 800 * opt.prog), 8, 4); g.fill();
+  }
+  g.restore();
+}
+function limpaMidia() { const m = $('#shMidia'); if (m) { m.hidden = true; m.innerHTML = ''; } $('#shPng').hidden = true; }
+function mostraMidia(html) { const m = $('#shMidia'); m.innerHTML = html; m.hidden = false; m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+async function compartilhaArquivo(file) {
+  const dados = { files: [file], title: shObj.titulo, text: `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}` };
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share(dados); } catch (e) { if (e.name !== 'AbortError') $('#shAviso').textContent = 'Não foi possível abrir o compartilhamento. Use o botão Baixar.'; }
+  } else $('#shAviso').textContent = 'Este navegador não envia arquivos direto. Baixe e poste pelo app.';
+}
+let shArq = null;
+$('#shImg').onclick = async () => {
+  limpaMidia(); $('#shAviso').textContent = '';
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+  let im = null; try { im = await carregaImg(shObj.img); } catch (e) {}
+  desenhaCard(cv.getContext('2d'), 1080, 1920, im);
+  cv.toBlob(b => {
+    if (!b) return; shArq = new File([b], 'lidomar-' + slugify(shObj.titulo) + '.png', { type: 'image/png' });
+    const u = URL.createObjectURL(b);
+    mostraMidia(`<img src="${u}" alt="Cartão para Stories"><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>No celular, “Enviar / postar” abre o WhatsApp, o Instagram e outros apps.</p>`);
+  }, 'image/png');
 };
+const slugify = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'faixa';
+function tipoVideo() {
+  if (!window.MediaRecorder) return '';
+  return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+}
+async function trechoAudio(t, dur) {
+  // pega só os bytes do trecho (MP3 de taxa constante: 64 kbps nas prévias, 96 kbps nas completas)
+  const kbps = /\/pv2\//.test(t.audio) ? 64 : 96, bps = kbps * 125;
+  const ini = t.completa ? Math.min(Math.max(0, (t.seg || 60) * .3), Math.max(0, (t.seg || 0) - dur)) : OF(t);
+  const a = Math.floor(ini * bps), b = Math.floor((ini + dur + 1.5) * bps);
+  const r = await fetch(t.audio, { headers: { Range: `bytes=${a}-${b}` } });
+  let buf = await r.arrayBuffer();
+  if (r.status === 200 && buf.byteLength > b) buf = buf.slice(a, b + 1);
+  return buf;
+}
+$('#shVid').onclick = async () => {
+  const t = shObj.faixa, tipo = tipoVideo(); limpaMidia();
+  if (!t || !tipo || !HTMLCanvasElement.prototype.captureStream) { $('#shAviso').textContent = 'Este navegador não grava vídeo. Use a imagem.'; return; }
+  const DUR = Math.min(15, t.completa ? 15 : (PV(t) || 15) - .5);
+  const btn = $('#shVid'); btn.disabled = true; au.pause();
+  $('#shAviso').textContent = 'Preparando o vídeo…';
+  let ctx;
+  try {
+    const [im, ab] = await Promise.all([carregaImg(shObj.img).catch(() => null), trechoAudio(t, DUR)]);
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const audioBuf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
+    const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const base = document.createElement('canvas'); base.width = W; base.height = H;
+    const vs = cv.captureStream(30), dest = ctx.createMediaStreamDestination();
+    const src = ctx.createBufferSource(); src.buffer = audioBuf;
+    const an = ctx.createAnalyser(); an.fftSize = 64; const ganho = ctx.createGain(); ganho.gain.value = 1;
+    src.connect(ganho); ganho.connect(dest); ganho.connect(an); ganho.connect(ctx.destination);
+    // fade de entrada e saída
+    ganho.gain.setValueAtTime(0, ctx.currentTime); ganho.gain.linearRampToValueAtTime(1, ctx.currentTime + .6);
+    ganho.gain.setValueAtTime(1, ctx.currentTime + DUR - 1.2); ganho.gain.linearRampToValueAtTime(0, ctx.currentTime + DUR);
+    const stream = new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+    const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
+    const partes = []; rec.ondataavailable = e => { if (e.data && e.data.size) partes.push(e.data); };
+    const fim = new Promise(ok => { rec.onstop = ok; });
+    const fd = new Uint8Array(an.frequencyBinCount), t0 = performance.now();
+    let rodando = true;
+    const quadro = () => {
+      if (!rodando) return;
+      const p = Math.min(1, (performance.now() - t0) / 1000 / DUR);
+      an.getByteFrequencyData(fd);
+      const niveis = Array.from({ length: 28 }, (_, i) => (fd[Math.min(fd.length - 1, 1 + Math.floor(i * (fd.length - 2) / 28))] || 0) / 255);
+      desenhaCard(g, W, H, im, { prog: p, niveis, zoom: 1 + .03 * Math.sin(p * Math.PI) });
+      $('#shAviso').textContent = `Gravando o vídeo com a música… ${Math.ceil(DUR * (1 - p))} s`;
+      requestAnimationFrame(quadro);
+    };
+    rec.start(250); src.start(0, 0, DUR); quadro();
+    await new Promise(ok => setTimeout(ok, DUR * 1000 + 150));
+    rodando = false; rec.stop(); src.stop(); await fim;
+    const ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(partes, { type: tipo.split(';')[0] });
+    shArq = new File([blob], `lidomar-${slugify(shObj.titulo)}.${ext}`, { type: blob.type });
+    const u = URL.createObjectURL(blob);
+    $('#shAviso').textContent = '';
+    mostraMidia(`<video src="${u}" controls playsinline></video><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de 15 s com a música. Escolha WhatsApp ou Instagram (Stories, Reels ou Direct).${ext === 'webm' ? ' Se o app não aceitar, use a imagem.' : ''}</p>`);
+  } catch (e) {
+    $('#shAviso').textContent = 'Não foi possível gerar o vídeo aqui. Use a imagem.';
+  } finally { btn.disabled = false; try { ctx && ctx.close(); } catch (e) {} }
+};
+$('#shMidia').addEventListener('click', e => { if (e.target.closest('[data-sh-enviar]') && shArq) compartilhaArquivo(shArq); });
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function quebra(g, s, x, y, max, lh) { const w = s.split(' '); let l = ''; const ls = []; for (const p of w) { const tt = l ? l + ' ' + p : p; if (g.measureText(tt).width > max && l) { ls.push(l); l = p; } else l = tt; } ls.push(l); ls.forEach((L, i) => g.fillText(L, x, y + i * lh)); }
 let toastT;

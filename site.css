@@ -825,3 +825,14 @@ html.trava{overflow:hidden}
 .jan-lyr .ly-fim{height:40%}
 .janela{max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain}
 .jan-lyr{max-height:min(26vh,220px)}
+.sh-acoes{grid-template-columns:repeat(4,1fr)!important;display:grid;gap:6px}
+.sh-a{font-size:12.5px;text-align:center}
+.sh-a[disabled]{opacity:.5}
+.sh-midia{margin:6px 18px 4px;text-align:center}
+.sh-midia[hidden]{display:none}
+.sh-midia img,.sh-midia video{display:block;width:min(240px,62vw);aspect-ratio:9/16;object-fit:cover;margin:0 auto;border-radius:16px;box-shadow:0 18px 40px -18px rgba(0,0,0,.5);background:#111}
+.sh-mbtn{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.sh-mbtn .btn{height:46px;padding:0 18px;font-size:15px}
+.sh-mbtn .btn svg{width:18px;height:18px}
+.sh-midia p{font:500 13px/1.45 var(--ui);color:var(--texto2);margin:10px 8px 0}
+.sh-aviso:empty{display:none}
