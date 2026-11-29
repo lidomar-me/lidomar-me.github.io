@@ -25,7 +25,7 @@ const SG = D.singles.map((s, i) => ({ slug: 'single-' + i, single: i, titulo: s[
 SG.forEach(a => { BY[a.slug] = a; });
 function singleSet(i, x) {
   const a = SG[i]; if (!a) return; x = x || {};
-  const ok = s => typeof s === 'string' && (/^\/_blob\/[\w-]+$/.test(s) || /^(img|audio)\//.test(s));
+  const ok = s => typeof s === 'string' && (/^\/_blob\/[\w.-]+$/.test(s) || /^(img|audio)\//.test(s));
   a.capaUrl = ok(x.capa) ? x.capa : ''; a.capaThumb = ok(x.capaThumb) ? x.capaThumb : a.capaUrl;
   const au2 = ok(x.audio) ? x.audio : '', seg = +x.seg || 0;
   a.status = au2 ? 'publicado' : 'em-breve'; a.ano = +x.ano || 2026;
@@ -925,7 +925,7 @@ const GAL = () => VIVO.galeria || D.galeria;
 const DEST = () => { const s = (VIVO.config && VIVO.config.album) || D.destaque.album; return BY[s] && BY[s].status === 'publicado' ? BY[s] : PA; };
 const DEST_SINGLE = () => { const c = VIVO.config || D.destaque; if (!c || c.tipo !== 'single') return null; const i = D.singles.findIndex(s => s[0] === c.single); return i >= 0 ? [D.singles[i], i] : null; };
 const txt = v => typeof v === 'string' ? v : '';
-const srcOk = s => typeof s === 'string' && (/^img\//.test(s) || /^\/_blob\/[\w-]+$/.test(s) || /^https:\/\//.test(s));
+const srcOk = s => typeof s === 'string' && (/^img\//.test(s) || /^\/_blob\/[\w.-]+$/.test(s) || /^https:\/\//.test(s));
 
 function heroSingle([s, i]) {
   const cfg = VIVO.config || {}, h = [32, 18, 205, 140, 350, 260][i % 6];
@@ -1168,7 +1168,31 @@ function limpaComentario(s) {
 }
 
 /* Área do dono: o db só liga quando ele entra (o visitante não vê pedido de login) */
+/* Hospedagem própria (lidomar.me na Cloudflare): dados e arquivos pelo /api, login pelo Cloudflare Access */
+const CF = document.documentElement.dataset.backend === 'cf' || /(^|\.)lidomar\.me$|\.pages\.dev$/.test(location.hostname) || (location.port === '8788');
+const cfDoc = nome => ({
+  set: v => fetch('/api/admin/doc/' + nome, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(v) }).then(r => { if (!r.ok) throw new Error(r.status); }),
+  onSnapshot: (cb, err) => { fetch('/api/doc/' + nome, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => cb({ exists: v != null, data: () => v }), err || (() => {})); return () => {}; }
+});
+const CFDB = { doc: p => cfDoc(String(p).split('/').pop()) };
+const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': b.type || 'application/octet-stream' }, body: b }); if (!r.ok) throw new Error('upload ' + r.status); return r.json(); } };
+function aplicaDocs(db) {
+  db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
+  db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; reHero(); }, () => {});
+  db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reSingle(); }, () => {});
+}
+async function ligaAdminCF(pedido) {
+  try {
+    const r = await fetch('/api/admin/me', { credentials: 'same-origin', cache: 'no-store' });
+    const me = r.ok ? await r.json() : null;
+    if (!me || !me.admin) { if (pedido) toast('Entre pelo endereço lidomar.me/admin'); return; }
+    VIVO.db = CFDB; VIVO.assets = CFASSETS; VIVO.adm = true; store.set('lidoAdm', true);
+    reHero(); reArtes(); reSingle(); admMenu();
+    if (pedido) toast('Modo de administração ligado');
+  } catch (e) { if (pedido) toast('Não foi possível entrar agora.'); }
+}
 async function ligaAdmin(pedido) {
+  if (CF) return ligaAdminCF(pedido);
   const cl = window.claude; if (!cl || !cl.use) { if (pedido) toast('A administração abre dentro do Claude.'); return; }
   try {
     const user = await cl.use('user');
@@ -1178,23 +1202,22 @@ async function ligaAdmin(pedido) {
     if (!db) { if (pedido) toast('Entre na sua conta do Claude para administrar.'); return; }
     VIVO.adm = true; store.set('lidoAdm', true);
     VIVO.assets = await cl.use('assets');
-    db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
-    db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; reHero(); }, () => {});
-    db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reSingle(); }, () => {});
+    aplicaDocs(db);
     reHero(); reArtes(); reSingle(); admMenu();
     if (pedido) toast('Modo de administração ligado');
   } catch (e) { if (pedido) toast('Não foi possível entrar agora.'); }
 }
 function reSingle() { const h = decodeURIComponent(location.hash.slice(1)); if (/^a-single-/.test(h) && !$('#admDlg')) { const y = scrollY; rota(); scrollTo(0, y); } }
 function admMenu() { const b = $('#mtEntrar'); if (b) b.querySelector('span').textContent = VIVO.adm ? 'Administração ligada' : 'Entrar (administração)'; }
-const MODO_ADMIN = document.documentElement.dataset.admin === '1';
-const ADMIN_URL = document.documentElement.dataset.adminUrl || '';
+const MODO_ADMIN = document.documentElement.dataset.admin === '1' || (CF && /^\/admin\/?$/.test(location.pathname));
+const ADMIN_URL = CF ? '/admin' : (document.documentElement.dataset.adminUrl || '');
+if (CF) aplicaDocs(CFDB);
 if (MODO_ADMIN) ligaAdmin(false);
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-entrar]')) return;
   e.preventDefault();
   if (MODO_ADMIN) { if (!VIVO.adm) ligaAdmin(true); else toast('Administração já está ligada'); }
-  else if (ADMIN_URL) window.open(ADMIN_URL, '_blank', 'noopener');
+  else if (ADMIN_URL) { if (CF) location.href = ADMIN_URL; else window.open(ADMIN_URL, '_blank', 'noopener'); }
 });
 
 /* Edição dos singles: capa e MP3 */
@@ -1217,6 +1240,20 @@ function salvaSg(m) {
   VIVO.singles = m; SG.forEach((a, i) => singleSet(i, m[a.titulo])); reSingle(); status('Salvando…');
   VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/singles').set({ lista: m })).then(() => status('Salvo'), () => status('Não foi possível salvar. Tente de novo.'));
 }
+/* MP3 acima de 128 kbps é convertido para 96 kbps antes de subir, para o site continuar leve */
+async function mp3Leve(f, seg, aviso) {
+  const kbps = seg ? f.size * 8 / seg / 1000 : 999;
+  if (kbps <= 130 && f.size <= 12 * 1024 * 1024) return f;
+  aviso && aviso('Convertendo para 96 kbps…');
+  const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
+  const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
+  return await new Promise((ok, falha) => {
+    const w = new Worker('mp3w.js');
+    w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 96 kbps… ' + Math.round(e.data.p * 100) + '%'); };
+    w.onerror = er => { w.terminate(); falha(er); };
+    w.postMessage({ L, R, rate: ab.sampleRate, kbps: 96 });
+  });
+}
 const duracao = f => new Promise(r => { const x = new Audio(); x.preload = 'metadata'; x.onloadedmetadata = () => { r(x.duration || 0); URL.revokeObjectURL(x.src); }; x.onerror = () => r(0); x.src = URL.createObjectURL(f); });
 main.addEventListener('change', async e => {
   if (!VIVO.adm || !VIVO.assets) return;
@@ -1227,12 +1264,12 @@ main.addEventListener('change', async e => {
     const mp = copiaSg(), x = mp[a.titulo] = mp[a.titulo] || {};
     if (c) { status('Enviando a capa…'); const big = await reduz(f, 1200), small = await reduz(f, 400); const A = await VIVO.assets.upload(big), B = await VIVO.assets.upload(small); x.capa = '/_blob/' + A.id; x.capaThumb = '/_blob/' + B.id; }
     else {
-      if (f.size > 20 * 1024 * 1024) { status('O MP3 passa de 20 MB. Exporte em 192 kbps ou menos.'); return; }
+      if (f.size > 80 * 1024 * 1024) { status('O MP3 passa de 80 MB. Exporte em 320 kbps ou menos.'); return; }
       status('Lendo as meta tags…'); const tg = await lerID3(f).catch(() => ({}));
       if (tg.comentario && !x.desc) x.desc = limpaComentario(tg.comentario);
       if (tg.letra && !x.letra) x.letra = tg.letra.slice(0, 12000);
       if (tg.ano && !x.ano) x.ano = +tg.ano || undefined;
-      status('Enviando o MP3…'); const seg = await duracao(f); const A = await VIVO.assets.upload(f); x.audio = '/_blob/' + A.id; x.seg = Math.round(seg);
+      const seg = await duracao(f); const leve = await mp3Leve(f, seg, status); status('Enviando o MP3…'); const A = await VIVO.assets.upload(leve); x.audio = '/_blob/' + A.id; x.seg = Math.round(seg);
     }
     salvaSg(mp);
   } catch (err) { status('Falha no envio. Tente de novo.'); }
