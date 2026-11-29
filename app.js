@@ -640,7 +640,7 @@ function albumPg(slug) {
 function avisoPrevia(a) {
   const fx = (a && a.faixas || []).filter(t => t.audio), k = fx.filter(t => t.completa).length;
   if (!fx.length) return '';
-  const txt = k >= fx.length ? 'Álbum completo para ouvir aqui' : (k > 1 ? `${k} primeiras faixas completas` : '1ª faixa completa') + ' · demais em prévia de 30 s';
+  const txt = k >= fx.length ? (a.exclusivo ? 'Álbum completo · exclusivo no site, antes das plataformas' : 'Álbum completo para ouvir aqui') : (k > 1 ? `${k} primeiras faixas completas` : '1ª faixa completa') + ' · demais em prévia de 30 s';
   const mais = k >= fx.length ? '' : '<span class="pv-mais"> · álbum completo nas plataformas, ao fim da lista</span>';
   return `<p class="alb-desc previa">${icon('play')}<span>${txt}</span>${mais}</p>`;
 }
