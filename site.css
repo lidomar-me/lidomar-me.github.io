@@ -815,3 +815,13 @@ html.trava{overflow:hidden}
 @media (max-width:860px){:root{--topo:calc(56px + var(--sat))}}
 .topo{padding-top:var(--sat)}
 .player,.lb,.janela{padding-top:var(--sat)}
+/* Letra na janela "Ouça enquanto navega" */
+.jan-lyr{position:relative;max-height:min(30vh,240px);overflow-y:auto;margin:12px 0 4px;padding:4px 14px 0;text-align:left;border-radius:14px;background:color-mix(in srgb,var(--cartao) 55%,transparent);scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 80%,transparent);mask-image:linear-gradient(180deg,transparent,#000 12%,#000 80%,transparent)}
+.jan-lyr[hidden]{display:none}
+.jan-lyr::-webkit-scrollbar{display:none}
+.jan-lyr .ly{font-size:17px;padding:5px 0}
+.jan-lyr .ly.gap{margin-top:12px}
+.jan-lyr .ly-ini{font-size:18px;padding:10px 0 2px}
+.jan-lyr .ly-fim{height:40%}
+.janela{max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain}
+.jan-lyr{max-height:min(26vh,220px)}

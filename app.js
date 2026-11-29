@@ -214,7 +214,7 @@ let ultimoFoco = null;
 function abre(el, veu) { ultimoFoco = document.activeElement; el.hidden = false; if (veu) veu.hidden = false; const f = el.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
 function fecha(el, veu) { el.hidden = true; if (veu) veu.hidden = true; if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus({ preventScroll: true }); }
 const jan = $('#janela'), janVeu = $('#janVeu'), pl = $('#player'), folha = $('#folha'), shVeu = $('#shVeu');
-const abreJanela = () => { ui(); janRender(); abre(jan, janVeu); };
+const abreJanela = () => { ui(); janRender(); lyrRender(tid(atual() || faixaDoDia())); abre(jan, janVeu); lyrI = -2; lyrTempo(); };
 const fechaJanela = () => fecha(jan, janVeu);
 const abrePlayer = () => { fechaJanela(); ui(); lyrRender(tid(atual())); abre(pl); lyrI = -2; lyrTempo(); document.documentElement.style.overflow = 'hidden'; filaRender(); };
 const fechaPlayer = () => { pl.classList.remove('fila-on'); fecha(pl); document.documentElement.style.overflow = ''; };
@@ -234,8 +234,8 @@ function filaRender() {
   const at = ol.querySelector('.atual'); if (at) at.scrollIntoView({ block: 'nearest' });
 }
 mqWide.addEventListener('change', filaRender);
-$('#musBar').onclick = () => { if (tocando()) au.pause(); abreJanela(); };
-$('#musHead').onclick = () => { if (P.iniciou) alterna(); else abreJanela(); };
+$('#musBar').onclick = () => { if (!P.iniciou) tocaDia(); abrePlayer(); };
+$('#musHead').onclick = () => { if (!mqWide.matches) { if (!P.iniciou) tocaDia(); return abrePlayer(); } if (P.iniciou) alterna(); else abreJanela(); };
 $('#janPP').onclick = alterna;
 $('#janPrev').onclick = anterior; $('#janNext').onclick = () => proxima();
 $('#janMin').onclick = fechaJanela; $('#janVoltar').onclick = fechaJanela; janVeu.onclick = fechaJanela;
@@ -622,29 +622,37 @@ function sobre() {
 /* ---- Letra sincronizada (abaixo do player) ---- */
 let lyrI = -2, lyrUser = 0;
 const LY = t => t && (t.ly || (t.sync ? t.sync.map(([b, e, x], i, a) => [b, x, i > 0 && b - a[i - 1][1] > 2.4]) : null));
+function lyrHTML(L) { return '<div class="ly-ini" aria-hidden="true">♪</div>' + L.map(([b, x, gap]) => `<p class="ly${gap ? ' gap' : ''}${b == null ? ' sem' : ''}"${b != null ? ` data-lt="${b}"` : ''}>${esc(x)}</p>`).join('') + '<div class="ly-fim"></div>'; }
 function lyrRender(t) {
-  const box = $('#lyrCorpo'); if (!box) return;
+  const box = $('#lyrCorpo'), jb = $('#janLyr'); if (!box) return;
   const L = LY(t);
-  pl.classList.toggle('tem-lyr', !!L);
-  if (!L) { box.innerHTML = ''; box.dataset.id = ''; return; }
+  pl.classList.toggle('tem-lyr', !!L); jb.hidden = !L;
+  if (!L) { box.innerHTML = jb.innerHTML = ''; box.dataset.id = ''; return; }
   if (box.dataset.id === t.id) return;
   box.dataset.id = t.id; lyrI = -2;
   const temTempo = L.some(x => x[0] != null);
   $('#lyrSinc').textContent = !temTempo ? '' : t.completa ? 'sincronizada' : 'sincronizada na prévia';
   const cad = $('#lyrCad'); cad.hidden = t.a.slug !== 'parabolas'; cad.href = '#parabolas-' + nn(t.n);
-  box.innerHTML = '<div class="ly-ini" aria-hidden="true">♪</div>' + L.map(([b, x, gap]) => `<p class="ly${gap ? ' gap' : ''}${b == null ? ' sem' : ''}"${b != null ? ` data-lt="${b}"` : ''}>${esc(x)}</p>`).join('') + '<div class="ly-fim"></div>';
-  box.scrollTop = 0;
+  box.innerHTML = jb.innerHTML = lyrHTML(L);
+  box.scrollTop = jb.scrollTop = 0;
 }
 function lyrTempo() {
-  if (pl.hidden || !pl.classList.contains('tem-lyr')) return;
+  const plOn = !pl.hidden && pl.classList.contains('tem-lyr'), jOn = !jan.hidden && !$('#janLyr').hidden;
+  if (!plOn && !jOn) return;
   const t = tid(atual()); const L = LY(t); if (!L) return;
   const c = au.currentTime - OF(t) + 0.2; let i = -1;
   L.forEach((x, k) => { if (x[0] != null && x[0] <= c) i = k; });
   if (i === lyrI) return; lyrI = i;
-  const box = $('#lyrCorpo'), ps = box.querySelectorAll('.ly');
-  ps.forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('ja', k < i && i >= 0); });
-  if (Date.now() - lyrUser > 4000 && i >= 0) { const alvo = ps[i]; box.scrollTo({ top: Math.max(0, alvo.offsetTop - box.clientHeight * 0.36), behavior: 'smooth' }); }
+  [$('#lyrCorpo'), $('#janLyr')].forEach(box => {
+    const ps = box.querySelectorAll('.ly');
+    ps.forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('ja', k < i && i >= 0); });
+    if (Date.now() - lyrUser > 4000 && i >= 0 && ps[i] && box.clientHeight) box.scrollTo({ top: Math.max(0, ps[i].offsetTop - box.clientHeight * 0.36), behavior: 'smooth' });
+  });
 }
+['#janLyr'].forEach(sel => {
+  $(sel).addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; au.currentTime = OF(t) + +p.dataset.lt; lyrUser = 0; if (au.paused) au.play(); });
+  ['wheel', 'touchmove'].forEach(ev => $(sel).addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
+});
 $('#lyrCorpo').addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; au.currentTime = OF(t) + +p.dataset.lt; lyrUser = 0; if (au.paused) au.play(); });
 ['wheel', 'touchmove'].forEach(ev => $('#lyrCorpo').addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
 $('#lyrCad').addEventListener('click', e => { e.preventDefault(); const t = tid(atual()); if (!t) return; aba = 'letra'; fechaPlayer(); location.hash = 'parabolas-' + nn(t.n); });
@@ -691,7 +699,7 @@ main.addEventListener('click', e => {
   const q = s => e.target.closest(s);
   let b;
   if ((b = q('[data-play=dia]'))) { const d = faixaDoDia(); return atual() === d && P.iniciou ? alterna() : tocaDia(); }
-  if ((b = q('[data-play-album]'))) { const s = b.dataset.playAlbum; return P.origem === 'a:' + s && P.iniciou ? alterna() : tocaAlbum(s); }
+  if ((b = q('[data-play-album]'))) { const s = b.dataset.playAlbum; if (P.origem === 'a:' + s && P.iniciou) return alterna(); tocaAlbum(s); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-col]'))) { const s = b.dataset.playCol; if (P.origem === 'c:' + s && P.iniciou) return alterna(); const ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); return tocaLista(ids, ids[0], 'c:' + s); }
   if ((b = q('[data-shuf-col]'))) { const s = b.dataset.shufCol, ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); P.shuffleManual = true; store.set('shuf', true); montaFila(ids, ids[Math.floor(Math.random() * ids.length)], true); P.origem = 'c:' + s; return carrega(atual()); }
   if ((b = q('[data-play-id]'))) return tocaOuAlterna(b.dataset.playId);
