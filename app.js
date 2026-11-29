@@ -393,7 +393,7 @@ function inicioQuadro(u8) {
   return 0;
 }
 async function trechoAudio(t, dur) {
-  const kbps = /\/pv2\//.test(t.audio) ? 64 : 96, bps = kbps * 125;
+  const kbps = /\/(pv2|f64)\//.test(t.audio) ? 64 : 96, bps = kbps * 125;
   const ini = t.completa ? Math.min(Math.max(0, (t.seg || 60) * .3), Math.max(0, (t.seg || 0) - dur)) : OF(t);
   const a = Math.floor(ini * bps), b = Math.floor((ini + dur + 2) * bps);
   const r = await fetch(t.audio, { headers: { Range: `bytes=${a}-${b}` } });
@@ -631,12 +631,19 @@ function albumPg(slug) {
    </div></div>
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
    ${a.desc ? `<p class="alb-desc">${esc(a.desc)}</p>` : ''}
-   ${ok && a.single == null ? `<p class="alb-desc previa">${icon('play')}<span>1ª faixa completa · demais em prévia de 30 s</span><span class="pv-mais"> · álbum completo nas plataformas, ao fim da lista</span></p>` : ''}
+   ${ok && a.single == null ? avisoPrevia(a) : ''}
    <ol class="lista">${a.faixas.map(t => linhaT(t, { num: true })).join('') || '<li class="vazio">A lista de faixas chega com o lançamento.</li>'}</ol>
    ${a.links && a.links.length ? `<div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${a.links.map(plat).join('')}</div></div>` : ''}
    ${irmaos.length ? `<section class="band"><div class="wrap"><div class="secao-tit"><h2>${c ? 'Mais de ' + esc(c.titulo) : a.single != null ? 'Outros singles' : 'Outros álbuns'}</h2></div><div class="fileira">${irmaos.map(x => albCard(x)).join('')}</div></div></section>` : ''}`;
 }
 
+function avisoPrevia(a) {
+  const fx = (a && a.faixas || []).filter(t => t.audio), k = fx.filter(t => t.completa).length;
+  if (!fx.length) return '';
+  const txt = k >= fx.length ? 'Álbum completo para ouvir aqui' : (k > 1 ? `${k} primeiras faixas completas` : '1ª faixa completa') + ' · demais em prévia de 30 s';
+  const mais = k >= fx.length ? '' : '<span class="pv-mais"> · álbum completo nas plataformas, ao fim da lista</span>';
+  return `<p class="alb-desc previa">${icon('play')}<span>${txt}</span>${mais}</p>`;
+}
 /* ---------------- Caderno de Parábolas ---------------- */
 const SECOES = [['apresentacao', 'Apresentação'], ['memorial', 'Memorial Descritivo'], ['jornada', 'A Jornada'], ['sonoridade', 'Sonoridade'], ['simbolos', 'Símbolos'], ['ilustracoes', 'Ilustrações']];
 const FINAIS = [['posfacio', 'Posfácio', '07'], ['ficha', 'Ficha técnica', '08']];
@@ -667,7 +674,7 @@ function parabolas() {
     <p class="alb-linha">Álbum · ${PA.ano} · 12 faixas · 49 min · Caderno da Obra</p>
     <div class="alb-acoes">${shareBtn('parabolas')}<button class="ic-btn" data-shuf-album="parabolas" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
    </div></div>
-   <p class="alb-desc previa">${icon('play')}<span>1ª faixa completa · demais em prévia de 30 s</span><span class="pv-mais"> · álbum completo nas plataformas, ao fim da lista</span></p>
+   ${avisoPrevia(D.albuns.find(x => x.slug === 'parabolas'))}
    <ol class="lista">${rows}</ol>
    <div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${PA.links.map(plat).join('')}</div></div>`);
 }
