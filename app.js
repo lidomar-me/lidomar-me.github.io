@@ -30,7 +30,19 @@ function singleSet(i, x) {
   const au2 = ok(x.audio) ? x.audio : '', seg = +x.seg || 0;
   a.status = au2 ? 'publicado' : 'em-breve'; a.ano = +x.ano || 2026;
   const t = { n: 1, title: a.titulo, audio: au2, seg, dur: seg ? fmt(seg) : '', of: 0, pv: seg, completa: !!au2 };
+  a.desc = typeof x.desc === 'string' ? x.desc.slice(0, 1200) : '';
+  if (typeof x.letra === 'string' && x.letra.trim()) t.ly = letraParaLy(x.letra);
   t.id = a.slug + ':1'; Object.defineProperty(t, 'a', { value: a }); a.faixas = [t]; TR[t.id] = t;
+}
+function letraParaLy(txt) {
+  const out = []; let gap = false;
+  for (const l of String(txt).replace(/\r/g, '').split('\n')) {
+    const s = l.trim();
+    if (!s || /^\[[^\]]*\]$/.test(s) || /^\([^)]*\)$/.test(s)) { gap = out.length > 0; continue; }
+    out.push([null, s.slice(0, 200), gap]); gap = false;
+    if (out.length > 300) break;
+  }
+  return out.length ? out : null;
 }
 const SGINFO = () => (VIVO_REF.singles) || D.singlesInfo || {};
 const VIVO_REF = {};
@@ -1112,6 +1124,42 @@ function editaDestaque() {
   desenha();
 }
 
+/* Leitura das meta tags ID3 do MP3 (título, ano, comentário e letra) */
+async function lerID3(file) {
+  const cab = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+  if (cab[0] !== 0x49 || cab[1] !== 0x44 || cab[2] !== 0x33) return {};
+  const ver = cab[3], tam = (cab[6] << 21) | (cab[7] << 14) | (cab[8] << 7) | cab[9];
+  const b = new Uint8Array(await file.slice(10, 10 + Math.min(tam, 2_000_000)).arrayBuffer());
+  const dec = (enc, u8) => {
+    try {
+      if (enc === 0) return new TextDecoder('latin1').decode(u8);
+      if (enc === 1) return new TextDecoder(u8[0] === 0xFE ? 'utf-16be' : 'utf-16le').decode(u8[0] === 0xFF || u8[0] === 0xFE ? u8.subarray(2) : u8);
+      if (enc === 2) return new TextDecoder('utf-16be').decode(u8);
+      return new TextDecoder('utf-8').decode(u8);
+    } catch (e) { return ''; }
+  };
+  const fimTexto = (u8, i, enc) => { if (enc === 1 || enc === 2) { for (; i + 1 < u8.length; i += 2) if (!u8[i] && !u8[i + 1]) return i; return u8.length; } for (; i < u8.length; i++) if (!u8[i]) return i; return u8.length; };
+  const r = {}; let p = 0;
+  while (p + 10 <= b.length) {
+    const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]); if (!/^[A-Z0-9]{4}$/.test(id)) break;
+    const n = ver === 4 ? ((b[p + 4] << 21) | (b[p + 5] << 14) | (b[p + 6] << 7) | b[p + 7]) : ((b[p + 4] << 24) | (b[p + 5] << 16) | (b[p + 6] << 8) | b[p + 7]) >>> 0;
+    const d = b.subarray(p + 10, p + 10 + n); p += 10 + n; if (!n) continue;
+    const enc = d[0];
+    if (id === 'TIT2') r.titulo = dec(enc, d.subarray(1)).replace(/\0+$/, '');
+    else if (id === 'TYER' || id === 'TDRC') r.ano = dec(enc, d.subarray(1)).slice(0, 4);
+    else if (id === 'COMM' || id === 'USLT') {
+      const z = fimTexto(d, 4, enc), ini = z + (enc === 1 || enc === 2 ? 2 : 1);
+      const txt = dec(enc, d.subarray(ini)).replace(/\0+$/, '').trim();
+      if (id === 'USLT' && txt) r.letra = r.letra || txt; else if (txt && !r.comentario) r.comentario = txt;
+    }
+  }
+  return r;
+}
+function limpaComentario(s) {
+  // tira a linha "Álbum | Artista | Data" e o aviso de direitos, deixando a descrição
+  return String(s).split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !/\|\s*Artista:/i.test(x) && !/todos os direitos/i.test(x)).join('\n\n').slice(0, 1200);
+}
+
 /* Área do dono: o db só liga quando ele entra (o visitante não vê pedido de login) */
 async function ligaAdmin(pedido) {
   const cl = window.claude; if (!cl || !cl.use) { if (pedido) toast('A administração abre dentro do Claude.'); return; }
@@ -1150,7 +1198,12 @@ function admSingle(a) {
    <label class="btn contorno">${icon('plus')}${t.audio ? 'Trocar MP3' : 'Enviar MP3'}<input type="file" accept="audio/mpeg,audio/mp3,.mp3" hidden data-sg-mp3="${a.single}"></label>
    ${t.audio ? `<button class="btn contorno" data-sg-tira="${a.single}">${icon('trash')}Tirar o MP3 (volta a "em breve")</button>` : ''}
    ${a.capaUrl ? `<button class="btn contorno" data-sg-tiracapa="${a.single}">${icon('trash')}Tirar a capa</button>` : ''}
-   <span class="adm-status" id="admStatus" role="status"></span></div>`;
+   <span class="adm-status" id="admStatus" role="status"></span>
+   <div class="adm-textos">
+    <label>Descrição<textarea rows="3" maxlength="1200" data-sg-desc="${a.single}" placeholder="Vem do comentário das meta tags do MP3; pode editar">${esc(a.desc || '')}</textarea></label>
+    <label>Letra<textarea rows="8" maxlength="12000" data-sg-letra="${a.single}" placeholder="Vem da letra (USLT) das meta tags do MP3; pode editar">${esc(((copiaSg()[a.titulo] || {}).letra) || '')}</textarea></label>
+    <button class="btn cheio" data-sg-textos="${a.single}">Salvar textos</button>
+   </div></div>`;
 }
 const copiaSg = () => JSON.parse(JSON.stringify(VIVO.singles || D.singlesInfo || {}));
 function salvaSg(m) {
@@ -1166,12 +1219,21 @@ main.addEventListener('change', async e => {
   try {
     const mp = copiaSg(), x = mp[a.titulo] = mp[a.titulo] || {};
     if (c) { status('Enviando a capa…'); const big = await reduz(f, 1200), small = await reduz(f, 400); const A = await VIVO.assets.upload(big), B = await VIVO.assets.upload(small); x.capa = '/_blob/' + A.id; x.capaThumb = '/_blob/' + B.id; }
-    else { if (f.size > 20 * 1024 * 1024) { status('O MP3 passa de 20 MB. Exporte em 192 kbps ou menos.'); return; } status('Enviando o MP3…'); const seg = await duracao(f); const A = await VIVO.assets.upload(f); x.audio = '/_blob/' + A.id; x.seg = Math.round(seg); }
+    else {
+      if (f.size > 20 * 1024 * 1024) { status('O MP3 passa de 20 MB. Exporte em 192 kbps ou menos.'); return; }
+      status('Lendo as meta tags…'); const tg = await lerID3(f).catch(() => ({}));
+      if (tg.comentario && !x.desc) x.desc = limpaComentario(tg.comentario);
+      if (tg.letra && !x.letra) x.letra = tg.letra.slice(0, 12000);
+      if (tg.ano && !x.ano) x.ano = +tg.ano || undefined;
+      status('Enviando o MP3…'); const seg = await duracao(f); const A = await VIVO.assets.upload(f); x.audio = '/_blob/' + A.id; x.seg = Math.round(seg);
+    }
     salvaSg(mp);
   } catch (err) { status('Falha no envio. Tente de novo.'); }
 });
 main.addEventListener('click', e => {
   if (!VIVO.adm) return;
+  const sv = e.target.closest('[data-sg-textos]');
+  if (sv) { const i = +sv.dataset.sgTextos, a = SG[i], mp = copiaSg(), x = mp[a.titulo] = mp[a.titulo] || {}; x.desc = main.querySelector(`[data-sg-desc="${i}"]`).value.trim(); x.letra = main.querySelector(`[data-sg-letra="${i}"]`).value.trim(); salvaSg(mp); return; }
   const t = e.target.closest('[data-sg-tira],[data-sg-tiracapa]'); if (!t) return;
   const i = +(t.dataset.sgTira ?? t.dataset.sgTiracapa), a = SG[i], mp = copiaSg(), x = mp[a.titulo] || {};
   if (t.dataset.sgTira != null) { if (!confirm('Tirar o MP3 deste single? Ele volta a aparecer como "em breve".')) return; delete x.audio; delete x.seg; }
