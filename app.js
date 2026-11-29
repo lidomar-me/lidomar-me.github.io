@@ -1,0 +1,1131 @@
+{
+'use strict';
+const SITE_URL = 'https://claude.ai/artifact/Fzt53XXe36EteqRt9J9mqN';   // endereço público do site
+const D = window.LIDO;
+try { if (window.top !== window.self) document.documentElement.classList.add('emb'); } catch (e) { document.documentElement.classList.add('emb'); }
+const ALB = D.albuns, BY = Object.fromEntries(ALB.map(a => [a.slug, a]));
+const COL = Object.fromEntries(D.coletaneas.map(c => [c.slug, c]));
+const PA = BY.parabolas, PT = PA.faixas;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nn = n => String(n).padStart(2, '0');
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + nn(s % 60); };
+const min = s => Math.round(s / 60) + ' min';
+
+/* Faixas: identificador único "album:numero" */
+const TR = {};
+for (const a of ALB) for (const t of a.faixas) { t.id = a.slug + ':' + t.n; Object.defineProperty(t, 'a', { value: a }); TR[t.id] = t; }
+const tid = id => TR[id];
+const ptr = n => PT[n - 1];
+const tocavel = t => !!(t && t.audio && t.a.status === 'publicado');
+const PLAY = Object.values(TR).filter(tocavel).map(t => t.id);
+/* Singles: cada um vira um "álbum" de uma faixa, editável pelo dono */
+const SG = D.singles.map((s, i) => ({ slug: 'single-' + i, single: i, titulo: s[0], rotulo: 'Single', ano: 2026, status: 'em-breve', cores: ['#E8DCCB', '#F3ECE1', '#3B3026', '#2A221B'], links: [], faixas: [], qtd: 1 }));
+SG.forEach(a => { BY[a.slug] = a; });
+function singleSet(i, x) {
+  const a = SG[i]; if (!a) return; x = x || {};
+  const ok = s => typeof s === 'string' && (/^\/_blob\/[\w-]+$/.test(s) || /^(img|audio)\//.test(s));
+  a.capaUrl = ok(x.capa) ? x.capa : ''; a.capaThumb = ok(x.capaThumb) ? x.capaThumb : a.capaUrl;
+  const au2 = ok(x.audio) ? x.audio : '', seg = +x.seg || 0;
+  a.status = au2 ? 'publicado' : 'em-breve'; a.ano = +x.ano || 2026;
+  const t = { n: 1, title: a.titulo, audio: au2, seg, dur: seg ? fmt(seg) : '', of: 0, pv: seg, completa: !!au2 };
+  t.id = a.slug + ':1'; Object.defineProperty(t, 'a', { value: a }); a.faixas = [t]; TR[t.id] = t;
+}
+const SGINFO = () => (VIVO_REF.singles) || D.singlesInfo || {};
+const VIVO_REF = {};
+SG.forEach((a, i) => singleSet(i, (D.singlesInfo || {})[a.titulo]));
+const faixasDe = a => a.faixas.filter(tocavel).map(t => t.id);
+const totalSeg = a => a.faixas.reduce((s, t) => s + (t.seg || 0), 0);
+const capaA = (a, s = 720) => !a ? null : a.capaUrl ? ((s <= 320 && a.capaThumb) || a.capaUrl) : a.capa ? `${a.capa}-${s <= 320 ? 320 : 720}.webp` : null;
+const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${s <= 160 ? 160 : 540}.webp` : capaA(t.a, s <= 160 ? 320 : s);
+const nomeA = a => a.coletanea ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.titulo;
+const linkA = a => a.slug === 'parabolas' ? '#parabolas' : '#a-' + a.slug;
+const linkT = t => t.a.slug === 'parabolas' ? '#parabolas-' + nn(t.n) : linkA(t.a);
+const cores = a => a && a.cores ? `--capa-cor:light-dark(${a.cores[0]},${a.cores[2]});--capa-meio:light-dark(${a.cores[1]},${a.cores[3]})` : '';
+
+const WAVE = '<svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 C10 4 20 4 30 20 S50 36 60 20 S80 4 90 20 S110 36 120 20" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+const TRINCH = '<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 L12 16 L24 44 L36 16 L48 44 L60 16 L72 44 L84 30 C100 14 112 14 128 30 S156 46 172 30 S192 18 200 24" fill="none" stroke="#F5EBDD" stroke-width="2"/></svg>';
+const icon = (id, cls = '') => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
+const metal = (size, attrs = '', label = 'Tocar') => `<button class="metal m${size}" ${attrs} aria-label="${label}"><span class="aro"><span class="disc">${icon('play', 'ico-play')}${icon('pause', 'ico-pause')}</span></span></button>`;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('lido.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('lido.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const mqWide = matchMedia('(min-width:1000px)');
+const SG_H = [32, 18, 205, 140, 350, 260];
+const capaImg = (a, s, cls = 'capa', extra = '') => (a.single != null && !a.capaUrl) ? `<span class="${cls} capa capa-tipo capa-single" style="--h:${SG_H[a.single % 6]}" aria-hidden="true"><span>${esc(a.titulo)}</span></span>` : (a.capa || a.capaUrl) ? `<img class="${cls}" src="${capaA(a, s)}" alt="Capa de ${esc(nomeA(a))}" loading="lazy" ${extra}>` : `<span class="${cls} capa capa-tipo capa-trinch" aria-hidden="true">${TRINCH}<span>${esc(a.titulo)}</span></span>`;
+
+/* ---------------- Faixa do dia (troca às 9h, horário de Brasília) ---------------- */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function perm(c) { const r = rng(c * 7919 + 13), a = PLAY.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function diaIdx(ms = Date.now()) { return Math.floor((ms - 3 * 3600e3 - 9 * 3600e3) / 864e5); }
+let _dia = null;
+function faixaDoDia() {
+  const d = diaIdx(); if (_dia && _dia[0] === d) return _dia[1];
+  const L = PLAY.length, c = Math.floor(d / L), p = ((d % L) + L) % L, a = perm(c);
+  _dia = [d, a[p]]; return a[p];
+}
+function dataHoje() { return new Date(Date.now() - 9 * 3600e3).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' }); }
+
+/* ---------------- Curtidas (no aparelho) ---------------- */
+let curtidas = new Set(store.get('curtidas', []).map(x => typeof x === 'number' ? 'parabolas:' + x : x).filter(tid));
+function curtir(id) {
+  curtidas.has(id) ? curtidas.delete(id) : curtidas.add(id);
+  store.set('curtidas', [...curtidas]);
+  toast(curtidas.has(id) ? 'Guardada em Suas curtidas' : 'Removida de Suas curtidas');
+  ui();
+  const c = $('#curtidasBox'); if (c) c.innerHTML = curtidasHTML();
+}
+
+/* ---------------- Player ---------------- */
+const au = $('#audio');
+const P = { fila: [], i: -1, shuffle: false, shuffleManual: store.get('shuf', null), rep: 'off', iniciou: false, origem: '' };
+const atual = () => P.i >= 0 ? P.fila[P.i] : null;
+const OF = t => (t && t.of) || 0, PV = t => (t && t.pv) || 30;
+let fimGuard = false;
+const tocando = () => !au.paused && !au.ended;
+function embaralha(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function montaFila(base, primeira, shuf) {
+  if (!shuf) { P.fila = base.slice(); P.i = Math.max(0, P.fila.indexOf(primeira)); }
+  else { P.fila = [primeira, ...embaralha(base.filter(x => x !== primeira))]; P.i = 0; }
+  P.base = base; P.shuffle = shuf;
+}
+function carrega(id, auto = true) {
+  const t = tid(id); if (!tocavel(t)) return;
+  const antes = au.dataset.id;
+  if (antes !== id) {
+    if (au.getAttribute('src') !== t.audio) au.src = t.audio;
+    au.dataset.id = id; fimGuard = false;
+    const vai = () => { try { au.currentTime = OF(t); } catch (e) {} };
+    if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
+  }
+  P.iniciou = true; if (auto) P.miniOff = false;
+  if (auto) { const p = au.play(); if (p) p.catch(() => ui()); }
+  sessao(t); ui(); janRender(); filaRender();
+  segueCaderno(antes, id);
+}
+function tocaAlbum(slug, id, shuf = false) {
+  const base = faixasDe(BY[slug]); if (!base.length) return;
+  montaFila(base, id || (shuf ? base[Math.floor(Math.random() * base.length)] : base[0]), shuf);
+  P.origem = 'a:' + slug; carrega(atual());
+}
+function tocaLista(ids, id, origem) { montaFila(ids, id, false); P.origem = origem; carrega(atual()); }
+function tocaDia() {
+  const d = faixaDoDia(), shuf = P.shuffleManual == null ? true : P.shuffleManual;
+  montaFila(PLAY, d, shuf); P.origem = 'dia'; carrega(atual());
+}
+function alterna() {
+  if (!P.iniciou) return tocaDia();
+  if (au.paused) { const p = au.play(); if (p) p.catch(() => {}); } else au.pause();
+}
+function tocaOuAlterna(id) {
+  const t = tid(id); if (!tocavel(t)) return;
+  if (atual() === id && P.iniciou) return alterna();
+  if (P.iniciou && P.origem === 'a:' + t.a.slug && P.fila.includes(id)) { P.i = P.fila.indexOf(id); return carrega(id); }
+  tocaAlbum(t.a.slug, id, false);
+}
+function proxima(auto = false) {
+  if (!P.iniciou) return tocaDia();
+  if (auto && P.rep === 'um') { fimGuard = false; au.currentTime = OF(tid(atual())); au.play(); return; }
+  if (P.i < P.fila.length - 1) P.i++;
+  else if (P.rep === 'album' || !auto) { if (P.shuffle) P.fila = embaralha(P.fila); P.i = 0; }
+  else { au.pause(); au.currentTime = OF(tid(atual())); fimGuard = false; ui(); return; }
+  carrega(atual());
+}
+function anterior() {
+  if (!P.iniciou) return tocaDia();
+  if (au.currentTime - OF(tid(atual())) > 3 || P.i === 0) { au.currentTime = OF(tid(atual())); return; }
+  P.i--; carrega(atual());
+}
+function setShuffle(on) {
+  P.shuffleManual = on; store.set('shuf', on);
+  const id = atual(), base = P.base || PLAY;
+  if (id == null) { P.shuffle = on; ui(); return; }
+  if (on) { P.fila = [id, ...embaralha(base.filter(x => x !== id))]; P.i = 0; }
+  else { P.fila = base.slice(); P.i = Math.max(0, P.fila.indexOf(id)); }
+  P.shuffle = on; ui(); filaRender(); janRender();
+}
+function cicloRep() { P.rep = { off: 'album', album: 'um', um: 'off' }[P.rep]; ui(); toast({ off: 'Repetir desligado', album: 'Repetir a lista', um: 'Repetir esta faixa' }[P.rep]); }
+au.addEventListener('ended', () => { if (!fimGuard) { fimGuard = true; proxima(true); } });
+['play', 'pause', 'loadedmetadata'].forEach(e => au.addEventListener(e, ui));
+au.addEventListener('timeupdate', () => { lyrTempo(); const t = tid(atual()); if (t && !fimGuard && au.currentTime >= OF(t) + PV(t) - 0.12) { fimGuard = true; proxima(true); } tempo(); });
+au.addEventListener('error', () => { if (au.src) toast('Não foi possível carregar esta faixa.'); });
+
+function sessao(t) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    const abs = u => new URL(u, location.href).href;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Lidomar', album: nomeA(t.a),
+      artwork: [{ src: abs(art(t, 540)), sizes: '540x540', type: 'image/webp' }] });
+    const h = { play: () => au.play(), pause: () => au.pause(), previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
+    for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} }
+  } catch (e) {}
+}
+
+function marcaLike(b, id) { const c = curtidas.has(id); b.setAttribute('aria-pressed', c); b.querySelector('use').setAttribute('href', c ? '#i-heart-on' : '#i-heart'); b.setAttribute('aria-label', c ? 'Descurtir' : 'Curtir'); }
+function ui() {
+  const id = atual(), t = tid(id || faixaDoDia()), on = tocando();
+  document.body.classList.toggle('pausado', !on);
+  $$('#musHead,#musBar,#janPP,#plPP,#miniPP').forEach(b => { b.classList.toggle('tocando', on); b.setAttribute('aria-label', on ? 'Pausar' : 'Tocar'); });
+  $$('[data-play-id]').forEach(b => { const ok = on && b.dataset.playId === id; b.classList.toggle('tocando', ok); });
+  $$('[data-play-album]').forEach(b => b.classList.toggle('tocando', on && P.origem === 'a:' + b.dataset.playAlbum));
+  $$('[data-play-col]').forEach(b => b.classList.toggle('tocando', on && P.origem === 'c:' + b.dataset.playCol));
+  $$('[data-play=dia]').forEach(b => b.classList.toggle('tocando', on && id === faixaDoDia()));
+  $$('.linha[data-id]').forEach(l => l.classList.toggle('atual', l.dataset.id === id && P.iniciou));
+  $$('.aba[data-id]').forEach(l => l.classList.toggle('toca', l.dataset.id === id && P.iniciou));
+  $$('[data-like]').forEach(b => marcaLike(b, b.dataset.like));
+  $('#janArt').src = art(t, 540); $('#janNome').textContent = t.title; $('#janAlb').textContent = nomeA(t.a);
+  $('#janRot').textContent = !P.iniciou ? 'FAIXA DO DIA' : on ? ('TOCANDO AGORA' + (id === faixaDoDia() ? ' · FAIXA DO DIA' : '')) : 'EM PAUSA';
+  $('#plArt').src = art(t, 540); $('#plArt').alt = 'Arte de ' + t.title;
+  $('#plTit').textContent = t.title; $('#plAlbum').textContent = nomeA(t.a);
+  const lk = $('#plLike'), ml = $('#miniLike'); lk.dataset.like = t.id; ml.dataset.like = t.id; marcaLike(lk, t.id); marcaLike(ml, t.id);
+  $('#plShuf').setAttribute('aria-pressed', P.shuffle);
+  const r = $('#plRep'); r.dataset.mode = P.rep; r.setAttribute('aria-pressed', P.rep !== 'off'); r.setAttribute('aria-label', 'Repetir: ' + { off: 'desligado', album: 'lista', um: 'esta faixa' }[P.rep]);
+  $('#plDl').hidden = !t.download;
+  $('#plOuvir').href = ouvirEm(t.a);
+  $('#plLetra').hidden = true; $('#plPrevia').hidden = !!t.completa; lyrRender(t);
+  $('#mini').hidden = !P.iniciou || P.miniOff;
+  $('#miniArt').src = art(t, 160); $('#miniTit').textContent = t.title;
+  if (id) document.title = (on ? '▶ ' : '') + t.title + ' · Lidomar';
+  tempo();
+}
+function tempo() {
+  const t = tid(atual()) || {}, d = PV(t), c = Math.min(d, Math.max(0, (au.currentTime || 0) - OF(t))), p = d ? c / d : 0;
+  if (!seeking) { const s = $('#plSeek'); s.value = Math.round(p * 1000); s.style.setProperty('--p', (p * 100) + '%'); }
+  $('#plCur').textContent = fmt(c); $('#plDur').textContent = fmt(d);
+  $('#miniBar').style.width = (p * 100) + '%';
+}
+let seeking = false;
+const seek = $('#plSeek');
+seek.addEventListener('input', () => { seeking = true; seek.style.setProperty('--p', seek.value / 10 + '%'); $('#plCur').textContent = fmt(PV(tid(atual())) * seek.value / 1000); });
+seek.addEventListener('change', () => { const t = tid(atual()); if (t) { au.currentTime = OF(t) + Math.min(PV(t) - 0.3, PV(t) * seek.value / 1000); fimGuard = false; } seeking = false; });
+
+/* O caderno acompanha a música */
+let seguindo = false;
+function segueCaderno(antes, id) {
+  if (!antes || antes === id) return;
+  const a = tid(antes), b = tid(id);
+  if (a && b && a.a.slug === 'parabolas' && b.a.slug === 'parabolas' && location.hash === '#parabolas-' + nn(a.n)) { seguindo = true; location.hash = 'parabolas-' + nn(b.n); }
+}
+
+/* ---------------- Janela, player, fila ---------------- */
+let ultimoFoco = null;
+function abre(el, veu) { ultimoFoco = document.activeElement; el.hidden = false; if (veu) veu.hidden = false; const f = el.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+function fecha(el, veu) { el.hidden = true; if (veu) veu.hidden = true; if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus({ preventScroll: true }); }
+const jan = $('#janela'), janVeu = $('#janVeu'), pl = $('#player'), folha = $('#folha'), shVeu = $('#shVeu');
+const abreJanela = () => { ui(); janRender(); abre(jan, janVeu); };
+const fechaJanela = () => fecha(jan, janVeu);
+const abrePlayer = () => { fechaJanela(); ui(); lyrRender(tid(atual())); abre(pl); lyrI = -2; lyrTempo(); document.documentElement.style.overflow = 'hidden'; filaRender(); };
+const fechaPlayer = () => { pl.classList.remove('fila-on'); fecha(pl); document.documentElement.style.overflow = ''; };
+const itemFila = (id, i, ativo) => { const t = tid(id); return `<li class="${ativo ? 'atual' : ''}"><button data-fid="${esc(id)}" ${i != null ? `data-fi="${i}"` : ''}><img src="${art(t, 160)}" alt="" loading="lazy"><span><b>${esc(t.title)}</b><small>${esc(nomeA(t.a))}</small></span><small>${t.dur || ''}</small></button></li>`; };
+function janRender() {
+  const box = $('#janLista'); if (!box) return;
+  const t = tid(atual() || faixaDoDia()), ids = faixasDe(t.a);
+  $('#janListaTit').textContent = 'Faixas de ' + nomeA(t.a);
+  box.innerHTML = ids.map(id => itemFila(id, null, id === atual())).join('');
+  const at = box.querySelector('.atual'); if (at) at.scrollIntoView({ block: 'nearest' });
+}
+function filaRender() {
+  const ol = $('#filaLista'); if (pl.hidden || !(mqWide.matches || pl.classList.contains('fila-on'))) return;
+  if (!P.fila.length) { const t = tid(faixaDoDia()); ol.innerHTML = faixasDe(t.a).map(id => itemFila(id, null, false)).join(''); return; }
+  const ini = Math.max(0, P.i - 2), fim = Math.min(P.fila.length, P.i + 60);
+  ol.innerHTML = P.fila.slice(ini, fim).map((id, k) => itemFila(id, ini + k, ini + k === P.i)).join('');
+  const at = ol.querySelector('.atual'); if (at) at.scrollIntoView({ block: 'nearest' });
+}
+mqWide.addEventListener('change', filaRender);
+$('#musBar').onclick = () => { if (tocando()) au.pause(); abreJanela(); };
+$('#musHead').onclick = () => { if (P.iniciou) alterna(); else abreJanela(); };
+$('#janPP').onclick = alterna;
+$('#janPrev').onclick = anterior; $('#janNext').onclick = () => proxima();
+$('#janMin').onclick = fechaJanela; $('#janVoltar').onclick = fechaJanela; janVeu.onclick = fechaJanela;
+$('#janAbrir').onclick = () => { fechaJanela(); abrePlayer(); };
+$('#janFaixa').onclick = abrePlayer;
+$('#janLista').addEventListener('click', e => { const b = e.target.closest('[data-fid]'); if (b) tocaOuAlterna(b.dataset.fid); });
+$('#plMin').onclick = fechaPlayer;
+$('#plPP').onclick = alterna; $('#plPrev').onclick = anterior; $('#plNext').onclick = () => proxima();
+$('#plShuf').onclick = () => setShuffle(!P.shuffle);
+$('#plRep').onclick = cicloRep;
+$('#plLike').onclick = e => curtir(e.currentTarget.dataset.like);
+$('#miniLike').onclick = e => curtir(e.currentTarget.dataset.like);
+$('#miniPP').onclick = alterna;
+$('#plShare').onclick = () => abreShare(atual() || faixaDoDia());
+$('#plAlbumBtn').onclick = () => { const t = tid(atual() || faixaDoDia()); fechaPlayer(); location.hash = linkA(t.a).slice(1); };
+$('#plLetra').onclick = () => { const t = tid(atual() || faixaDoDia()); if (t.sync) { pl.classList.toggle('lyr-on'); pl.classList.remove('fila-on'); lyrI = -2; lyrTempo(); return; } aba = 'letra'; fechaPlayer(); const h = 'parabolas-' + nn(t.n); if (location.hash.slice(1) === h) rota(); else location.hash = h; };
+$('#plDl').onclick = () => { const t = tid(atual()); if (!t || !t.download) return; const a = document.createElement('a'); a.href = t.audio; a.download = t.title + '.mp3'; document.body.appendChild(a); a.click(); a.remove(); };
+$('#plLista').onclick = () => { pl.classList.toggle('fila-on'); filaRender(); };
+$('#filaX').onclick = () => pl.classList.remove('fila-on');
+$('#filaLista').addEventListener('click', e => {
+  const b = e.target.closest('[data-fid]'); if (!b) return;
+  if (b.dataset.fi != null && P.fila.length) { P.i = +b.dataset.fi; carrega(atual()); } else tocaOuAlterna(b.dataset.fid);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!folha.hidden) fechaShare(); else if (pl.classList.contains('fila-on') && !mqWide.matches) pl.classList.remove('fila-on'); else if (!pl.hidden) fechaPlayer(); else if (!jan.hidden) fechaJanela();
+  else { const c = $('.cad.menu-on'); if (c) c.classList.remove('menu-on'); fechaMenu(); }
+});
+
+/* Mini player arrastável (computador) */
+{
+  const m = $('#mini'); let ini = null, moveu = false;
+  const aplica = p => { if (!p) { m.style.left = ''; m.style.top = ''; m.style.bottom = ''; return; } const x = Math.min(Math.max(8, p.x), innerWidth - m.offsetWidth - 8), y = Math.min(Math.max(72, p.y), innerHeight - m.offsetHeight - 8); m.style.left = x + 'px'; m.style.top = y + 'px'; m.style.bottom = 'auto'; };
+  requestAnimationFrame(() => aplica(store.get('mini', null)));
+  addEventListener('resize', () => aplica(store.get('mini', null)));
+  m.addEventListener('pointerdown', e => { if (e.target.closest('.ic-btn')) return; const r = m.getBoundingClientRect(); ini = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY }; moveu = false; });
+  addEventListener('pointermove', e => { if (!ini) return; if (!moveu && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) < 5) return; moveu = true; m.classList.add('arrastando'); aplica({ x: e.clientX - ini.dx, y: e.clientY - ini.dy }); });
+  addEventListener('pointerup', () => { if (!ini) return; if (moveu) { const r = m.getBoundingClientRect(); store.set('mini', { x: r.left, y: r.top }); } m.classList.remove('arrastando'); ini = null; });
+  $('#miniOpen').addEventListener('click', e => { if (moveu) { moveu = false; e.preventDefault(); return; } abreJanela(); });
+  m.addEventListener('dblclick', e => { if (e.target !== m) return; store.set('mini', null); aplica(null); });
+}
+
+/* ---------------- Compartilhar ---------------- */
+const FUNDOS = [['#E6C089', '#FBF8F2', 0, 'Âmbar'], ['#3A342C', '#6B4A2A', 1, 'Noite'], ['#94561A', '#E2A243', 1, 'Bronze'], ['#E8D5B5', '#F1EBE1', 0, 'Areia']];
+let shObj = null, shF = 0;
+const baseURL = () => (SITE_URL || location.href.split('#')[0]);
+function abreShare(x) {
+  const t = tid(x), a = t ? t.a : BY[x];
+  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + (t ? linkT(t) : linkA(a)) };
+  $('#shArt').src = shObj.img || ''; $('#shNome').textContent = shObj.titulo;
+  $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
+  $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(`Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`);
+  $('#shPng').hidden = true; $('#shAviso').textContent = '';
+  pintaFundos(); abre(folha, shVeu);
+}
+function pintaFundos() {
+  $('#shFundos').innerHTML = FUNDOS.map((f, i) => `<button role="radio" aria-checked="${i === shF}" aria-label="Fundo ${f[3]}" data-f="${i}" style="background:linear-gradient(180deg,${f[0]},${f[1]})"></button>`).join('');
+  const c = $('#shCard'), f = FUNDOS[shF]; c.style.setProperty('--f1', f[0]); c.style.setProperty('--f2', f[1]); c.classList.toggle('escuro', !!f[2]);
+}
+function fechaShare() { fecha(folha, shVeu); }
+$('#shFundos').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; shF = +b.dataset.f; pintaFundos(); $('#shPng').hidden = true; });
+$('#shX').onclick = fechaShare; shVeu.onclick = fechaShare;
+$('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(shObj.link); toast('Link copiado'); } catch (e) { $('#shAviso').textContent = 'Copie o link: ' + shObj.link; } };
+$('#shImg').onclick = () => {
+  const f = FUNDOS[shF], cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
+  const g = cv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 1920);
+  gr.addColorStop(0, f[0]); gr.addColorStop(1, f[1]); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  const im = new Image();
+  im.onload = () => {
+    const tx = f[2] ? '#F5EBDD' : '#3A342C';
+    g.save(); g.shadowColor = 'rgba(40,20,5,.45)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
+    roundRect(g, 140, 360, 800, 800, 26); g.clip(); g.drawImage(im, 140, 360, 800, 800); g.restore();
+    g.fillStyle = tx; g.textAlign = 'center';
+    g.font = '800 72px Inter, sans-serif'; quebra(g, shObj.titulo, 540, 1300, 900, 84);
+    g.font = '600 44px Inter, sans-serif'; g.globalAlpha = .8; g.fillText('Lidomar', 540, 1470);
+    g.font = '600 34px Inter, sans-serif'; g.globalAlpha = .65; g.fillText($('#shEnd').textContent, 540, 1780); g.globalAlpha = 1;
+    g.font = '500 40px Cinzel, Georgia, serif'; g.fillText('L I D O M A R', 540, 230);
+    g.beginPath(); g.arc(880, 1560, 58, 0, 7); g.fillStyle = tx; g.fill();
+    g.fillStyle = f[2] ? '#3A342C' : '#FFFFFF'; g.beginPath(); g.moveTo(862, 1528); g.lineTo(862, 1592); g.lineTo(912, 1560); g.closePath(); g.fill();
+    cv.toBlob(b => { if (!b) return; $('#shPngImg').src = URL.createObjectURL(b); $('#shPng').hidden = false; }, 'image/png');
+  };
+  im.src = shObj.img;
+};
+function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function quebra(g, s, x, y, max, lh) { const w = s.split(' '); let l = ''; const ls = []; for (const p of w) { const tt = l ? l + ' ' + p : p; if (g.measureText(tt).width > max && l) { ls.push(l); l = p; } else l = tt; } ls.push(l); ls.forEach((L, i) => g.fillText(L, x, y + i * lh)); }
+let toastT;
+function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+
+/* ---------------- Peças comuns ---------------- */
+const LOGO = { instagram: 'i-ig', apple: 'p-apple', spotify: 'p-spotify', youtube: 'p-youtube', amazon: 'p-amazon', deezer: 'p-deezer', suno: 'p-suno' };
+const PLOGO = ['amazon', 'apple', 'deezer', 'instagram', 'spotify', 'youtube', 'suno'];
+const plat = l => `<a class="rede${PLOGO.includes(l[2]) ? ' logo' : ''}" href="${esc(l[1])}" target="_blank" rel="noopener" aria-label="${esc(l[0])}" data-nome="${esc(l[0])}">${PLOGO.includes(l[2]) ? `<img src="img/plat/${l[2]}-96.webp" srcset="img/plat/${l[2]}-96.webp 1x, img/plat/${l[2]}-192.webp 2x" width="44" height="44" alt="" loading="lazy">` : `<svg><use href="#${LOGO[l[2]] || 'i-ext'}"/></svg>`}</a>`;
+const ouvirEm = a => (a && a.links && a.links[0]) ? a.links[0][1] : D.artista.links.find(l => l[2] === 'apple')[1];
+const likeBtn = id => `<button class="ic-btn like" data-like="${esc(id)}" aria-pressed="false" aria-label="Curtir">${icon('heart')}</button>`;
+const shareBtn = x => `<button class="ic-btn" data-share="${esc(x)}" aria-label="Compartilhar">${icon('share')}</button>`;
+const selo = a => a.status === 'em-breve' ? '<span class="selo">Em breve</span>' : '';
+function albCard(a, w = '') {
+  const meta = a.status === 'em-breve' ? `${a.faixas.length || a.qtd || ''} faixas` : `${a.ano} · ${a.faixas.length} faixas`;
+  return `<a class="alb-card ${w}" href="${linkA(a)}">${capaImg(a, 320)}<b>${esc(a.coletanea ? a.titulo : a.titulo)}</b><span>${esc(a.coletanea ? COL[a.coletanea].titulo + ' · ' : '')}${meta}</span>${selo(a)}</a>`;
+}
+function colCard(c, exp = false) {
+  const as = c.albuns.map(s => BY[s]), pub = as.filter(a => a.status === 'publicado').length;
+  return `<a class="col-card" href="#c-${c.slug}" style="${cores(as[0])}"${exp ? ` data-col-exp="${c.slug}" aria-expanded="false"` : ''}><span class="mosaico">${as.slice(0, 4).map(a => capaImg(a, 320, 'mos')).join('')}</span>
+    <span class="col-txt"><span class="rot">Coletânea</span><b>${esc(c.titulo)}</b><span>${esc(c.sub)}</span><small>${as.length} álbuns · ${pub ? pub + ' no ar' : 'em breve'}</small></span></a>`;
+}
+function linhaT(t, opts = {}) {
+  const ok = tocavel(t);
+  return `<li class="linha ${ok ? '' : 'off'}" data-id="${esc(t.id)}" ${ok ? `tabindex="0" role="button" aria-label="Tocar ${esc(t.title)}"` : ''}>
+    ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
+    <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.completa ? ' <i class="tag-comp">completa</i>' : ''}${t.sync ? ' <i class="tag-comp">letra</i>' : ''}</small></span>
+    <span class="dur">${ok ? (t.dur || '') : ''}</span>
+    ${ok ? `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : '<span></span>'}</li>`;
+}
+
+/* ---------------- Início ---------------- */
+function home() {
+  const d = tid(faixaDoDia());
+  const pub = ALB.filter(a => a.status === 'publicado'), breve = ALB.filter(a => a.status === 'em-breve');
+  const horas = Math.round(PLAY.reduce((s, id) => s + (tid(id).seg || 0), 0) / 3600);
+  return `
+  <div id="heroBox">${heroHTML()}</div>
+
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Coletâneas</h2><a href="#discografia">Ver discografia</a></div>
+   <div class="col-grade">${D.coletaneas.map(c => colCard(c)).join('')}</div>
+  </div></section>
+
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Álbuns</h2><a href="#discografia">Ver todos</a></div>
+   <div class="fileira">${pub.map(a => albCard(a)).join('')}</div>
+  </div></section>
+
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Faixa do dia</h2></div>
+   <article class="fdia">
+    <a href="${linkT(d)}"><img class="capa" src="${art(d, 540)}" alt="Arte de ${esc(d.title)}" width="180" height="180"></a>
+    <div>
+     <span class="rot">Faixa do dia · ${esc(dataHoje())}</span>
+     <h3>${esc(d.title)}</h3>
+     <p class="art">Lidomar</p>
+     <p class="orig">do álbum <a href="${linkA(d.a)}">${esc(nomeA(d.a))}</a></p>
+     <div class="fdia-acoes">${metal(58, 'data-play="dia"', 'Tocar a faixa do dia')}${likeBtn(d.id)}${shareBtn(d.id)}</div>
+     <p class="aviso">Nova faixa do dia amanhã às 9h</p>
+    </div>
+   </article>
+  </div></section>
+
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Suas curtidas</h2></div>
+   <div id="curtidasBox">${curtidasHTML()}</div>
+  </div></section>
+
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Em breve</h2></div>
+   <div class="fileira">${breve.map(a => albCard(a)).join('')}</div>
+  </div></section>
+
+  <section class="band" style="background:var(--painel)"><p class="citacao">“${esc(PA.memorial.citacao)}”<small>Memorial descritivo de Parábolas</small></p></section>
+
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Singles</h2><a href="https://music.apple.com/br/artist/lidomar/1875302492" target="_blank" rel="noopener">Ver na Apple Music</a></div>
+   <div class="fileira">${D.singles.map(singleCard).join('')}</div>
+  </div></section>
+
+  <section class="band home-sec" id="sec-ouvir"><div class="wrap">
+   <div class="secao-tit"><h2>Ouça nas plataformas</h2></div>
+   <div class="redes">${D.artista.links.map(plat).join('')}</div>
+  </div></section>
+
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Artistas</h2></div>
+   <div class="artistas"><a class="art-circ" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a></div>
+  </div></section>`;
+}
+function singleCard(s, i) {
+  const a = SG[i];
+  return `<a class="alb-card" href="#a-${a.slug}">${capaImg(a, 320)}<b>${esc(a.titulo)}</b><span>Single · ${a.status === 'publicado' ? a.ano : 'em breve'}</span>${selo(a)}</a>`;
+}
+function curtidasHTML() {
+  const l = [...curtidas].map(tid).filter(Boolean);
+  if (!l.length) return `<p class="vazio">Toque no coração de uma faixa para guardá-la aqui.</p>`;
+  return `<div class="fileira">${l.map(t => `<button class="trk-card" data-play-card="${esc(t.id)}"><img class="capa" src="${art(t, 540)}" alt=""><b>${esc(t.title)}</b><span>${esc(nomeA(t.a))}</span></button>`).join('')}</div>`;
+}
+
+/* ---------------- Discografia, coletânea, álbum ---------------- */
+function discografia() {
+  const avulsos = ALB.filter(a => !a.coletanea);
+  const linha = (id, tit, itens, extra = '') => `<div class="disco-sec"><div class="secao-tit"><h2>${tit}</h2><button class="lnk-tudo" data-tudo="${id}" aria-expanded="false">Mostrar tudo</button></div><div class="fileira disco-fil" id="${id}">${itens}</div>${extra}</div>`;
+  return `<section class="band"><div class="wrap">
+   <span class="rot">Lidomar · Discografia</span><h1 class="pg-tit">Música</h1>
+   <label class="busca"><svg><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Buscar faixa ou álbum" autocomplete="off" aria-label="Buscar faixa ou álbum"></label>
+   <div id="buscaRes"></div>
+   <div id="discoCorpo">
+   ${linha('filCol', 'Coletâneas', D.coletaneas.map(c => colCard(c, true)).join(''), '<div class="col-exp" id="colExp" hidden></div>')}
+   ${linha('filAlb', 'Álbuns', avulsos.map(a => albCard(a)).join(''))}
+   ${linha('filSing', 'Singles', D.singles.map(singleCard).join(''))}
+   </div>
+  </div></section>`;
+}
+function colExpande(slug) {
+  const box = $('#colExp'), c = COL[slug]; if (!box || !c) return;
+  const aberta = box.dataset.col === slug && !box.hidden;
+  $$('[data-col-exp]').forEach(x => x.setAttribute('aria-expanded', !aberta && x.dataset.colExp === slug));
+  if (aberta) { box.hidden = true; box.dataset.col = ''; return; }
+  box.dataset.col = slug; box.hidden = false;
+  box.innerHTML = `<div class="secao-tit"><h3>${esc(c.titulo)} <small>${esc(c.sub)}</small></h3><a href="#c-${c.slug}">Abrir coletânea</a></div><div class="fileira">${c.albuns.map(s => albCard(BY[s])).join('')}</div>`;
+  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function buscar(q) {
+  const box = $('#buscaRes'), corpo = $('#discoCorpo'); if (!box) return;
+  const n = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  q = n(q.trim());
+  if (q.length < 2) { box.innerHTML = ''; corpo.hidden = false; return; }
+  const as = ALB.filter(a => n(nomeA(a)).includes(q)).slice(0, 12);
+  const ts = Object.values(TR).filter(t => n(t.title).includes(q)).slice(0, 40);
+  corpo.hidden = true;
+  box.innerHTML = (as.length ? `<div class="secao-tit"><h2>Álbuns</h2></div><div class="alb-grade">${as.map(a => albCard(a)).join('')}</div>` : '') +
+    (ts.length ? `<div class="secao-tit" style="margin-top:22px"><h2>Faixas</h2></div><ol class="lista solta">${ts.map(t => linhaT(t, { sub: nomeA(t.a) })).join('')}</ol>` : '') +
+    (!as.length && !ts.length ? '<p class="vazio">Nada encontrado.</p>' : '');
+  ui();
+}
+function colecao(slug) {
+  const c = COL[slug]; if (!c) return home();
+  const as = c.albuns.map(s => BY[s]), pub = as.filter(a => a.status === 'publicado');
+  const ids = pub.flatMap(faixasDe), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
+  return `<section class="col-topo" style="${cores(as[0])}"><div class="col-in">
+    <div class="mosaico grande">${as.slice(0, 9).map(a => `<a class="mos-a" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}">${capaImg(a, 320, 'mos')}</a>`).join('')}</div>
+    <div><span class="rot">Coletânea · Lidomar</span><h1>${esc(c.titulo)}</h1><p class="col-sub">${esc(c.sub)}</p><p class="col-desc">${esc(c.desc)}</p>
+     <p class="alb-linha">${as.length} álbuns · ${pub.length ? `${pub.length} no ar · ${ids.length} faixas · ${Math.round(seg / 3600)} h` : 'em breve'}</p>
+     ${ids.length ? `<div class="alb-acoes esq"><span class="metal-lbl">${metal(68, `data-play-col="${slug}"`, 'Tocar a coletânea')}Tocar a coletânea</span><button class="ic-btn" data-shuf-col="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button></div>` : ''}
+    </div></div></section>
+   <section class="band"><div class="wrap"><div class="alb-grade grande">${as.map(a => albCard(a)).join('')}</div></div></section>`;
+}
+function albumPg(slug) {
+  const a = BY[slug]; if (!a) return home();
+  const ok = a.status === 'publicado', ids = faixasDe(a), c = a.coletanea && COL[a.coletanea];
+  const irmaos = c ? c.albuns.filter(s => s !== slug).map(s => BY[s]) : a.single != null ? SG.filter(x => x !== a) : ALB.filter(x => !x.coletanea && x.slug !== slug && x.status === 'publicado');
+  return `<div class="alb-topo" style="${cores(a)}"><div class="alb-cab">
+    ${capaImg(a, 720, 'alb-capa', 'width="236" height="236"')}
+    ${c ? `<a class="alb-col" href="#c-${c.slug}">${esc(c.titulo)}${a.num ? ' · ' + esc(a.rotulo.split(' ').pop()) : ''}</a>` : ''}
+    <h1 id="albTit">${esc(a.titulo)}</h1>
+    ${a.sub ? `<p class="alb-sub">${esc(a.sub)}</p>` : ''}
+    <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
+    <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
+    ${a.single != null && VIVO.adm ? admSingle(a) : ''}
+    ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
+   </div></div>
+   ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
+   ${a.desc ? `<p class="alb-desc">${esc(a.desc)}</p>` : ''}
+   ${ok && a.single == null ? `<p class="alb-desc previa">${icon('play')}<span>1ª faixa completa · demais em prévia de 30 s</span><span class="pv-mais"> · álbum completo nas plataformas, ao fim da lista</span></p>` : ''}
+   <ol class="lista">${a.faixas.map(t => linhaT(t, { num: true })).join('') || '<li class="vazio">A lista de faixas chega com o lançamento.</li>'}</ol>
+   ${a.links && a.links.length ? `<div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${a.links.map(plat).join('')}</div></div>` : ''}
+   ${irmaos.length ? `<section class="band"><div class="wrap"><div class="secao-tit"><h2>${c ? 'Mais de ' + esc(c.titulo) : a.single != null ? 'Outros singles' : 'Outros álbuns'}</h2></div><div class="fileira">${irmaos.map(x => albCard(x)).join('')}</div></div></section>` : ''}`;
+}
+
+/* ---------------- Caderno de Parábolas ---------------- */
+const SECOES = [['apresentacao', 'Apresentação'], ['memorial', 'Memorial Descritivo'], ['jornada', 'A Jornada'], ['sonoridade', 'Sonoridade'], ['simbolos', 'Símbolos'], ['ilustracoes', 'Ilustrações']];
+const FINAIS = [['posfacio', 'Posfácio', '07'], ['ficha', 'Ficha técnica', '08']];
+const trkLink = n => `#parabolas-${nn(n)}`;
+const pid = n => 'parabolas:' + n;
+const pImg = (t, s) => art(t, s);
+function abas(ativa) {
+  const it = (h, n, s, extra = '') => `<a class="aba" href="#${h}" ${ativa === h ? 'aria-current="page"' : ''} ${extra}>${n ? `<i>${n}</i>` : ''}<span>${esc(s)}</span>${extra ? '<span class="eq"><b></b><b></b><b></b></span>' : ''}</a>`;
+  let h = `<span class="rot">Caderno da Obra</span>${it('parabolas', '', 'Faixas e player')}`;
+  h += SECOES.map(s => it('parabolas-' + s[0], '', s[1])).join('');
+  for (const [nome, ns] of PA.atos) h += `<span class="rot">${esc(nome)}</span>` + ns.map(n => it('parabolas-' + nn(n), nn(n), ptr(n).title, `data-id="${pid(n)}"`)).join('');
+  h += `<div class="abas-par">${FINAIS.map(f => it('parabolas-' + f[0], '', f[1])).join('')}</div>`;
+  return h;
+}
+function cadShell(ativa, rotulo, corpo) {
+  return `<div class="cad" style="${cores(PA)}"><nav class="abas" aria-label="Caderno da Obra">${abas(ativa)}</nav>
+   <div class="cad-corpo"><button class="cad-menu" data-menu aria-expanded="false">${icon('menu')}Caderno<span>${esc(rotulo)}</span></button>${corpo}</div></div>`;
+}
+function parabolas() {
+  let rows = '';
+  for (const [nome, ns] of PA.atos) rows += `<li class="ato">${esc(nome)}</li>` + ns.map(n => { const t = ptr(n); return linhaT(t, { prefixo: true, sub: 'Lidomar · ' + t.parabola }); }).join('');
+  return cadShell('parabolas', 'Faixas e player', `
+   <div class="compacto" id="compacto"><b>Parábolas</b>${metal(44, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
+   <div class="alb-topo"><div class="alb-cab">
+    <img class="alb-capa" src="${capaA(PA, 720)}" srcset="${capaA(PA, 320)} 320w, ${capaA(PA, 720)} 720w" sizes="236px" alt="Capa do álbum Parábolas" width="236" height="236">
+    <h1 id="albTit">Parábolas</h1>
+    <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
+    <p class="alb-linha">Álbum · ${PA.ano} · 12 faixas · 49 min · Caderno da Obra</p>
+    <div class="alb-acoes">${shareBtn('parabolas')}<button class="ic-btn" data-shuf-album="parabolas" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
+   </div></div>
+   <p class="alb-desc previa">${icon('play')}<span>1ª faixa completa · demais em prévia de 30 s</span><span class="pv-mais"> · álbum completo nas plataformas, ao fim da lista</span></p>
+   <ol class="lista">${rows}</ol>
+   <div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${PA.links.map(plat).join('')}</div></div>`);
+}
+function capCab(num, tit, sub, iluImg) {
+  return `<header class="cap-cab"><span class="cap-num">${num}</span><div><span class="rot">Seção</span><h1>${esc(tit)}</h1><p>${esc(sub)}</p></div>${iluImg ? `<img class="ilu" src="${iluImg}" alt="">` : ''}</header>`;
+}
+const chip = n => `<a class="chip" href="${trkLink(n)}" aria-label="Faixa ${nn(n)}, ${esc(ptr(n).title)}">${nn(n)}</a>`;
+const durS = s => { const [m, x] = s.split(':'); return +m * 60 + +x; };
+function capitulo(id) {
+  const A = PA, T = PT, ap = A.apresentacao, me = A.memorial, jo = A.jornada, so = A.sonoridade, si = A.simbolos, po = A.posfacio;
+  const titulo = (SECOES.concat(FINAIS).find(s => s[0] === id) || [])[1];
+  let c = '';
+  if (id === 'apresentacao') c = capCab('01', 'Apresentação', ap.sub, capaA(PA, 320)) + `<div class="prosa">${ap.p.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <div class="trio">${ap.trio.map(([n, l]) => `<a href="${trkLink(n)}"><img src="${pImg(ptr(n), 540)}" alt="">${esc(l)}</a>`).join('')}</div>
+    <div class="cartao"><h3>Como ler este caderno</h3><p>${esc(ap.comoLer.replace('a Ficha (parábola, contexto, imagens, estrutura e perguntas) e a Letra completa, com o verso-chave', 'a Letra completa, com o verso-chave, e a Ficha (parábola, contexto, imagens, estrutura e perguntas)'))}</p></div>`;
+  if (id === 'memorial') c = capCab('02', 'Memorial Descritivo', me.sub) + `<div class="prosa">${me.p1.map(p => `<p>${esc(p)}</p>`).join('')}<ul>${me.lista.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+    <p>O álbum foi organizado como um ciclo completo:</p></div><div class="ciclo">${me.ciclo.map(x => `<span>${esc(x)}</span>`).join('<i>→</i>')}</div>
+    <div class="prosa">${me.p2.map(p => `<p>${esc(p)}</p>`).join('')}</div><p class="citacao" style="margin-top:30px">“${esc(me.citacao)}”</p>`;
+  if (id === 'jornada') c = capCab('03', 'A Jornada', jo.sub) + `<div class="prosa"><p>${esc(jo.p)}</p></div>
+    <div class="arco">${jo.arco.map(([n, fs]) => `<a href="${trkLink(fs[0])}"><b>${esc(n)}</b><small>${fs.map(nn).join(' · ')}</small></a>`).join('')}</div>
+    <table class="tab"><thead><tr><th>Nº</th><th>Faixa</th><th>Parábola</th><th class="esconde">Tema</th></tr></thead><tbody>
+    ${T.map(t => `<tr data-go="${trkLink(t.n)}"><td class="n">${nn(t.n)}</td><td><a href="${trkLink(t.n)}" style="text-decoration:none;font-weight:700">${esc(t.title)}</a></td><td><em>${esc(t.parabola)}</em></td><td class="esconde">${esc(t.temaCurto)}</td></tr>`).join('')}</tbody></table>
+    <div class="grade" style="margin-top:22px"><div class="cartao"><h3>Simetria do disco</h3><p>${esc(jo.simetria)}</p><p style="margin-top:8px;color:var(--texto2)">${esc(jo.simetriaNota)}</p></div><div class="cartao"><h3>Nota</h3><p>${esc(jo.nota)}</p></div></div>`;
+  if (id === 'sonoridade') { const mx = Math.max(...T.map(t => durS(t.dur))); c = capCab('04', 'Sonoridade', so.sub) + `<div class="prosa"><p>${esc(so.p)}</p></div>
+    <table class="tab"><thead><tr><th>Faixa</th><th>Estilo</th><th class="r">Duração</th></tr></thead><tbody>
+    ${T.map(t => `<tr data-go="${trkLink(t.n)}"><td><b>${nn(t.n)}</b> ${esc(t.title)}</td><td><em>${esc(t.estilo)}</em><span class="durbar"><i style="width:${(durS(t.dur) / mx * 100).toFixed(1)}%"></i></span></td><td class="r">${t.dur}</td></tr>`).join('')}
+    <tr><td colspan="2"><b>Duração total do álbum</b></td><td class="r"><b>${so.total}</b></td></tr></tbody></table>
+    <p class="rot" style="margin-top:10px;text-transform:none;letter-spacing:0;font-weight:600">Durações conforme o Spotify.</p>`; }
+  if (id === 'simbolos') c = capCab('05', 'Símbolos que voltam', si.sub) + `<p class="prosa" style="margin-top:-6px"><em>Toque no número de uma faixa para ir até ela.</em></p>
+    <div class="simb">${si.itens.map(([n, d, fs]) => `<div class="cartao"><h3>${esc(n)}</h3><p>${esc(d)}</p><div class="chips" aria-label="Aparece em">${fs.map(chip).join('')}</div></div>`).join('')}</div>`;
+  if (id === 'ilustracoes') c = capCab('06', 'Ilustrações', A.ilustracoes.sub) + `<div class="galeria">${T.filter(t => t.imgBase).map(t => `<a href="${trkLink(t.n)}"><img src="${pImg(t, 540)}" alt="Ilustração de ${esc(t.title)}" loading="lazy">${nn(t.n)} · ${esc(t.title)}</a>`).join('')}</div>
+    <img class="painel-img" src="${A.ilustracoes.painel}-1200.webp" srcset="${A.ilustracoes.painel}-600.webp 600w, ${A.ilustracoes.painel}-1200.webp 1200w" sizes="460px" alt="Painel Ilustrações Cinematográficas das Parábolas" loading="lazy">
+    <p class="prosa" style="text-align:center;margin-top:10px"><em>Painel “Ilustrações Cinematográficas das Parábolas”</em></p>`;
+  if (id === 'posfacio') c = capCab('07', 'Posfácio', po.sub) + `<div class="prosa">${po.p.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <div class="trio" style="grid-template-columns:1fr 1fr">${[1, 12].map(n => `<a href="${trkLink(n)}"><img src="${pImg(ptr(n), 540)}" alt="">${nn(n)} · ${esc(ptr(n).title)}</a>`).join('')}</div>
+    <p class="citacao">“${esc(po.citacao[0])}”<small>${esc(po.citacao[1])}</small></p>`;
+  if (id === 'ficha') c = capCab('08', 'Ficha técnica', 'Parábolas · Lidomar') + `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${A.ficha.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+    <h2 class="rot" style="margin:28px 0 10px">Faixas</h2><table class="tab"><tbody>${T.map(t => `<tr data-go="${trkLink(t.n)}"><td class="n">${nn(t.n)}</td><td><b>${esc(t.title)}</b></td><td class="esconde"><em>${esc(t.estilo)}</em></td><td class="r">${t.dur}</td></tr>`).join('')}</tbody></table>
+    <h2 class="rot" style="margin:28px 0 10px">Ouça o álbum</h2><div class="redes">${A.links.map(plat).join('')}</div>`;
+  return cadShell('parabolas-' + id, titulo, `<article class="cap">${c}${navCap(id)}</article>`);
+}
+function navCap(id) {
+  const ordem = ['parabolas', ...SECOES.map(s => 'parabolas-' + s[0]), ...PT.map(t => 'parabolas-' + nn(t.n)), ...FINAIS.map(f => 'parabolas-' + f[0])];
+  const nome = h => { if (h === 'parabolas') return 'Faixas e player'; const k = h.slice(10); const s = SECOES.concat(FINAIS).find(x => x[0] === k); return s ? s[1] : nn(+k) + ' · ' + ptr(+k).title; };
+  const i = ordem.indexOf('parabolas-' + id), a = ordem[i - 1], p = ordem[i + 1];
+  return `<nav class="fx-nav" aria-label="Navegar no caderno">${a ? `<a href="#${a}"><small>Anterior</small><b>${esc(nome(a))}</b></a>` : '<span></span>'}${p ? `<a href="#${p}"><small>Próxima</small><b>${esc(nome(p))}</b></a>` : '<span></span>'}</nav>`;
+}
+let aba = 'letra';
+function faixa(n) {
+  const t = ptr(n), id = pid(n);
+  const cont = {}; t.letra.forEach(s => { const k = s.v[0]; cont[k] = (cont[k] || 0) + 1; });
+  const letra = t.letra.map(s => `<p class="estrofe ${cont[s.v[0]] > 1 ? 'refrao' : ''}">${s.tag ? `<span class="tag">${esc(s.tag)}</span>` : ''}${s.v.map(esc).join('<br>')}</p>`).join('');
+  const vk = t.versoChave.replace(/^“|”$/g, '');
+  return cadShell('parabolas-' + nn(n), nn(n) + ' · ' + t.title, `<article class="cap">
+   <header class="fx-cab"><div>
+     <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
+     <h1>${esc(t.title)}</h1>
+     <p class="fx-meta"><b>${esc(t.parabola)}</b> · ${esc(t.estilo)} · ${t.dur}</p>
+     <div class="fx-acoes">${metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(t.title))}${likeBtn(id)}${shareBtn(id)}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
+    </div>${t.imgBase ? `<img class="fx-ilu" src="${pImg(t, 540)}" alt="Ilustração de ${esc(t.title)}" width="220" height="220">` : `<span class="ph fx-ilu" aria-hidden="true">${WAVE}</span>`}</header>
+   <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
+   <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}>
+    <div class="letra">${letra}</div>
+    <div class="cartao verso-chave"><h3>Verso-chave</h3><q>${esc(vk)}</q><p>${esc(t.versoNota)}</p></div>
+   </section>
+   <section id="pn-ficha" role="tabpanel" aria-labelledby="tb-ficha" ${aba === 'ficha' ? '' : 'hidden'}>
+    <div class="grade">
+     <div class="cartao"><h3>Tema lírico central</h3><p>${esc(t.tema)}</p></div>
+     <div class="cartao"><h3>Imagens-chave</h3><ul>${t.imagens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
+     <div class="cartao larga"><h3>A parábola · ${esc(t.ref)}</h3><p>${esc(t.texto)}</p></div>
+     <div class="cartao larga"><h3>Contexto</h3><p>${esc(t.contexto)}</p></div>
+     <div class="cartao"><h3>Estrutura de letra</h3><ul>${t.estrutura.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
+     <div style="display:grid;gap:16px"><div class="cartao"><h3>Direção musical</h3><p>${esc(t.direcao)}</p>${t.emocao ? `<p style="color:var(--texto2);margin-top:4px">Emoção: ${esc(t.emocao)}</p>` : ''}</div>
+     <div class="cartao"><h3>Para refletir</h3><p>${esc(t.refletir)}</p></div></div>
+    </div>
+   </section>
+   ${navCap(nn(n))}
+  </article>`);
+}
+
+/* ---------------- Sobre ---------------- */
+function sobre() {
+  const ar = D.artista;
+  return `<section class="band"><div class="sobre">
+   <img class="sobre-img" src="${ar.foto}-1200.webp" srcset="${ar.foto}-600.webp 600w, ${ar.foto}-1200.webp 1200w" sizes="(max-width:860px) 92vw, 480px" alt="Lidomar">
+   <div>
+    <span class="rot">Sobre o artista</span>
+    <h1>Lidomar</h1>
+    <div class="bio">${ar.bio.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <h2 class="rot" style="margin:26px 0 10px">Contato e perfis</h2>
+    <div class="redes">${ar.links.map(plat).join('')}</div>
+    <h2 class="rot" style="margin:30px 0 10px">Coletâneas</h2>
+    <div class="col-grade mini">${D.coletaneas.map(c => colCard(c)).join('')}</div>
+    <p style="margin-top:18px"><a class="btn suave" href="#discografia">${icon('disc')}Ver a discografia completa</a></p>
+   </div></div></section>`;
+}
+
+/* ---- Letra sincronizada (abaixo do player) ---- */
+let lyrI = -2, lyrUser = 0;
+const LY = t => t && (t.ly || (t.sync ? t.sync.map(([b, e, x], i, a) => [b, x, i > 0 && b - a[i - 1][1] > 2.4]) : null));
+function lyrRender(t) {
+  const box = $('#lyrCorpo'); if (!box) return;
+  const L = LY(t);
+  pl.classList.toggle('tem-lyr', !!L);
+  if (!L) { box.innerHTML = ''; box.dataset.id = ''; return; }
+  if (box.dataset.id === t.id) return;
+  box.dataset.id = t.id; lyrI = -2;
+  const temTempo = L.some(x => x[0] != null);
+  $('#lyrSinc').textContent = !temTempo ? '' : t.completa ? 'sincronizada' : 'sincronizada na prévia';
+  const cad = $('#lyrCad'); cad.hidden = t.a.slug !== 'parabolas'; cad.href = '#parabolas-' + nn(t.n);
+  box.innerHTML = '<div class="ly-ini" aria-hidden="true">♪</div>' + L.map(([b, x, gap]) => `<p class="ly${gap ? ' gap' : ''}${b == null ? ' sem' : ''}"${b != null ? ` data-lt="${b}"` : ''}>${esc(x)}</p>`).join('') + '<div class="ly-fim"></div>';
+  box.scrollTop = 0;
+}
+function lyrTempo() {
+  if (pl.hidden || !pl.classList.contains('tem-lyr')) return;
+  const t = tid(atual()); const L = LY(t); if (!L) return;
+  const c = au.currentTime - OF(t) + 0.2; let i = -1;
+  L.forEach((x, k) => { if (x[0] != null && x[0] <= c) i = k; });
+  if (i === lyrI) return; lyrI = i;
+  const box = $('#lyrCorpo'), ps = box.querySelectorAll('.ly');
+  ps.forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('ja', k < i && i >= 0); });
+  if (Date.now() - lyrUser > 4000 && i >= 0) { const alvo = ps[i]; box.scrollTo({ top: Math.max(0, alvo.offsetTop - box.clientHeight * 0.36), behavior: 'smooth' }); }
+}
+$('#lyrCorpo').addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; au.currentTime = OF(t) + +p.dataset.lt; lyrUser = 0; if (au.paused) au.play(); });
+['wheel', 'touchmove'].forEach(ev => $('#lyrCorpo').addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
+$('#lyrCad').addEventListener('click', e => { e.preventDefault(); const t = tid(atual()); if (!t) return; aba = 'letra'; fechaPlayer(); location.hash = 'parabolas-' + nn(t.n); });
+pl.addEventListener('click', e => {
+  if (e.target.closest('[data-ver-fila]')) { if (mqWide.matches) pl.classList.add('ver-fila'); else pl.classList.add('fila-on'); filaRender(); }
+  if (e.target.closest('[data-ver-lyr]')) { pl.classList.remove('ver-fila', 'fila-on'); lyrI = -2; lyrTempo(); }
+});
+
+/* ---------------- Rotas ---------------- */
+const main = $('#conteudo');
+let obs = null;
+function rota() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === 'conteudo') { main.focus(); return; }
+  let html, nav = 'inicio', titulo = 'Lidomar · Música', alvo = null, m;
+  if ((m = h.match(/^parabolas(?:-(.+))?$/))) {
+    nav = 'discografia'; const k = m[1];
+    if (!k) { html = parabolas(); titulo = 'Parábolas · Lidomar'; }
+    else if (/^\d{2}$/.test(k) && ptr(+k)) { html = faixa(+k); titulo = ptr(+k).title + ' · Parábolas · Lidomar'; }
+    else if (SECOES.concat(FINAIS).some(s => s[0] === k)) { html = capitulo(k); titulo = (SECOES.concat(FINAIS).find(s => s[0] === k))[1] + ' · Parábolas'; }
+    else html = parabolas();
+  } else if ((m = h.match(/^a-(.+)$/)) && BY[m[1]]) { if (m[1] === 'parabolas') { location.replace('#parabolas'); return; } nav = 'discografia'; html = albumPg(m[1]); titulo = nomeA(BY[m[1]]) + ' · Lidomar'; }
+  else if ((m = h.match(/^c-(.+)$/)) && COL[m[1]]) { nav = 'discografia'; html = colecao(m[1]); titulo = COL[m[1]].titulo + ' · Lidomar'; }
+  else if (h === 'discografia' || h === 'musica') { nav = 'discografia'; html = discografia(); titulo = 'Música · Lidomar'; }
+  else if (h === 'artes') { nav = 'artes'; html = artes(); titulo = 'Artes · Lidomar'; }
+  else if (h === 'sobre') { nav = 'sobre'; html = sobre(); titulo = 'Sobre · Lidomar'; }
+  else { html = home(); if (h === 'ouvir') alvo = 'sec-ouvir'; }
+  if (h && h !== 'inicio' && h !== 'ouvir') html = voltarBar(h) + html;
+  main.innerHTML = html;
+  if (!tocando()) document.title = titulo;
+  $$('[data-nav]').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (alvo) $('#' + alvo).scrollIntoView(); else if (!seguindo) scrollTo(0, 0);
+  seguindo = false;
+  if (obs) obs.disconnect();
+  const ti = $('#albTit');
+  if (ti) { obs = new IntersectionObserver(([e]) => { const c = $('#compacto'); if (c) c.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 100); }, { rootMargin: '-120px 0px 0px 0px' }); obs.observe(ti); }
+  const b = $('#busca'); if (b) b.addEventListener('input', () => buscar(b.value));
+  ui();
+}
+addEventListener('hashchange', rota);
+
+/* Cliques dentro das páginas */
+main.addEventListener('click', e => {
+  const q = s => e.target.closest(s);
+  let b;
+  if ((b = q('[data-play=dia]'))) { const d = faixaDoDia(); return atual() === d && P.iniciou ? alterna() : tocaDia(); }
+  if ((b = q('[data-play-album]'))) { const s = b.dataset.playAlbum; return P.origem === 'a:' + s && P.iniciou ? alterna() : tocaAlbum(s); }
+  if ((b = q('[data-play-col]'))) { const s = b.dataset.playCol; if (P.origem === 'c:' + s && P.iniciou) return alterna(); const ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); return tocaLista(ids, ids[0], 'c:' + s); }
+  if ((b = q('[data-shuf-col]'))) { const s = b.dataset.shufCol, ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); P.shuffleManual = true; store.set('shuf', true); montaFila(ids, ids[Math.floor(Math.random() * ids.length)], true); P.origem = 'c:' + s; return carrega(atual()); }
+  if ((b = q('[data-play-id]'))) return tocaOuAlterna(b.dataset.playId);
+  if ((b = q('[data-play-card]'))) return tocaOuAlterna(b.dataset.playCard);
+  if ((b = q('[data-shuf-album]'))) { P.shuffleManual = true; store.set('shuf', true); return tocaAlbum(b.dataset.shufAlbum, null, true); }
+  if ((b = q('[data-like]'))) return curtir(b.dataset.like);
+  if ((b = q('[data-share]'))) return abreShare(b.dataset.share);
+  if ((b = q('[data-abre-player]'))) return abrePlayer();
+  if ((b = q('[data-mais]'))) { e.stopPropagation(); return abreMenu(b, b.dataset.mais); }
+  if ((b = q('[data-tab]'))) { aba = b.dataset.tab; $$('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); $('#pn-ficha').hidden = aba !== 'ficha'; $('#pn-letra').hidden = aba !== 'letra'; return; }
+  if ((b = q('[data-menu]'))) { const c = b.closest('.cad'); const on = c.classList.toggle('menu-on'); b.setAttribute('aria-expanded', on); return; }
+  if (q('.aba')) { const c = q('.cad'); if (c) c.classList.remove('menu-on'); }
+  if ((b = q('.linha[data-id]')) && !q('button') && !b.classList.contains('off')) { const novo = atual() !== b.dataset.id; tocaOuAlterna(b.dataset.id); if (novo && !mqWide.matches) abrePlayer(); return; }
+  if ((b = q('tr[data-go]')) && !q('a')) location.hash = b.dataset.go.slice(1);
+});
+main.addEventListener('keydown', e => {
+  const l = e.target.closest('.linha[data-id]');
+  if (l && e.target === l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tocaOuAlterna(l.dataset.id); }
+  const tb = e.target.closest('[data-tab]');
+  if (tb && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const o = $$('[data-tab]').find(x => x !== tb); o.click(); o.focus(); }
+});
+
+/* Menu ⋯ das linhas */
+let menuEl = null;
+function fechaMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+function abreMenu(btn, id) {
+  fechaMenu();
+  const t = tid(id), li = btn.closest('.linha');
+  menuEl = document.createElement('div'); menuEl.className = 'menu-pop'; menuEl.setAttribute('role', 'menu');
+  menuEl.innerHTML = (t.a.slug === 'parabolas' ? `<a role="menuitem" href="${linkT(t)}">${icon('book')}Letra e ficha</a>` : `<a role="menuitem" href="${linkA(t.a)}">${icon('disc')}Ir para o álbum</a>`) +
+    `<button role="menuitem" data-m-like>${icon(curtidas.has(id) ? 'heart-on' : 'heart')}${curtidas.has(id) ? 'Descurtir' : 'Curtir'}</button><button role="menuitem" data-m-share>${icon('share')}Compartilhar</button>` +
+    (t.download ? `<a role="menuitem" href="${t.audio}" download>${icon('dl')}Baixar faixa</a>` : '');
+  li.style.position = 'relative'; li.appendChild(menuEl); menuEl.style.top = '56px';
+  menuEl.querySelector('[data-m-share]').onclick = ev => { ev.stopPropagation(); fechaMenu(); abreShare(id); };
+  menuEl.querySelector('[data-m-like]').onclick = ev => { ev.stopPropagation(); fechaMenu(); curtir(id); };
+  menuEl.querySelector('a,button').focus();
+}
+document.addEventListener('click', e => { if (menuEl && !e.target.closest('.menu-pop')) fechaMenu(); });
+
+/* Rodapé */
+$('#rodNav').innerHTML = [['Início', '#inicio'], ['Artes', '#artes'], ['Música', '#discografia'], ...D.coletaneas.map(c => [c.titulo, '#c-' + c.slug]), ['Sobre', '#sobre']].map(([s, h]) => `<a href="${h}">${esc(s)}</a>`).join('');
+$('#rodRedes').innerHTML = D.artista.links.map(plat).join('');
+
+/* rota() inicial vai ao fim do arquivo */
+
+/* ================= v3: voltar, destaque, Artes, admin, instalar ================= */
+let navHist = 0;
+addEventListener('hashchange', () => { navHist++; });
+function paiDe(h) {
+  if (/^parabolas-/.test(h)) return '#parabolas';
+  const m = h.match(/^a-(.+)$/); if (m && BY[m[1]]) return BY[m[1]].coletanea ? '#c-' + BY[m[1]].coletanea : '#discografia';
+  if (/^c-/.test(h)) return '#discografia';
+  return '#inicio';
+}
+function voltarBar(h) {
+  return `<a class="voltar-box" href="${paiDe(h)}" data-voltar aria-label="Voltar">${icon('back')}</a><div class="voltar-esp" aria-hidden="true"></div>`;
+}
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-voltar]'); if (!v) return;
+  e.preventDefault();
+  if (navHist > 0) { navHist -= 2; history.back(); } else location.hash = v.getAttribute('href').slice(1);
+});
+
+/* ---- Mini player: fechar ---- */
+$('#miniX').onclick = () => { au.pause(); P.miniOff = true; ui(); };
+
+/* ---- Estado vivo (db do artefato) com retorno estático ---- */
+const VIVO = { galeria: null, config: null, adm: false, db: null, assets: null, salvando: Promise.resolve() };
+const GAL = () => VIVO.galeria || D.galeria;
+const DEST = () => { const s = (VIVO.config && VIVO.config.album) || D.destaque.album; return BY[s] && BY[s].status === 'publicado' ? BY[s] : PA; };
+const DEST_SINGLE = () => { const c = VIVO.config || D.destaque; if (!c || c.tipo !== 'single') return null; const i = D.singles.findIndex(s => s[0] === c.single); return i >= 0 ? [D.singles[i], i] : null; };
+const txt = v => typeof v === 'string' ? v : '';
+const srcOk = s => typeof s === 'string' && (/^img\//.test(s) || /^\/_blob\/[\w-]+$/.test(s) || /^https:\/\//.test(s));
+
+function heroSingle([s, i]) {
+  const cfg = VIVO.config || {}, h = [32, 18, 205, 140, 350, 260][i % 6];
+  return `<section class="hero hero-single" style="--h:${h}"><div class="hero-in">
+   <div class="hero-txt">
+    <span class="rot">Single · Lidomar</span>
+    <h1>${esc(txt(cfg.titulo) || s[0])}</h1>
+    <p class="lead">${esc(txt(cfg.texto) || 'Novo single de Lidomar.')}</p>
+    <div class="hero-acoes">${SG[i].status === 'publicado' ? `<span class="metal-lbl">${metal(68, `data-play-album="${SG[i].slug}"`, 'Ouvir o single')}Ouvir o single</span>` : '<span class="selo-grande">Em breve</span>'}<a class="btn contorno" href="#a-${SG[i].slug}">${icon('disc')}Ver o single</a></div>
+    ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}
+   </div>
+   <a class="hero-capa" href="#a-${SG[i].slug}" aria-label="Abrir ${esc(s[0])}">${SG[i].capaUrl ? `<img src="${esc(SG[i].capaUrl)}" alt="Capa de ${esc(s[0])}">` : `<span class="capa capa-tipo capa-single hero-single-capa" aria-hidden="true"><span>${esc(s[0])}</span></span>`}</a>
+  </div></section>`;
+}
+function heroHTML() {
+  const sg = DEST_SINGLE(); if (sg) return heroSingle(sg);
+  const a = DEST(), pub = ALB.filter(x => x.status === 'publicado');
+  const horas = Math.round(PLAY.reduce((s, id) => s + (tid(id).seg || 0), 0) / 3600);
+  const cfg = VIVO.config || {};
+  const ehPA = a.slug === 'parabolas';
+  const lead = txt(cfg.texto) || (ehPA ? 'Doze canções inspiradas nas histórias contadas por Jesus: terra, caminho, queda, perdão, vigília e colheita. Ouça e leia o Caderno da Obra, faixa a faixa.' : (a.desc || a.sub || (a.coletanea && COL[a.coletanea] ? COL[a.coletanea].desc : 'Um álbum de Lidomar.')));
+  const meta = ehPA ? 'Lidomar · 16 de março de 2026 · 49 min' : `Lidomar · ${a.ano || ''} · ${a.faixas.length} faixas · ${min(totalSeg(a))}`;
+  return `<section class="hero" style="${cores(a)}"><div class="hero-in">
+   <div class="hero-txt">
+    <span class="rot">Lidomar · ${pub.length} álbuns · ${PLAY.length} faixas · ${horas} horas de música</span>
+    <h1>${esc(txt(cfg.titulo) || a.titulo)}</h1>
+    <p class="lead">${esc(lead)}</p>
+    <div class="hero-acoes">
+     <span class="metal-lbl">${metal(68, `data-play-album="${a.slug}"`, 'Ouvir o álbum')}Ouvir o álbum</span>
+     ${ehPA ? `<a class="btn contorno" href="#parabolas-apresentacao">${icon('book')}Abrir o caderno</a>` : `<a class="btn contorno" href="${linkA(a)}">${icon('disc')}Ver o álbum</a>`}
+    </div>
+    <p class="hero-meta">${esc(meta)}</p>
+    ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}
+   </div>
+   <a class="hero-capa" href="${linkA(a)}" aria-label="Abrir o álbum ${esc(nomeA(a))}"><img src="${capaA(a, 720)}" srcset="${capaA(a, 320)} 320w, ${capaA(a, 720)} 720w" sizes="(max-width:860px) 90vw, 520px" alt="Capa do álbum ${esc(nomeA(a))}, de Lidomar" width="720" height="720"></a>
+  </div></section>`;
+}
+function reHero() { const b = $('#heroBox'); if (b) { b.innerHTML = heroHTML(); ui(); } }
+
+/* ---- Página Artes ---- */
+let filtroArte = 'Todas', editando = false;
+function arteCard(it, i) {
+  const th = srcOk(it.thumb) ? it.thumb : it.src;
+  const a = BY[it.album];
+  return `<figure class="arte" data-arte="${i}">
+   <button class="arte-img" data-ver="${i}" aria-label="Ver ${esc(txt(it.titulo))}"><img src="${esc(th)}" alt="${esc(txt(it.titulo))}" loading="lazy"></button>
+   <figcaption><b>${esc(txt(it.titulo))}</b><span>${esc(txt(it.estilo))}${a ? ' · ' + esc(nomeA(a)) : ''}</span></figcaption>
+   ${editando ? `<div class="arte-adm"><button class="ic-btn" data-mover="${i}:-1" aria-label="Mover para trás">${icon('back')}</button><button class="ic-btn" data-editar="${i}" aria-label="Editar">${icon('edit')}</button><button class="ic-btn" data-apagar="${i}" aria-label="Remover">${icon('trash')}</button><button class="ic-btn vira" data-mover="${i}:1" aria-label="Mover para frente">${icon('back')}</button></div>` : ''}
+  </figure>`;
+}
+function artesGrade() {
+  const g = GAL(), its = (g.itens || []).map((it, i) => [it, i]).filter(([it]) => it && srcOk(it.src) && (filtroArte === 'Todas' || it.estilo === filtroArte));
+  return its.length ? its.map(([it, i]) => arteCard(it, i)).join('') : '<p class="vazio">Nenhuma imagem neste estilo ainda.</p>';
+}
+function artes() {
+  const g = GAL(), est = ['Todas', ...(g.estilos || [])];
+  if (!est.includes(filtroArte)) filtroArte = 'Todas';
+  return `<section class="pg-cab wrap artes-cab">
+   <span class="rot">Lidomar · Galeria</span><h1 class="pg-tit">Artes</h1>
+   <p class="pg-lead">Ilustrações, capas e imagens dos álbuns, organizadas por estilo.</p>
+   <div class="chips" role="tablist" aria-label="Estilos">${est.map(s => `<button class="chip-f" role="tab" aria-selected="${s === filtroArte}" data-estilo="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+   ${VIVO.adm ? `<div class="adm-barra"><span class="rot">Administração</span>
+     <button class="btn ${editando ? 'cheio' : 'contorno'}" data-adm-editar>${icon('edit')}${editando ? 'Concluir edição' : 'Editar galeria'}</button>
+     ${editando ? `<label class="btn contorno">${icon('plus')}Adicionar imagens<input type="file" accept="image/*" multiple hidden data-adm-upload></label><button class="btn contorno" data-adm-estilos>Estilos</button>` : ''}
+     <span class="adm-status" id="admStatus" role="status"></span></div>` : ''}
+  </section>
+  <section class="wrap"><div class="galeria" id="galeria">${artesGrade()}</div></section>`;
+}
+function reArtes() { if (decodeURIComponent(location.hash.slice(1)) === 'artes') { const y = scrollY; main.innerHTML = voltarBar('artes') + artes(); scrollTo(0, y); ui(); } }
+
+/* Lightbox */
+let lbI = -1;
+function abreLB(i) {
+  const g = GAL().itens, it = g[i]; if (!it) return; lbI = i;
+  let lb = $('#lb');
+  if (!lb) { lb = document.createElement('div'); lb.id = 'lb'; lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); document.body.appendChild(lb);
+    lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('[data-lb-x]')) return fechaLB(); const n = e.target.closest('[data-lb-n]'); if (n) navLB(+n.dataset.lbN); }); }
+  const a = BY[it.album];
+  lb.innerHTML = `<div class="lb-top"><button class="voltar-pill" data-lb-x>${icon('back')}<span>Voltar</span></button></div>
+   <button class="lb-nav esq" data-lb-n="-1" aria-label="Anterior">${icon('back')}</button>
+   <figure><img src="${esc(it.src)}" alt="${esc(txt(it.titulo))}"><figcaption><b>${esc(txt(it.titulo))}</b><span>${esc(txt(it.estilo))}${a ? ` · <a href="${linkA(a)}">${esc(nomeA(a))}</a>` : ''}</span>${txt(it.desc) ? `<p>${esc(it.desc)}</p>` : ''}</figcaption></figure>
+   <button class="lb-nav dir" data-lb-n="1" aria-label="Próxima">${icon('back')}</button>`;
+  if (!lb.classList.contains('on')) { lb.classList.add('on'); history.pushState({ lb: 1 }, ''); }
+  document.documentElement.classList.add('trava');
+}
+function visiveis() { return GAL().itens.map((it, i) => [it, i]).filter(([it]) => it && srcOk(it.src) && (filtroArte === 'Todas' || it.estilo === filtroArte)).map(x => x[1]); }
+function navLB(d) { const v = visiveis(), k = v.indexOf(lbI); if (k < 0) return; abreLB(v[(k + d + v.length) % v.length]); }
+function fechaLB(viaPop) { const lb = $('#lb'); if (!lb || !lb.classList.contains('on')) return; lb.classList.remove('on'); document.documentElement.classList.remove('trava'); if (!viaPop) history.back(); }
+addEventListener('popstate', () => fechaLB(true));
+addEventListener('keydown', e => { const lb = $('#lb'); if (!lb || !lb.classList.contains('on')) return; if (e.key === 'Escape') fechaLB(); if (e.key === 'ArrowRight') navLB(1); if (e.key === 'ArrowLeft') navLB(-1); });
+
+/* Cliques de Artes e admin */
+main.addEventListener('click', async e => {
+  const q = s => e.target.closest(s); let b;
+  if ((b = q('[data-col-exp]'))) { e.preventDefault(); return colExpande(b.dataset.colExp); }
+  if ((b = q('[data-tudo]'))) { const f = $('#' + b.dataset.tudo), on = f.classList.toggle('tudo'); b.textContent = on ? 'Mostrar menos' : 'Mostrar tudo'; b.setAttribute('aria-expanded', on); return; }
+  if ((b = q('[data-estilo]'))) { filtroArte = b.dataset.estilo; $$('[data-estilo]').forEach(x => x.setAttribute('aria-selected', x === b)); $('#galeria').innerHTML = artesGrade(); return; }
+  if ((b = q('[data-ver]')) && !editando) return abreLB(+b.dataset.ver);
+  if ((b = q('[data-ver]')) && editando) return editaItem(+b.dataset.ver);
+  if (!VIVO.adm) return;
+  if (q('[data-adm-destaque]')) return editaDestaque();
+  if (q('[data-adm-editar]')) { editando = !editando; return reArtes(); }
+  if (q('[data-adm-estilos]')) return editaEstilos();
+  if ((b = q('[data-editar]'))) return editaItem(+b.dataset.editar);
+  if ((b = q('[data-apagar]'))) { const g = copiaGal(), it = g.itens[+b.dataset.apagar]; if (!it || !confirm(`Remover "${txt(it.titulo)}" da galeria?`)) return; g.itens.splice(+b.dataset.apagar, 1); return salvaGal(g); }
+  if ((b = q('[data-mover]'))) { const [i, d] = b.dataset.mover.split(':').map(Number), g = copiaGal(), j2 = i + d; if (j2 < 0 || j2 >= g.itens.length) return; [g.itens[i], g.itens[j2]] = [g.itens[j2], g.itens[i]]; return salvaGal(g); }
+});
+main.addEventListener('change', e => { const f = e.target.closest('[data-adm-upload]'); if (f && VIVO.adm) enviaImagens([...f.files]); });
+
+const copiaGal = () => JSON.parse(JSON.stringify(GAL()));
+function status(m) { const s = $('#admStatus'); if (s) s.textContent = m; else if (m) toast(m); }
+function salvaGal(g) {
+  VIVO.galeria = g; reArtes(); status('Salvando…');
+  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/galeria').set(g)).then(() => status('Salvo'), err => { status(err && err.code === 'quota_exceeded' ? 'Espaço da galeria esgotado.' : 'Não foi possível salvar. Tente de novo.'); });
+  return VIVO.salvando;
+}
+function salvaCfg(c) {
+  VIVO.config = c; reHero();
+  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/config').set(c)).then(() => toast('Destaque atualizado'), () => toast('Não foi possível salvar o destaque.'));
+}
+async function reduz(file, max = 1800) {
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || file), 'image/webp', 0.88));
+  } catch (e) { return file; }
+}
+async function enviaImagens(files) {
+  if (!VIVO.assets) { status('Envio de imagens indisponível nesta visualização.'); return; }
+  const g = copiaGal(), est = filtroArte !== 'Todas' ? filtroArte : (g.estilos[0] || 'Ilustração');
+  if (!g.estilos.includes(est)) g.estilos.push(est);
+  let n = 0;
+  for (const f of files) {
+    if (!/^image\//.test(f.type)) continue;
+    status(`Enviando ${++n} de ${files.length}…`);
+    try {
+      const big = await reduz(f, 1800), small = await reduz(f, 640);
+      const A = await VIVO.assets.upload(big), B = await VIVO.assets.upload(small);
+      g.itens.unshift({ id: 'u' + Date.now().toString(36) + n, src: '/_blob/' + A.id, thumb: '/_blob/' + B.id, asset: A.id, assetThumb: B.id, titulo: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), estilo: est, album: '', desc: '' });
+    } catch (err) { status('Falha ao enviar ' + f.name); }
+  }
+  await salvaGal(g);
+}
+
+/* Diálogos de administração */
+function dialogo(titulo, corpo, aoSalvar) {
+  let d = $('#admDlg'); if (d) d.remove();
+  d = document.createElement('dialog'); d.id = 'admDlg'; d.className = 'adm-dlg';
+  d.innerHTML = `<form method="dialog"><h2>${esc(titulo)}</h2>${corpo}<div class="adm-acoes"><button class="btn contorno" value="cancel">Cancelar</button><button class="btn cheio" value="ok">Salvar</button></div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => { if (d.returnValue === 'ok') aoSalvar(d); d.remove(); });
+  d.showModal();
+}
+const optAlb = sel => `<option value="">Nenhum</option>` + ALB.map(a => `<option value="${a.slug}"${a.slug === sel ? ' selected' : ''}>${esc(nomeA(a))}</option>`).join('');
+function editaItem(i) {
+  const g = copiaGal(), it = g.itens[i]; if (!it) return;
+  dialogo('Editar imagem', `<img class="adm-prev" src="${esc(srcOk(it.thumb) ? it.thumb : it.src)}" alt="">
+   <label>Título<input name="titulo" value="${esc(txt(it.titulo))}" maxlength="120"></label>
+   <label>Estilo<input name="estilo" list="admEst" value="${esc(txt(it.estilo))}" maxlength="40"><datalist id="admEst">${g.estilos.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>
+   <label>Álbum relacionado<select name="album">${optAlb(it.album)}</select></label>
+   <label>Descrição<textarea name="desc" rows="3" maxlength="600">${esc(txt(it.desc))}</textarea></label>`, d => {
+    const f = d.querySelector('form');
+    it.titulo = f.titulo.value.trim(); it.estilo = f.estilo.value.trim() || 'Sem estilo'; it.album = f.album.value; it.desc = f.desc.value.trim();
+    if (!g.estilos.includes(it.estilo)) g.estilos.push(it.estilo);
+    salvaGal(g);
+  });
+}
+function editaEstilos() {
+  const g = copiaGal();
+  dialogo('Estilos da galeria', `<p class="adm-nota">Um estilo por linha, na ordem em que aparecem. Renomear aqui atualiza as imagens; apagar uma linha move as imagens para o primeiro estilo.</p>
+   <textarea name="lista" rows="8">${esc(g.estilos.join('\n'))}</textarea>`, d => {
+    const novos = d.querySelector('form').lista.value.split('\n').map(s => s.trim()).filter(Boolean).filter((s, k, a) => a.indexOf(s) === k);
+    if (!novos.length) return;
+    const ant = g.estilos;
+    g.itens.forEach(it => { const k = ant.indexOf(it.estilo); if (novos.includes(it.estilo)) return; it.estilo = (k >= 0 && k < novos.length && novos.length === ant.length) ? novos[k] : novos[0]; });
+    g.estilos = novos; salvaGal(g);
+  });
+}
+function editaDestaque() {
+  const c = Object.assign({}, VIVO.config || {}), atual = c.tipo === 'single' ? 's:' + c.single : 'a:' + DEST().slug;
+  const itens = [...ALB.filter(x => x.status === 'publicado').map(x => ['a:' + x.slug, nomeA(x), x.coletanea ? 'Álbum · ' + COL[x.coletanea].titulo : 'Álbum', capaA(x, 320)]),
+    ...D.singles.map(s => ['s:' + s[0], s[0], 'Single', ''])];
+  dialogo('Destaque da capa', `<label>Buscar álbum ou single<input type="search" name="busca" placeholder="Digite parte do nome" autocomplete="off" enterkeyhint="search"></label>
+   <input type="hidden" name="escolha" value="${esc(atual)}">
+   <div class="dest-lista" role="listbox" aria-label="Resultados"></div>
+   <label>Título (opcional)<input name="titulo" value="${esc(txt(c.titulo))}" maxlength="80" placeholder="Usa o nome do álbum ou single"></label>
+   <label>Texto (opcional)<textarea name="texto" rows="3" maxlength="400" placeholder="Usa a descrição">${esc(txt(c.texto))}</textarea></label>`, d => {
+    const f = d.querySelector('form'), v = f.escolha.value;
+    const base = { titulo: f.titulo.value.trim(), texto: f.texto.value.trim() };
+    salvaCfg(v.startsWith('s:') ? Object.assign(base, { tipo: 'single', single: v.slice(2), album: '' }) : Object.assign(base, { tipo: 'album', album: v.slice(2) }));
+  });
+  const dlg = $('#admDlg'), f = dlg.querySelector('form'), lista = dlg.querySelector('.dest-lista');
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const desenha = () => {
+    const q = norm(f.busca.value.trim());
+    const r = itens.filter(x => !q || norm(x[1] + ' ' + x[2]).includes(q)).slice(0, 40);
+    lista.innerHTML = r.map(x => `<button type="button" role="option" class="dest-it" data-v="${esc(x[0])}" aria-selected="${x[0] === f.escolha.value}">${x[3] ? `<img src="${esc(x[3])}" alt="">` : '<span class="dest-sg">♪</span>'}<span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('') || '<p class="adm-nota">Nada encontrado.</p>';
+  };
+  lista.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; f.escolha.value = b.dataset.v; lista.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-selected', x === b)); });
+  f.busca.addEventListener('input', desenha);
+  f.busca.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const b = lista.querySelector('[data-v]'); if (b) b.click(); } });
+  desenha();
+}
+
+/* Área do dono: o db só liga quando ele entra (o visitante não vê pedido de login) */
+async function ligaAdmin(pedido) {
+  const cl = window.claude; if (!cl || !cl.use) { if (pedido) toast('A administração abre dentro do Claude.'); return; }
+  try {
+    const user = await cl.use('user');
+    const dono = !!(user && (await user.isOwner()));
+    if (!dono) { store.set('lidoAdm', false); if (pedido) toast('Área restrita ao dono do site.'); return; }
+    const db = await cl.use('db'); VIVO.db = db;
+    if (!db) { if (pedido) toast('Entre na sua conta do Claude para administrar.'); return; }
+    VIVO.adm = true; store.set('lidoAdm', true);
+    VIVO.assets = await cl.use('assets');
+    db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
+    db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; reHero(); }, () => {});
+    db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reSingle(); }, () => {});
+    reHero(); reArtes(); reSingle(); admMenu();
+    if (pedido) toast('Modo de administração ligado');
+  } catch (e) { if (pedido) toast('Não foi possível entrar agora.'); }
+}
+function reSingle() { const h = decodeURIComponent(location.hash.slice(1)); if (/^a-single-/.test(h) && !$('#admDlg')) { const y = scrollY; rota(); scrollTo(0, y); } }
+function admMenu() { const b = $('#mtEntrar'); if (b) b.querySelector('span').textContent = VIVO.adm ? 'Administração ligada' : 'Entrar (administração)'; }
+const MODO_ADMIN = document.documentElement.dataset.admin === '1';
+const ADMIN_URL = document.documentElement.dataset.adminUrl || '';
+if (MODO_ADMIN) ligaAdmin(false);
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-entrar]')) return;
+  e.preventDefault();
+  if (MODO_ADMIN) { if (!VIVO.adm) ligaAdmin(true); else toast('Administração já está ligada'); }
+  else if (ADMIN_URL) window.open(ADMIN_URL, '_blank', 'noopener');
+});
+
+/* Edição dos singles: capa e MP3 */
+function admSingle(a) {
+  const t = a.faixas[0];
+  return `<div class="adm-barra adm-single"><span class="rot">Administração do single</span>
+   <label class="btn contorno">${icon('art')}${a.capaUrl ? 'Trocar capa' : 'Enviar capa'}<input type="file" accept="image/*" hidden data-sg-capa="${a.single}"></label>
+   <label class="btn contorno">${icon('plus')}${t.audio ? 'Trocar MP3' : 'Enviar MP3'}<input type="file" accept="audio/mpeg,audio/mp3,.mp3" hidden data-sg-mp3="${a.single}"></label>
+   ${t.audio ? `<button class="btn contorno" data-sg-tira="${a.single}">${icon('trash')}Tirar o MP3 (volta a "em breve")</button>` : ''}
+   ${a.capaUrl ? `<button class="btn contorno" data-sg-tiracapa="${a.single}">${icon('trash')}Tirar a capa</button>` : ''}
+   <span class="adm-status" id="admStatus" role="status"></span></div>`;
+}
+const copiaSg = () => JSON.parse(JSON.stringify(VIVO.singles || D.singlesInfo || {}));
+function salvaSg(m) {
+  VIVO.singles = m; SG.forEach((a, i) => singleSet(i, m[a.titulo])); reSingle(); status('Salvando…');
+  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/singles').set({ lista: m })).then(() => status('Salvo'), () => status('Não foi possível salvar. Tente de novo.'));
+}
+const duracao = f => new Promise(r => { const x = new Audio(); x.preload = 'metadata'; x.onloadedmetadata = () => { r(x.duration || 0); URL.revokeObjectURL(x.src); }; x.onerror = () => r(0); x.src = URL.createObjectURL(f); });
+main.addEventListener('change', async e => {
+  if (!VIVO.adm || !VIVO.assets) return;
+  const c = e.target.closest('[data-sg-capa]'), m = e.target.closest('[data-sg-mp3]');
+  if (!c && !m) return;
+  const i = +(c || m).dataset[c ? 'sgCapa' : 'sgMp3'], a = SG[i], f = (c || m).files[0]; if (!f || !a) return;
+  try {
+    const mp = copiaSg(), x = mp[a.titulo] = mp[a.titulo] || {};
+    if (c) { status('Enviando a capa…'); const big = await reduz(f, 1200), small = await reduz(f, 400); const A = await VIVO.assets.upload(big), B = await VIVO.assets.upload(small); x.capa = '/_blob/' + A.id; x.capaThumb = '/_blob/' + B.id; }
+    else { if (f.size > 20 * 1024 * 1024) { status('O MP3 passa de 20 MB. Exporte em 192 kbps ou menos.'); return; } status('Enviando o MP3…'); const seg = await duracao(f); const A = await VIVO.assets.upload(f); x.audio = '/_blob/' + A.id; x.seg = Math.round(seg); }
+    salvaSg(mp);
+  } catch (err) { status('Falha no envio. Tente de novo.'); }
+});
+main.addEventListener('click', e => {
+  if (!VIVO.adm) return;
+  const t = e.target.closest('[data-sg-tira],[data-sg-tiracapa]'); if (!t) return;
+  const i = +(t.dataset.sgTira ?? t.dataset.sgTiracapa), a = SG[i], mp = copiaSg(), x = mp[a.titulo] || {};
+  if (t.dataset.sgTira != null) { if (!confirm('Tirar o MP3 deste single? Ele volta a aparecer como "em breve".')) return; delete x.audio; delete x.seg; }
+  else { delete x.capa; delete x.capaThumb; }
+  mp[a.titulo] = x; salvaSg(mp);
+});
+
+/* ---- Sugestão de instalar ---- */
+let promptInst = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInst = e; });
+function sugereInstalar(forcar) {
+  if (!forcar && (store.get('instOff', false) || matchMedia('(display-mode: standalone)').matches)) return;
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && 'ontouchend' in document), android = /Android/.test(ua), cel = ios || android;
+  const montar = async () => {
+    let desk = null; try { desk = /Electron/i.test(navigator.userAgent) && window.claude && await window.claude.use('desktop'); } catch (e) {}
+    const podeDesk = desk && desk.install && (await desk.install.state()) === 'available';
+    let corpo, acao = '';
+    if (promptInst) { corpo = 'Tenha o Lidomar na tela inicial e ouça com um toque.'; acao = 'Instalar'; }
+    else if (podeDesk) { corpo = 'Instale o Lidomar como app no computador, com janela e ícone próprios.'; acao = 'Instalar'; }
+    else if (ios) corpo = 'No Safari, toque em Compartilhar e depois em <b>Adicionar à Tela de Início</b>.';
+    else if (android) corpo = 'No menu ⋮ do navegador, toque em <b>Adicionar à tela inicial</b>.';
+    else corpo = 'No navegador, use o ícone de instalar na barra de endereço ou o menu ⋮ e <b>Instalar app</b> / <b>Criar atalho</b>.';
+    let c = $('#inst'); if (c) c.remove();
+    c = document.createElement('aside'); c.id = 'inst'; c.className = 'inst' + (cel ? ' cel' : '');
+    c.innerHTML = `<img src="img/musica-play-192.webp" alt="" width="52" height="52"><div><b>Leve o Lidomar com você</b><p>${corpo}</p></div>${acao ? `<button class="btn cheio" data-inst-ok>${acao}</button>` : ''}<button class="ic-btn" data-inst-x aria-label="Agora não">${icon('x')}</button>`;
+    document.body.appendChild(c); requestAnimationFrame(() => c.classList.add('on'));
+    c.addEventListener('click', async e => {
+      if (e.target.closest('[data-inst-x]')) { store.set('instOff', true); c.remove(); }
+      if (e.target.closest('[data-inst-ok]')) {
+        if (promptInst) { promptInst.prompt(); try { await promptInst.userChoice; } catch (er) {} promptInst = null; }
+        else if (podeDesk) { try { await desk.install.request(); } catch (er) {} }
+        store.set('instOff', true); c.remove();
+      }
+    });
+  };
+  montar();
+}
+setTimeout(() => sugereInstalar(false), 25000);
+document.addEventListener('click', e => { if (e.target.closest('[data-instalar]')) { e.preventDefault(); sugereInstalar(true); } });
+
+/* ---- Dica ao passar o mouse: mostra a função de cada botão ---- */
+{
+  const tip = document.createElement('div'); tip.className = 'dica'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  let alvo = null, tmr = 0;
+  const rotulo = el => {
+    if (el.title) { el.dataset.tip = el.title; el.removeAttribute('title'); }
+    const t = el.dataset.tip || el.getAttribute('aria-label') || '';
+    const vis = (el.innerText || '').trim();
+    return t && (!vis || el.dataset.tip || vis.length < 3) && t !== vis ? t : '';
+  };
+  const mostra = el => {
+    const t = rotulo(el); if (!t) return;
+    tip.textContent = t; tip.classList.add('on');
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = r.left + r.width / 2 - w / 2, y = r.top - h - 8;
+    if (y < 6) y = r.bottom + 8;
+    x = Math.max(6, Math.min(innerWidth - w - 6, x));
+    tip.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  };
+  const esconde = () => { clearTimeout(tmr); tip.classList.remove('on'); alvo = null; };
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const el = e.target.closest('button,a,label,[role=button]');
+    if (el === alvo) return; esconde(); if (!el) return;
+    alvo = el; tmr = setTimeout(() => mostra(el), 350);
+  });
+  document.addEventListener('pointerout', e => { if (alvo && !alvo.contains(e.relatedTarget)) esconde(); });
+  ['pointerdown', 'scroll', 'keydown'].forEach(ev => addEventListener(ev, esconde, true));
+}
+
+/* ---- App de computador: ícone de play na barra de tarefas ---- */
+(async () => {
+  try {
+    if (!/Electron/i.test(navigator.userAgent)) return;
+    const desk = window.claude && window.claude.use && await window.claude.use('desktop');
+    if (!desk || !desk.app || !desk.app.dock) return;
+    const img = new Image(); img.src = 'img/musica-play-384.webp'; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+    await desk.app.dock.setIcon(c.toDataURL('image/png'));
+  } catch (e) {}
+})();
+
+/* ---- Menu do topo ---- */
+{
+  const btn = $('#menuTop'), box = $('#menuTopo');
+  const it = (h, ic, t) => `<a href="${h}">${icon(ic)}<span>${esc(t)}</span></a>`;
+  box.innerHTML = `<div class="mt-grupo">${it('#inicio', 'home', 'Início')}${it('#artes', 'art', 'Artes')}${it('#discografia', 'disc', 'Música')}${it('#sobre', 'user', 'Sobre')}</div>
+   <p class="rot">Destaques</p><div class="mt-grupo">${it('#parabolas', 'book', 'Parábolas · Caderno da Obra')}${D.coletaneas.map(c => it('#c-' + c.slug, 'disc', 'Coletânea ' + c.titulo)).join('')}</div>
+   <div class="mt-grupo"><button data-instalar>${icon('install')}<span>Instalar o app</span></button><button id="mtEntrar" data-entrar>${icon('user')}<span>Entrar (administração)</span></button></div>`;
+  const fecha = () => { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.addEventListener('click', e => { e.stopPropagation(); const on = box.hidden; box.hidden = !on; btn.setAttribute('aria-expanded', on); });
+  box.addEventListener('click', e => { if (e.target.closest('a,button')) fecha(); });
+  document.addEventListener('click', e => { if (!box.hidden && !e.target.closest('#menuTopo')) fecha(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+  addEventListener('hashchange', fecha);
+}
+rota();
+}
