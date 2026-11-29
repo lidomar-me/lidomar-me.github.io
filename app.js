@@ -365,7 +365,7 @@ $('#shImg').onclick = async () => {
   cv.toBlob(b => {
     if (!b) return; shArq = new File([b], 'lidomar-' + slugify(shObj.titulo) + '.jpg', { type: 'image/jpeg' });
     const u = URL.createObjectURL(b);
-    mostraMidia(`<img class="sh-post${dupla ? '' : ' quad'}" src="${u}" alt="Post com a capa"><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>${dupla ? 'Capa do álbum com a capa da faixa' : 'Capa do álbum'}, pronta para o feed, Stories ou WhatsApp.</p>`);
+    mostraMidia(`<img class="sh-post${dupla ? '' : ' quad'}" src="${u}" alt="Post com a capa"><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>${dupla ? 'Capa do álbum com a capa da faixa' : 'Capa do álbum'}, pronta para qualquer canal: Instagram, YouTube, WhatsApp, Facebook e outros.</p>`);
   }, 'image/jpeg', .92);
 };
 const slugify = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'faixa';
@@ -447,7 +447,7 @@ $('#shVid').onclick = async () => {
     shArq = new File([blob], `lidomar-${slugify(shObj.titulo)}.${ext}`, { type: blob.type });
     const u = URL.createObjectURL(blob);
     $('#shAviso').textContent = '';
-    mostraMidia(`<video class="sh-post quad" src="${u}" controls playsinline></video><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de ${Math.round(DUR)} s com a capa e a música, para Stories, Reels, Status ou conversa.</p>`);
+    mostraMidia(`<video class="sh-post quad" src="${u}" controls playsinline></video><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de ${Math.round(DUR)} s com a capa e a música, para qualquer canal: Instagram (Stories, Reels), YouTube Shorts, WhatsApp, TikTok e outros.</p>`);
   } catch (e) {
     $('#shAviso').textContent = 'Não foi possível gerar o vídeo neste navegador (' + (e && (e.name || e.message) || 'erro') + '). Tente pelo Safari ou use a imagem.';
   } finally { btn.disabled = false; setTimeout(() => { try { ctx.close(); } catch (e) {} }, 500); }
