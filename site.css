@@ -771,13 +771,6 @@ html.trava{overflow:hidden}
  .linha b{font-size:16px}
  .tag-comp{font-size:9px;padding:2px 4px}
 }
-/* iPhone/iPad: a barra fica acima do indicador de início e das bordas arredondadas */
-@supports (-webkit-touch-callout:none){
- @media (max-width:860px){
-  .barra{height:calc(var(--barra) + max(env(safe-area-inset-bottom),18px));padding-bottom:max(env(safe-area-inset-bottom),18px)}
-  body{padding-bottom:calc(var(--barra) + 24px)}
- }
-}
 /* Barra compacta do álbum: logo abaixo do topo, deixando lugar para o Voltar */
 .voltar-esp + .alb-topo + .compacto{top:var(--topo)!important;height:74px;margin-bottom:-74px;padding-left:calc(max(16px,(100vw - 1240px)/2 + 16px) + 58px)}
 .ly.sem{cursor:default}
@@ -816,3 +809,9 @@ html.trava{overflow:hidden}
  html.emb .inst{bottom:16px}
 }
 .topo-dir .menu-btn{order:9}
+
+/* Área segura do iPhone (app em tela cheia): o topo desce abaixo da barra de status */
+:root{--sat:env(safe-area-inset-top,0px);--topo:calc(64px + var(--sat))}
+@media (max-width:860px){:root{--topo:calc(56px + var(--sat))}}
+.topo{padding-top:var(--sat)}
+.player,.lb,.janela{padding-top:var(--sat)}
