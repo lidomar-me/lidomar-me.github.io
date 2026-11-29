@@ -338,79 +338,119 @@ async function compartilhaArquivo(file) {
   } else $('#shAviso').textContent = 'Este navegador não envia arquivos direto. Baixe e poste pelo app.';
 }
 let shArq = null;
+/* Post em imagem: só a capa do álbum e a capa da faixa */
 $('#shImg').onclick = async () => {
   limpaMidia(); $('#shAviso').textContent = '';
-  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920;
-  let im = null; try { im = await carregaImg(shObj.img); } catch (e) {}
-  desenhaCard(cv.getContext('2d'), 1080, 1920, im);
+  const t = shObj.faixa, a = t ? t.a : null;
+  const srcA = a ? capaA(a, 720) : shObj.img, srcT = t ? art(t, 540) : null;
+  let imA = null, imT = null;
+  try { imA = await carregaImg(srcA); } catch (e) {}
+  if (srcT && srcT !== srcA) { try { imT = await carregaImg(srcT); } catch (e) {} }
+  const dupla = !!(imA && imT), W = 1080, H = dupla ? 1350 : 1080;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const c = (a && a.cores) || ['#E6C089', '#FBF8F2', '#3A342C', '#6B4A2A'];
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c[2] || '#3A342C'); gr.addColorStop(1, c[0] || '#E6C089'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (!dupla) { if (imA || imT) g.drawImage(imA || imT, 0, 0, W, H); }
+  else {
+    // capa do álbum grande + capa da faixa sobreposta
+    g.save(); g.filter = 'blur(40px) brightness(.75)'; g.drawImage(imA, -120, -120, W + 240, H + 240); g.restore();
+    const S = 820, x = 70, y = 70;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 50; g.shadowOffsetY = 20; roundRect(g, x, y, S, S, 22); g.fillStyle = '#000'; g.fill(); g.restore();
+    g.save(); roundRect(g, x, y, S, S, 22); g.clip(); g.drawImage(imA, x, y, S, S); g.restore();
+    const s2 = 520, x2 = W - s2 - 70, y2 = H - s2 - 70;
+    g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 60; g.shadowOffsetY = 24; roundRect(g, x2, y2, s2, s2, 22); g.fillStyle = '#000'; g.fill(); g.restore();
+    g.save(); roundRect(g, x2, y2, s2, s2, 22); g.clip(); g.drawImage(imT, x2, y2, s2, s2); g.restore();
+    g.save(); roundRect(g, x2, y2, s2, s2, 22); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); g.restore();
+  }
   cv.toBlob(b => {
-    if (!b) return; shArq = new File([b], 'lidomar-' + slugify(shObj.titulo) + '.png', { type: 'image/png' });
+    if (!b) return; shArq = new File([b], 'lidomar-' + slugify(shObj.titulo) + '.jpg', { type: 'image/jpeg' });
     const u = URL.createObjectURL(b);
-    mostraMidia(`<img src="${u}" alt="Cartão para Stories"><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>No celular, “Enviar / postar” abre o WhatsApp, o Instagram e outros apps.</p>`);
-  }, 'image/png');
+    mostraMidia(`<img class="sh-post${dupla ? '' : ' quad'}" src="${u}" alt="Post com a capa"><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>${dupla ? 'Capa do álbum com a capa da faixa' : 'Capa do álbum'}, pronta para o feed, Stories ou WhatsApp.</p>`);
+  }, 'image/jpeg', .92);
 };
-const slugify = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'faixa';
+const slugify = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'faixa';
 function tipoVideo() {
   if (!window.MediaRecorder) return '';
   return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
 }
+/* Acha o início de um quadro MP3 válido (o Safari só decodifica a partir de um quadro inteiro) */
+function inicioQuadro(u8) {
+  const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000];
+  const tam = i => { const b1 = u8[i + 1], b2 = u8[i + 2]; if (u8[i] !== 0xFF || (b1 & 0xFE) !== 0xFA) return 0; const bi = b2 >> 4, si = (b2 >> 2) & 3; if (!bi || bi > 14 || si > 2) return 0; return Math.floor(144000 * BR[bi] / SR[si]) + ((b2 >> 1) & 1); };
+  for (let i = 0; i < u8.length - 4000; i++) { const n = tam(i); if (n && tam(i + n) && tam(i + n + tam(i + n))) return i; }
+  return 0;
+}
 async function trechoAudio(t, dur) {
-  // pega só os bytes do trecho (MP3 de taxa constante: 64 kbps nas prévias, 96 kbps nas completas)
   const kbps = /\/pv2\//.test(t.audio) ? 64 : 96, bps = kbps * 125;
   const ini = t.completa ? Math.min(Math.max(0, (t.seg || 60) * .3), Math.max(0, (t.seg || 0) - dur)) : OF(t);
-  const a = Math.floor(ini * bps), b = Math.floor((ini + dur + 1.5) * bps);
+  const a = Math.floor(ini * bps), b = Math.floor((ini + dur + 2) * bps);
   const r = await fetch(t.audio, { headers: { Range: `bytes=${a}-${b}` } });
   let buf = await r.arrayBuffer();
   if (r.status === 200 && buf.byteLength > b) buf = buf.slice(a, b + 1);
-  return buf;
+  const u8 = new Uint8Array(buf), k = inicioQuadro(u8);
+  return { buf: buf.slice(k), ini };
 }
+/* Vídeo curto: só a capa do álbum e a música */
 $('#shVid').onclick = async () => {
   const t = shObj.faixa, tipo = tipoVideo(); limpaMidia();
   if (!t || !tipo || !HTMLCanvasElement.prototype.captureStream) { $('#shAviso').textContent = 'Este navegador não grava vídeo. Use a imagem.'; return; }
-  const DUR = Math.min(15, t.completa ? 15 : (PV(t) || 15) - .5);
+  // o áudio precisa nascer no toque (regra do iPhone)
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  try { ctx.resume(); } catch (e) {}
+  const DUR = Math.min(15, t.completa ? 15 : Math.max(5, (PV(t) || 15) - .5));
   const btn = $('#shVid'); btn.disabled = true; au.pause();
   $('#shAviso').textContent = 'Preparando o vídeo…';
-  let ctx;
+  let el = null;
   try {
-    const [im, ab] = await Promise.all([carregaImg(shObj.img).catch(() => null), trechoAudio(t, DUR)]);
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const audioBuf = await new Promise((ok, no) => ctx.decodeAudioData(ab, ok, no));
-    const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-    const base = document.createElement('canvas'); base.width = W; base.height = H;
-    const vs = cv.captureStream(30), dest = ctx.createMediaStreamDestination();
-    const src = ctx.createBufferSource(); src.buffer = audioBuf;
-    const an = ctx.createAnalyser(); an.fftSize = 64; const ganho = ctx.createGain(); ganho.gain.value = 1;
-    src.connect(ganho); ganho.connect(dest); ganho.connect(an); ganho.connect(ctx.destination);
-    // fade de entrada e saída
-    ganho.gain.setValueAtTime(0, ctx.currentTime); ganho.gain.linearRampToValueAtTime(1, ctx.currentTime + .6);
-    ganho.gain.setValueAtTime(1, ctx.currentTime + DUR - 1.2); ganho.gain.linearRampToValueAtTime(0, ctx.currentTime + DUR);
+    const capa = t.a ? capaA(t.a, 720) : shObj.img;
+    const im = await carregaImg(capa).catch(() => carregaImg(shObj.img));
+    // fonte de áudio: trecho decodificado; se falhar, o próprio arquivo tocando
+    let fonte, iniciar;
+    try {
+      const { buf } = await trechoAudio(t, DUR);
+      const ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); });
+      const s = ctx.createBufferSource(); s.buffer = ab; fonte = s; iniciar = () => s.start(0, 0, DUR);
+    } catch (e1) {
+      el = new Audio(); el.src = t.audio; el.preload = 'auto'; el.playsInline = true;
+      await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = no; });
+      const ini = t.completa ? Math.min((t.seg || 60) * .3, Math.max(0, (t.seg || 0) - DUR)) : OF(t);
+      el.currentTime = ini; await new Promise(ok => { el.onseeked = ok; setTimeout(ok, 1500); });
+      fonte = ctx.createMediaElementSource(el); iniciar = () => el.play();
+    }
+    const S = 720, cv = document.createElement('canvas'); cv.width = S; cv.height = S; const g = cv.getContext('2d');
+    const dest = ctx.createMediaStreamDestination(), ganho = ctx.createGain();
+    fonte.connect(ganho); ganho.connect(dest); ganho.connect(ctx.destination);
+    const vs = cv.captureStream(30);
     const stream = new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
+    const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 2000000, audioBitsPerSecond: 128000 });
     const partes = []; rec.ondataavailable = e => { if (e.data && e.data.size) partes.push(e.data); };
     const fim = new Promise(ok => { rec.onstop = ok; });
-    const fd = new Uint8Array(an.frequencyBinCount), t0 = performance.now();
-    let rodando = true;
-    const quadro = () => {
-      if (!rodando) return;
-      const p = Math.min(1, (performance.now() - t0) / 1000 / DUR);
-      an.getByteFrequencyData(fd);
-      const niveis = Array.from({ length: 28 }, (_, i) => (fd[Math.min(fd.length - 1, 1 + Math.floor(i * (fd.length - 2) / 28))] || 0) / 255);
-      desenhaCard(g, W, H, im, { prog: p, niveis, zoom: 1 + .03 * Math.sin(p * Math.PI) });
-      $('#shAviso').textContent = `Gravando o vídeo com a música… ${Math.ceil(DUR * (1 - p))} s`;
-      requestAnimationFrame(quadro);
+    const desenha = p => {
+      const z = 1 + .06 * p, s = S * z, o = (S - s) / 2;
+      g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.drawImage(im, o, o, s, s);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, S - 6, S, 6); g.fillStyle = '#E3A452'; g.fillRect(0, S - 6, S * p, 6);
     };
-    rec.start(250); src.start(0, 0, DUR); quadro();
-    await new Promise(ok => setTimeout(ok, DUR * 1000 + 150));
-    rodando = false; rec.stop(); src.stop(); await fim;
+    desenha(0);
+    await ctx.resume();
+    const t0c = ctx.currentTime;
+    ganho.gain.setValueAtTime(0, t0c); ganho.gain.linearRampToValueAtTime(1, t0c + .6);
+    ganho.gain.setValueAtTime(1, t0c + DUR - 1.2); ganho.gain.linearRampToValueAtTime(0, t0c + DUR);
+    rec.start(250); await iniciar();
+    const t0 = performance.now(); let rodando = true;
+    const quadro = () => { if (!rodando) return; const p = Math.min(1, (performance.now() - t0) / 1000 / DUR); desenha(p); $('#shAviso').textContent = `Gravando o vídeo… ${Math.ceil(DUR * (1 - p))} s`; requestAnimationFrame(quadro); };
+    quadro();
+    await new Promise(ok => setTimeout(ok, DUR * 1000 + 200));
+    rodando = false; rec.stop(); try { fonte.stop && fonte.stop(); } catch (e) {} if (el) el.pause(); await fim;
     const ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
     const blob = new Blob(partes, { type: tipo.split(';')[0] });
+    if (!blob.size) throw new Error('vazio');
     shArq = new File([blob], `lidomar-${slugify(shObj.titulo)}.${ext}`, { type: blob.type });
     const u = URL.createObjectURL(blob);
     $('#shAviso').textContent = '';
-    mostraMidia(`<video src="${u}" controls playsinline></video><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de 15 s com a música. Escolha WhatsApp ou Instagram (Stories, Reels ou Direct).${ext === 'webm' ? ' Se o app não aceitar, use a imagem.' : ''}</p>`);
+    mostraMidia(`<video class="sh-post quad" src="${u}" controls playsinline></video><div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de ${Math.round(DUR)} s com a capa e a música, para Stories, Reels, Status ou conversa.</p>`);
   } catch (e) {
-    $('#shAviso').textContent = 'Não foi possível gerar o vídeo aqui. Use a imagem.';
-  } finally { btn.disabled = false; try { ctx && ctx.close(); } catch (e) {} }
+    $('#shAviso').textContent = 'Não foi possível gerar o vídeo neste navegador (' + (e && (e.name || e.message) || 'erro') + '). Tente pelo Safari ou use a imagem.';
+  } finally { btn.disabled = false; setTimeout(() => { try { ctx.close(); } catch (e) {} }, 500); }
 };
 $('#shMidia').addEventListener('click', e => { if (e.target.closest('[data-sh-enviar]') && shArq) compartilhaArquivo(shArq); });
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }

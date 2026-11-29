@@ -836,3 +836,5 @@ html.trava{overflow:hidden}
 .sh-mbtn .btn svg{width:18px;height:18px}
 .sh-midia p{font:500 13px/1.45 var(--ui);color:var(--texto2);margin:10px 8px 0}
 .sh-aviso:empty{display:none}
+.sh-midia .sh-post{aspect-ratio:4/5;width:min(270px,70vw)}
+.sh-midia .sh-post.quad{aspect-ratio:1}
