@@ -877,3 +877,6 @@ html.trava{overflow:hidden}
 .ord-lista li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ord-lista .ic-btn{width:36px;height:36px;font-size:18px}
 .ord-acoes{display:flex;gap:10px}
+.ord-alca{cursor:grab;opacity:.5;padding:0 4px}
+.ord-lista li.arr{opacity:.4}
+.ord-lista li[draggable]{cursor:grab}

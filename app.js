@@ -596,7 +596,7 @@ function discografia() {
    <div id="discoCorpo">
    ${linha('filCol', 'Coletâneas', D.coletaneas.map(c => colCard(c, true)).join(''), '<div class="col-exp" id="colExp" hidden></div>')}
    ${linha('filAlb', 'Álbuns', avulsos.map(a => albCard(a)).join(''))}
-   ${linha('filSing', 'Singles', singlesHTML(), VIVO.adm && CF ? admNovoSingle() : '')}
+   ${linha('filSing', 'Singles', singlesHTML(), VIVO.adm && CF ? `<div class="adm-barra"><button class="btn contorno" data-ord-abre data-ord-foco="sg">${icon('edit')}Organizar os singles</button></div>` + admNovoSingle() : '')}
    </div>
   </div></section>`;
 }
@@ -1201,7 +1201,8 @@ const cfDoc = nome => ({
   onSnapshot: (cb, err) => { fetch('/api/doc/' + nome, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => cb({ exists: v != null, data: () => v }), err || (() => {})); return () => {}; }
 });
 const CFDB = { doc: p => cfDoc(String(p).split('/').pop()) };
-const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': b.type || 'application/octet-stream' }, body: b }); if (!r.ok) throw new Error('upload ' + r.status); return r.json(); } };
+const tipoDe = b => b.type && b.type !== 'application/octet-stream' ? (b.type === 'audio/mp3' ? 'audio/mpeg' : b.type) : /\.mp3$/i.test(b.name || '') ? 'audio/mpeg' : /\.png$/i.test(b.name || '') ? 'image/png' : /\.jpe?g$/i.test(b.name || '') ? 'image/jpeg' : /\.webp$/i.test(b.name || '') ? 'image/webp' : 'audio/mpeg';
+const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': tipoDe(b) }, body: b }); if (!r.ok) { let m = ''; try { m = (await r.json()).erro; } catch (e) {} throw new Error(r.status === 401 ? 'sessão expirada, entre de novo em lidomar.me/admin' : (m || 'erro ' + r.status)); } return r.json(); } };
 function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; aplicaOrdem(VIVO.config && VIVO.config.ordem); reHero(); reAlbum(); }, () => {});
@@ -1382,19 +1383,21 @@ main.addEventListener('click', async e => {
 
 /* Organizar a ordem de coletâneas, álbuns e singles */
 function ordLista(id, titulo, itens) {
-  return `<div class="ord-sec"><h3>${titulo}</h3><ol class="ord-lista" data-ord="${id}">${itens.map(([k, nome]) => `<li data-k="${esc(k)}"><span>${esc(nome)}</span><button class="ic-btn" data-ord-sobe aria-label="Subir">↑</button><button class="ic-btn" data-ord-desce aria-label="Descer">↓</button></li>`).join('')}</ol></div>`;
+  return `<div class="ord-sec"><h3>${titulo}</h3><ol class="ord-lista" data-ord="${id}">${itens.map(([k, nome]) => `<li data-k="${esc(k)}" draggable="true"><span class="ord-alca" aria-hidden="true">⠿</span><span>${esc(nome)}</span><button class="ic-btn" data-ord-topo aria-label="Mover para o topo">⤒</button><button class="ic-btn" data-ord-sobe aria-label="Subir">↑</button><button class="ic-btn" data-ord-desce aria-label="Descer">↓</button></li>`).join('')}</ol></div>`;
 }
 main.addEventListener('click', e => {
   if (!VIVO.adm) return;
   if (e.target.closest('[data-ord-abre]')) {
-    const box = $('#ordPainel'); if (box.innerHTML) { box.innerHTML = ''; return; }
+    const box = $('#ordPainel'), foco = e.target.closest('[data-ord-abre]').dataset.ordFoco; if (box.innerHTML && !foco) { box.innerHTML = ''; return; }
     box.innerHTML = `<div class="adm-barra ord-painel">
       ${ordLista('col', 'Coletâneas', D.coletaneas.map(c => [c.slug, c.titulo]))}
       ${ordLista('alb', 'Álbuns', ALB.filter(a => !a.coletanea).map(a => [a.slug, nomeA(a)]))}
       ${ordLista('sg', 'Singles', sgIdx().map(i => [D.singles[i][0], D.singles[i][0]]))}
       <div class="ord-acoes"><button class="btn cheio" data-ord-salva>Salvar a ordem</button><button class="btn contorno" data-ord-abre>Fechar</button></div></div>`;
+    if (foco) { const l = box.querySelector(`[data-ord="${foco}"]`); if (l) l.closest('.ord-sec').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     return;
   }
+  const tp = e.target.closest('[data-ord-topo]'); if (tp) { const li = tp.closest('li'); li.parentNode.prepend(li); return; }
   const up = e.target.closest('[data-ord-sobe]'), dn = e.target.closest('[data-ord-desce]');
   if (up || dn) { const li = (up || dn).closest('li'); if (up && li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling); if (dn && li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li); return; }
   if (e.target.closest('[data-ord-salva]')) {
@@ -1404,6 +1407,11 @@ main.addEventListener('click', e => {
     aplicaOrdem(o); c._msg = 'Ordem salva'; salvaCfg(c); delete c._msg; $('#ordPainel').innerHTML = ''; reAlbum();
   }
 });
+
+let ordArr = null;
+main.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.ord-lista li'); if (li) { ordArr = li; li.classList.add('arr'); e.dataTransfer.effectAllowed = 'move'; } });
+main.addEventListener('dragover', e => { const li = e.target.closest && e.target.closest('.ord-lista li'); if (!ordArr || !li || li === ordArr || li.parentNode !== ordArr.parentNode) return; e.preventDefault(); const r = li.getBoundingClientRect(); li.parentNode.insertBefore(ordArr, e.clientY > r.top + r.height / 2 ? li.nextSibling : li); });
+main.addEventListener('dragend', () => { if (ordArr) ordArr.classList.remove('arr'); ordArr = null; });
 
 /* Edição dos singles: capa e MP3 */
 function admSingle(a) {
@@ -1438,7 +1446,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js');
+    const w = new Worker('mp3w.js?v=202611300011');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 96 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 96 });
@@ -1459,10 +1467,11 @@ main.addEventListener('change', async e => {
       if (tg.comentario && !x.desc) x.desc = limpaComentario(tg.comentario);
       if (tg.letra && !x.letra) x.letra = tg.letra.slice(0, 12000);
       if (tg.ano && !x.ano) x.ano = +tg.ano || undefined;
+      if (tg.capa && !x.capa) { status('Usando a capa do MP3…'); const big = await reduz(tg.capa, 1200), small = await reduz(tg.capa, 400); const A1 = await VIVO.assets.upload(big), B1 = await VIVO.assets.upload(small); x.capa = '/_blob/' + A1.id; x.capaThumb = '/_blob/' + B1.id; }
       const seg = await duracao(f); const leve = await mp3Leve(f, seg, status); status('Enviando o MP3…'); const A = await VIVO.assets.upload(leve); x.audio = '/_blob/' + A.id; x.seg = Math.round(seg);
     }
     salvaSg(mp);
-  } catch (err) { status('Falha no envio. Tente de novo.'); }
+  } catch (err) { status('Falha no envio: ' + ((err && err.message) || err) + '. Tente de novo.'); }
 });
 main.addEventListener('click', e => {
   if (!VIVO.adm) return;
