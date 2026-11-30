@@ -13,16 +13,17 @@ async function chaves(team) {
 export async function dono(request, env) {
   if (env.DEV_ADMIN === '1') return 'dev@local';
   const tok = request.headers.get('cf-access-jwt-assertion') || (request.headers.get('cookie') || '').match(/CF_Authorization=([^;]+)/)?.[1];
-  if (!tok || !env.ACCESS_TEAM || !env.ACCESS_AUD) return null;
+  if (!tok || !env.ACCESS_TEAM) return null;
   try {
     const [h, p, s] = tok.split('.'), head = JSON.parse(new TextDecoder().decode(b64u(h))), pl = JSON.parse(new TextDecoder().decode(b64u(p)));
     const k = (await chaves(env.ACCESS_TEAM)).find(x => x.kid === head.kid); if (!k) return null;
     const key = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
     const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(s), new TextEncoder().encode(h + '.' + p));
     const aud = [].concat(pl.aud || []);
-    if (!ok || !aud.includes(env.ACCESS_AUD) || pl.exp * 1000 < Date.now()) return null;
+    if (!ok || (env.ACCESS_AUD && !aud.includes(env.ACCESS_AUD)) || pl.exp * 1000 < Date.now()) return null;
+    if (pl.iss && pl.iss !== `https://${env.ACCESS_TEAM}.cloudflareaccess.com`) return null;
     const email = String(pl.email || '').toLowerCase(), lista = String(env.ADMIN_EMAILS || '').toLowerCase().split(/[,\s]+/).filter(Boolean);
-    return lista.length && !lista.includes(email) ? null : email;
+    return lista.includes(email) ? email : null; // só os e-mails autorizados em ADMIN_EMAILS
   } catch (e) { return null; }
 }
 
