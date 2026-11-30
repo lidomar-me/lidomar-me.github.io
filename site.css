@@ -912,3 +912,33 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .player{will-change:transform}
 .lin-acoes{display:flex;align-items:center;gap:2px;justify-content:flex-end}
 @media(max-width:640px){.linha .info-btn{width:22px;height:22px;font-size:12px}.lin-acoes .ic-btn{width:34px}}
+
+/* Vitrine da página inicial: destaque + faixa do dia + playlists */
+.vitrine{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 8px}
+.vit-trilho{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 10px;outline:none}
+.vit-trilho::-webkit-scrollbar{display:none}
+.vit-card{flex:0 0 calc(40% - 10px);min-width:0;scroll-snap-align:start;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;background:var(--cartao);border:1px solid var(--bordas);border-radius:22px;padding:18px;box-shadow:0 12px 30px -20px var(--sombra)}
+.vit-dest{flex-basis:calc(60% - 6px);grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:center;background:linear-gradient(160deg,var(--capa-cor,var(--cartao)),var(--capa-meio,var(--cartao)) 60%,var(--cartao))}
+.vit-dia,.vit-pl{grid-template-columns:150px minmax(0,1fr);align-items:center}
+.vit-capa img,.vit-capa .capa{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block;box-shadow:0 14px 30px -16px rgba(40,24,8,.55)}
+.vit-txt{min-width:0}
+.vit-txt .rot{color:var(--tinta);opacity:.75}
+.vit-dest h1{font:italic 700 clamp(30px,3.6vw,48px)/1.02 var(--corpo);margin:6px 0 10px;text-wrap:balance}
+.vit-dest .lead{font:italic 400 16px/1.5 var(--corpo);margin:0 0 16px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.vit-dest .hero-meta{margin-top:12px}
+.vit-card h2{font:700 22px/1.15 var(--ui);margin:6px 0 6px;text-wrap:balance}
+.vit-card h2 a{color:inherit;text-decoration:none}
+.vit-card .orig{margin:0 0 10px;font-size:15px}
+.vit-card .aviso{margin:10px 0 0;font-size:13px;opacity:.7}
+.vit-pl .pl-desc{margin:0 0 12px;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vit-novo{display:grid;place-items:center;border-style:dashed;flex-basis:220px}
+.vit-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:4px}
+.vit-nav .ic-btn{font-size:24px;line-height:1}
+.vit-pontos{display:flex;gap:6px}
+.vit-pontos span{width:8px;height:8px;border-radius:50%;background:var(--tinta);opacity:.2}
+.vit-pontos span.on{opacity:.75;width:20px;border-radius:4px}
+@media(max-width:1000px){.vit-card{flex-basis:calc(70% - 8px)}.vit-dest{flex-basis:calc(85% - 8px)}}
+@media(max-width:640px){.vit-card,.vit-dest{flex-basis:88%}.vit-dest{grid-template-columns:minmax(0,1fr)}.vit-dest .vit-capa{max-width:260px}.vit-dia,.vit-pl{grid-template-columns:110px minmax(0,1fr)}.vit-card h2{font-size:19px}}
+.pl-topo .alb-capa{object-fit:cover}
+#plRes li{display:flex;align-items:center;gap:8px}
+.alb-card>span.info-btn.sobre-capa.sobre-capa{display:grid;place-items:center;width:28px;height:28px;font:italic 700 15px/1 Georgia,serif;color:#fff;background:rgba(20,14,8,.55);border:1.5px solid rgba(255,255,255,.85);opacity:.95;padding:0;margin:0}
