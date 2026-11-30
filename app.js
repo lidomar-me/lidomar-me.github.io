@@ -76,7 +76,9 @@ const capaX = (a, s = 720) => capaA(a, s) || capaReserva(a);
 const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${s <= 160 ? 160 : 540}.webp` : (capaA(t.a, s <= 160 ? 320 : s) || capaReserva(t.a));
 const nomeA = a => a.coletanea ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.titulo;
 const linkA = a => a.slug === 'parabolas' ? '#parabolas' : '#a-' + a.slug;
-const linkT = t => t.a.slug === 'parabolas' ? '#parabolas-' + nn(t.n) : linkA(t.a);
+const CADS = D.cadernos || {};
+const cadBase = a => a && a.slug === 'parabolas' ? 'parabolas' : (Object.keys(CADS).find(k => CADS[k].slug === (a && a.slug)) || null);
+const linkT = t => cadBase(t.a) ? '#' + cadBase(t.a) + '-' + nn(t.n) : linkA(t.a);
 const cores = a => a && a.cores ? `--capa-cor:light-dark(${a.cores[0]},${a.cores[2]});--capa-meio:light-dark(${a.cores[1]},${a.cores[3]})` : '';
 
 const WAVE = '<svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 C10 4 20 4 30 20 S50 36 60 20 S80 4 90 20 S110 36 120 20" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
@@ -335,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301753'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301821'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -429,9 +431,10 @@ async function contProdutor(ger, t0, desde = 0) {
       if (mixar) {
         const Y = await prep(nt);
         if (Y.Q.sr === RATE && Y.Q.dur > 30) {
-          const mA = X.t.mb && X.t.mb < X.Q.dur - 2 && X.t.mb > 20 ? X.t.mb : X.Q.dur - MIX;
-          const D = X.t.mb && X.t.fs ? Math.min(8, Math.max(3, X.t.fs - X.t.mb)) : MIX;
-          const kA = Math.round(mA * RATE / 1152), kD = Math.round(D * RATE / 1152), kB = Math.round(Math.min(4, nt.bi || 0) * RATE / 1152);
+          // 6 s finais de X sobre os 6 s iniciais de Y; a primeira batida de Y cai sobre a batida medida de X
+          const bA = X.t.mb && X.t.mb < X.Q.dur - 2 && X.t.mb > 20 ? X.t.mb : X.Q.dur - MIX, mA = Math.max(20, bA - Math.min(3, nt.bi || 0));
+          const D = Math.min(MIX, X.Q.dur - mA - 0.1);
+          const kA = Math.round(mA * RATE / 1152), kD = Math.round(D * RATE / 1152), kB = 0;
           k = await bloco(X, k, kA); if (CONT.forca) continue;
           await espera(); vivo();
           const [LA, RA] = await pcmQuadros(X, kA, kA + kD), [LB, RB] = await pcmQuadros(Y, kB, kB + kD); vivo();
@@ -516,8 +519,10 @@ const volOk = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.
 let mixT = null, mixPrep = '', mixIni = 0;
 const mixPode = t => MIXON && volOk && !CONT.on && /^p:/.test(P.origem || '') && P.rep !== 'um' && t && PV(t) > 25 && P.i < P.fila.length - 1 && tocavel(tid(P.fila[P.i + 1]));
 // ponto de entrada da mixagem: a batida da saída medida na análise, ou 6 s antes do fim
-const mixPonto = t => t.completa && t.mb && !t.of ? t.mb : OF(t) + PV(t) - MIX;
-const mixDur = t => t.completa && t.mb && t.fs && !t.of ? Math.min(10, Math.max(3, t.fs - t.mb)) : MIX;
+// 6 s finais da que sai sobre os 6 s iniciais da que entra; a primeira batida da que entra cai numa batida da que sai
+const mixProx = () => tid(P.fila[P.i + 1]);
+const mixPonto = t => { const n = mixProx(), bi = n && n.completa && !n.of ? Math.min(3, n.bi || 0) : 0; return (t.completa && t.mb && !t.of ? t.mb : OF(t) + PV(t) - MIX) - bi; };
+const mixDur = () => MIX;
 // casamento de BPM: a próxima entra no andamento da que sai (sem mudar o tom) e volta ao natural depois
 function mixTaxa(t, n) {
   const o = t.bpf || t.bpm, i = n.bpi || n.bpm; if (!o || !i) return 1;
@@ -536,7 +541,7 @@ function mixInicia(t) {
   const n = tid(P.fila[P.i + 1]), D = mixDur(t), taxa = mixTaxa(t, n);
   try { au2.currentTime = au.currentTime; } catch (e) {}
   au2.volume = 1; au2.playbackRate = 1; const pr = au2.play(); if (pr) pr.catch(() => {});
-  mixIni = n.completa && !n.of && n.bi ? Math.min(4, n.bi) : 0;     // a próxima entra na primeira batida
+  mixIni = 0;     // a próxima entra desde o começo, em fade in
   fimGuard = true; mixando = true; proxima(true); mixando = false;
   au.volume = 0; try { au.preservesPitch = true; au.webkitPreservesPitch = true; } catch (e) {}
   au.playbackRate = taxa;
@@ -656,7 +661,7 @@ let seguindo = false;
 function segueCaderno(antes, id) {
   if (!antes || antes === id) return;
   const a = tid(antes), b = tid(id);
-  if (a && b && a.a.slug === 'parabolas' && b.a.slug === 'parabolas' && location.hash === '#parabolas-' + nn(a.n)) { seguindo = true; location.hash = 'parabolas-' + nn(b.n); }
+  const ba = a && cadBase(a.a); if (ba && b && a.a === b.a && location.hash === '#' + ba + '-' + nn(a.n)) { seguindo = true; location.hash = ba + '-' + nn(b.n); }
 }
 
 /* ---------------- Janela, player, fila ---------------- */
@@ -706,7 +711,7 @@ $('#miniLike').onclick = e => curtir(e.currentTarget.dataset.like);
 $('#miniPP').onclick = alterna;
 $('#plShare').onclick = () => abreShare(atual() || faixaDoDia());
 $('#plAlbumBtn').onclick = () => { const t = tid(atual() || faixaDoDia()); fechaPlayer(); location.hash = linkA(t.a).slice(1); };
-$('#plLetra').onclick = () => { const t = tid(atual() || faixaDoDia()); if (t.sync) { pl.classList.toggle('lyr-on'); pl.classList.remove('fila-on'); lyrI = -2; lyrTempo(); return; } aba = 'letra'; fechaPlayer(); const h = 'parabolas-' + nn(t.n); if (location.hash.slice(1) === h) rota(); else location.hash = h; };
+$('#plLetra').onclick = () => { const t = tid(atual() || faixaDoDia()); if (t.sync) { pl.classList.toggle('lyr-on'); pl.classList.remove('fila-on'); lyrI = -2; lyrTempo(); return; } aba = 'letra'; fechaPlayer(); const cb = cadBase(t.a); const h = cb ? cb + '-' + nn(t.n) : 'a-' + t.a.slug; if (location.hash.slice(1) === h) rota(); else location.hash = h; };
 $('#plDl').onclick = () => { const t = tid(atual()); if (!t || !t.download) return; const a = document.createElement('a'); a.href = t.audio; a.download = t.title + '.mp3'; document.body.appendChild(a); a.click(); a.remove(); };
 $('#plLista').onclick = () => { pl.classList.toggle('fila-on'); filaRender(); };
 $('#filaX').onclick = () => pl.classList.remove('fila-on');
@@ -1103,6 +1108,7 @@ function albumPg(slug) {
    ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
    ${a.desc ? `<p class="alb-desc">${esc(a.desc)}</p>` : ''}
+   ${cadBase(a) ? `<p class="alb-desc"><a class="btn contorno cx-link" href="#${cadBase(a)}">${icon('menu')}Caderno da Obra</a></p>` : ''}
    ${ok && a.single == null ? avisoPrevia(a) : ''}
    <ol class="lista">${a.faixas.map(t => linhaT(t, { num: true })).join('') || '<li class="vazio">A lista de faixas chega com o lançamento.</li>'}</ol>
    ${a.links && a.links.length ? `<div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${a.links.map(plat).join('')}</div></div>` : ''}
@@ -1123,6 +1129,7 @@ const trkLink = n => `#parabolas-${nn(n)}`;
 const pid = n => 'parabolas:' + n;
 const pImg = (t, s) => art(t, s);
 function abas(ativa) {
+  const CX = cadDe(ativa); if (CX) return cxAbas(CX, ativa);
   const it = (h, n, s, extra = '') => `<a class="aba" href="#${h}" ${ativa === h ? 'aria-current="page"' : ''} ${extra}>${n ? `<i>${n}</i>` : ''}<span>${esc(s)}</span>${extra ? '<span class="eq"><b></b><b></b><b></b></span>' : ''}</a>`;
   let h = `<span class="rot">Caderno da Obra</span>${it('parabolas', '', 'Faixas e player')}`;
   h += SECOES.map(s => it('parabolas-' + s[0], '', s[1])).join('');
@@ -1131,16 +1138,18 @@ function abas(ativa) {
   return h;
 }
 /* Ordem das páginas do Caderno (para anterior/próxima e arrastar para os lados) */
-function cadOrdem() {
+function cadOrdem(ativa) {
+  const CX = cadDe(ativa); if (CX) return cxOrdem(CX);
   const L = [['parabolas', 'Faixas e player']].concat(SECOES.map(s => ['parabolas-' + s[0], s[1]]));
   for (const [, ns] of PA.atos) for (const n of ns) L.push(['parabolas-' + nn(n), nn(n) + ' · ' + ptr(n).title]);
   return L.concat(FINAIS.map(f => ['parabolas-' + f[0], f[1]]));
 }
-function cadVizinhos(ativa) { const L = cadOrdem(), i = L.findIndex(x => x[0] === ativa); return { ant: i > 0 ? L[i - 1] : null, prox: i >= 0 && i < L.length - 1 ? L[i + 1] : null }; }
+function cadVizinhos(ativa) { const L = cadOrdem(ativa), i = L.findIndex(x => x[0] === ativa); return { ant: i > 0 ? L[i - 1] : null, prox: i >= 0 && i < L.length - 1 ? L[i + 1] : null }; }
 function cadShell(ativa, rotulo, corpo) {
   const { ant, prox } = cadVizinhos(ativa);
   const nav = `<div class="cad-pag">${ant ? `<a class="cad-pg ant" href="#${ant[0]}" aria-label="Página anterior: ${esc(ant[1])}"><span class="seta">‹</span><span><small>Anterior</small><b>${esc(ant[1])}</b></span></a>` : '<span></span>'}${prox ? `<a class="cad-pg prox" href="#${prox[0]}" aria-label="Próxima página: ${esc(prox[1])}"><span><small>Próxima</small><b>${esc(prox[1])}</b></span><span class="seta">›</span></a>` : '<span></span>'}</div>`;
-  return `<div class="cad" style="${cores(PA)}" data-ativa="${esc(ativa)}"><nav class="abas" aria-label="Caderno da Obra">${abas(ativa)}</nav>
+  const CX = cadDe(ativa);
+  return `<div class="cad" style="${cores(CX ? BY[CX.slug] : PA)}" data-ativa="${esc(ativa)}"><nav class="abas" aria-label="Caderno da Obra">${abas(ativa)}</nav>
    <div class="cad-corpo"><div class="cad-menu"><button class="cad-menu-btn" data-menu aria-expanded="false">${icon('menu')}Caderno</button>
     ${ant ? `<a class="cad-mini" href="#${ant[0]}" aria-label="Página anterior: ${esc(ant[1])}">‹ Anterior</a>` : '<span class="cad-mini off">‹ Anterior</span>'}
     ${prox ? `<a class="cad-mini cheio" href="#${prox[0]}" aria-label="Próxima página: ${esc(prox[1])}">Próxima ›</a>` : '<span class="cad-mini off">Próxima ›</span>'}</div>
@@ -1274,7 +1283,7 @@ function lyrRender(t) {
   box.dataset.id = t.id; lyrI = -2;
   const temTempo = L.some(x => x[0] != null);
   $('#lyrSinc').textContent = !temTempo ? '' : t.completa ? 'sincronizada' : 'sincronizada na prévia';
-  const cad = $('#lyrCad'); cad.hidden = t.a.slug !== 'parabolas'; cad.href = '#parabolas-' + nn(t.n);
+  const cad = $('#lyrCad'), cb = cadBase(t.a); cad.hidden = !cb; cad.href = cb ? '#' + cb + '-' + nn(t.n) : '#';
   box.innerHTML = jb.innerHTML = lyrHTML(L);
   box.scrollTop = jb.scrollTop = 0;
 }
@@ -1297,7 +1306,7 @@ function lyrTempo() {
 });
 $('#lyrCorpo').addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; au.currentTime = OF(t) + +p.dataset.lt; lyrUser = 0; if (au.paused) au.play(); });
 ['wheel', 'touchmove'].forEach(ev => $('#lyrCorpo').addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
-$('#lyrCad').addEventListener('click', e => { e.preventDefault(); const t = tid(atual()); if (!t) return; aba = 'letra'; fechaPlayer(); location.hash = 'parabolas-' + nn(t.n); });
+$('#lyrCad').addEventListener('click', e => { e.preventDefault(); const t = tid(atual()); const cb = t && cadBase(t.a); if (!cb) return; aba = 'letra'; fechaPlayer(); location.hash = cb + '-' + nn(t.n); });
 pl.addEventListener('click', e => {
   if (e.target.closest('[data-ver-fila]')) { if (mqWide.matches) pl.classList.add('ver-fila'); else pl.classList.add('fila-on'); filaRender(); }
   if (e.target.closest('[data-ver-lyr]')) { pl.classList.remove('ver-fila', 'fila-on'); lyrI = -2; lyrTempo(); }
@@ -1306,6 +1315,78 @@ pl.addEventListener('click', e => {
 /* ---------------- Rotas ---------------- */
 const main = $('#conteudo');
 let obs = null;
+/* ---------------- Cadernos dos outros álbuns (dados em D.cadernos) ---------------- */
+function cadDe(ativa) { const b = String(ativa || '').split('-')[0]; return b !== 'parabolas' && CADS[b] ? Object.assign({ base: b }, CADS[b]) : null; }
+const cxT = (C, n) => TR[C.slug + ':' + n];
+const cxNome = (C, h) => { if (h === C.base) return 'Faixas e player'; const k = h.slice(C.base.length + 1); const s = C.secoes.concat(C.finais).find(x => x.id === k); return s ? s.tit : nn(+k) + ' · ' + (C.faixas[+k] || {}).titulo; };
+function cxOrdem(C) {
+  const L = [[C.base, 'Faixas e player']].concat(C.secoes.map(x => [C.base + '-' + x.id, x.tit]));
+  for (const [, , ns] of C.atos) for (const n of ns) L.push([C.base + '-' + nn(n), nn(n) + ' · ' + C.faixas[n].titulo]);
+  return L.concat(C.finais.map(x => [C.base + '-' + x.id, x.tit]));
+}
+function cxAbas(C, ativa) {
+  const it = (h, n, s, extra = '') => `<a class="aba" href="#${h}" ${ativa === h ? 'aria-current="page"' : ''} ${extra}>${n ? `<i>${n}</i>` : ''}<span>${esc(s)}</span>${extra ? '<span class="eq"><b></b><b></b><b></b></span>' : ''}</a>`;
+  let h = `<span class="rot">Caderno da Obra</span>${it(C.base, '', 'Faixas e player')}` + C.secoes.map(x => it(C.base + '-' + x.id, '', x.tit)).join('');
+  for (const [nome, , ns] of C.atos) h += `<span class="rot">${esc(nome)}</span>` + ns.map(n => it(C.base + '-' + nn(n), nn(n), C.faixas[n].titulo, `data-id="${C.slug}:${n}"`)).join('');
+  return h + `<div class="abas-par">${C.finais.map(x => it(C.base + '-' + x.id, '', x.tit)).join('')}</div>`;
+}
+function cxBlocos(bl) {
+  return (bl || []).map(b => `${b.h ? `<h2 class="cx-h">${esc(b.h)}</h2>` : ''}${b.p ? `<div class="prosa">${b.p.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}${b.l ? `<div class="cartao"><ul>${b.l.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}${b.cit ? `<p class="citacao">“${esc(b.cit)}”</p>` : ''}`).join('');
+}
+function cxCapa(C) {
+  const A = BY[C.slug];
+  let rows = '';
+  for (const [nome, , ns] of C.atos) rows += `<li class="ato">${esc(nome)}</li>` + ns.map(n => cxT(C, n) ? linhaT(cxT(C, n), { prefixo: true, sub: 'Lidomar · ' + C.faixas[n].genero }) : '').join('');
+  return cadShell(C.base, 'Faixas e player', `
+   <div class="compacto" id="compacto"><b>${esc(C.titulo)}</b>${metal(44, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
+   <div class="alb-topo"><div class="alb-cab">
+    <img class="alb-capa" src="${capaX(A, 720)}" alt="Capa do álbum ${esc(C.titulo)}" width="236" height="236">
+    <h1 id="albTit">${esc(C.titulo)}</h1>
+    <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
+    <p class="alb-linha">Álbum · ${A.ano || ''} · ${A.faixas.length} faixas · Caderno da Obra</p>
+    <div class="alb-acoes">${shareBtn(C.slug)}<button class="ic-btn" data-shuf-album="${C.slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
+   </div></div>
+   ${A.desc ? `<p class="alb-desc">${esc(A.desc)}</p>` : ''}${avisoPrevia(A)}
+   <ol class="lista">${rows}</ol>
+   ${A.links && A.links.length ? `<div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${A.links.map(plat).join('')}</div></div>` : ''}`);
+}
+function cxSecao(C, id) {
+  const todas = C.secoes.concat(C.finais), x = todas.find(s => s.id === id), num = nn(todas.indexOf(x) + 1);
+  let c = capCab(num, x.tit, x.sub || '');
+  if (x.atos) c += C.atos.map(([nome, desc, ns]) => `<div class="cartao cx-ato"><h3>${esc(nome)}</h3><p>${esc(desc)}</p><ol>${ns.map(n => `<li><a href="#${C.base}-${nn(n)}"><b>${nn(n)}</b> ${esc(C.faixas[n].titulo)}</a> <small>${esc(C.faixas[n].dur)}</small></li>`).join('')}</ol></div>`).join('');
+  c += cxBlocos(x.blocos);
+  if (x.creditos) c += `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${x.creditos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
+  return cadShell(C.base + '-' + id, x.tit, `<article class="cap">${c}</article>`);
+}
+function cxFaixa(C, n) {
+  const f = C.faixas[n], t = cxT(C, n), id = C.slug + ':' + n, A = BY[C.slug];
+  const cont = {}; f.letra.forEach(v => { const k = v[0]; cont[k] = (cont[k] || 0) + 1; });
+  const letra = f.letra.length ? f.letra.map(v => `<p class="estrofe ${cont[v[0]] > 1 ? 'refrao' : ''}">${v.map(esc).join('<br>')}</p>`).join('') : '<p class="estrofe"><em>Faixa instrumental.</em></p>';
+  return cadShell(C.base + '-' + nn(n), nn(n) + ' · ' + f.titulo, `<article class="cap">
+   <header class="fx-cab"><div>
+     <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
+     <h1>${esc(f.titulo)}</h1>
+     <p class="fx-meta"><b>${esc(f.ato)}</b> · ${esc(f.genero)} · ${esc(f.dur)}</p>
+     <div class="fx-acoes">${t ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
+    </div><img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220"></header>
+   <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
+   <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
+   <section id="pn-ficha" role="tabpanel" aria-labelledby="tb-ficha" ${aba === 'ficha' ? '' : 'hidden'}>
+    <div class="grade">
+     <div class="cartao"><h3>Tema lírico central</h3><p>${esc(f.tema)}</p></div>
+     <div class="cartao"><h3>Imagens-chave</h3><ul>${f.imagens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
+     <div class="cartao larga"><h3>Direção musical</h3><p>${esc(f.direcao)}</p></div>
+     <div class="cartao larga"><h3>Função no arco</h3><p>${esc(f.funcao)}</p></div>
+    </div>
+   </section>
+  </article>`);
+}
+function cxRota(C, k) {
+  if (!k) return [cxCapa(C), C.titulo + ' · Lidomar'];
+  if (/^\d{2}$/.test(k) && C.faixas[+k]) return [cxFaixa(C, +k), C.faixas[+k].titulo + ' · ' + C.titulo];
+  const x = C.secoes.concat(C.finais).find(s => s.id === k);
+  return x ? [cxSecao(C, k), x.tit + ' · ' + C.titulo] : [cxCapa(C), C.titulo + ' · Lidomar'];
+}
 function rota() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === 'conteudo') { main.focus(); return; }
@@ -1316,6 +1397,8 @@ function rota() {
     else if (/^\d{2}$/.test(k) && ptr(+k)) { html = faixa(+k); titulo = ptr(+k).title + ' · Parábolas · Lidomar'; }
     else if (SECOES.concat(FINAIS).some(s => s[0] === k)) { html = capitulo(k); titulo = (SECOES.concat(FINAIS).find(s => s[0] === k))[1] + ' · Parábolas'; }
     else html = parabolas();
+  } else if ((m = h.match(/^([a-z]+)(?:-(.+))?$/)) && m[1] !== 'parabolas' && CADS[m[1]] && BY[CADS[m[1]].slug]) {
+    nav = 'discografia'; [html, titulo] = cxRota(cadDe(m[1]), m[2]);
   } else if ((m = h.match(/^a-(.+)$/)) && BY[m[1]]) { if (m[1] === 'parabolas') { location.replace('#parabolas'); return; } nav = 'discografia'; html = albumPg(m[1]); titulo = nomeA(BY[m[1]]) + ' · Lidomar'; }
   else if ((m = h.match(/^c-(.+)$/)) && COL[m[1]]) { nav = 'discografia'; html = colecao(m[1]); titulo = COL[m[1]].titulo + ' · Lidomar'; }
   else if (h === 'curtidas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; }
@@ -2246,7 +2329,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301753');
+    const w = new Worker('mp3w.js?v=202611301821');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
