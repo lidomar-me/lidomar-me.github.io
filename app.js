@@ -260,15 +260,36 @@ function cicloRep() { P.rep = { off: 'album', album: 'um', um: 'off' }[P.rep]; u
 au.addEventListener('ended', () => { if (!fimGuard) { fimGuard = true; proxima(true); } });
 ['play', 'pause', 'loadedmetadata'].forEach(e => au.addEventListener(e, ui));
 au.addEventListener('timeupdate', () => { lyrTempo(); const t = tid(atual()); if (t && !fimGuard && au.currentTime >= OF(t) + PV(t) - 0.12) { fimGuard = true; proxima(true); } tempo(); });
-au.addEventListener('error', () => { if (au.src) toast('Não foi possível carregar esta faixa.'); });
+// Recuperação: se a faixa falhar ou travar na rede (comum com a tela bloqueada), recarrega do ponto onde parou
+let falhas = 0, ultRec = 0;
+function recupera(motivo) {
+  const id = atual(), t = tid(id); if (!t || !au.src) return;
+  if (Date.now() - ultRec < 4000 || falhas >= 3) { if (motivo === 'error') toast('Não foi possível carregar esta faixa.'); return; }
+  falhas++; ultRec = Date.now();
+  const pos = au.currentTime, src = au.getAttribute('src');
+  au.src = src; au.addEventListener('loadedmetadata', () => { try { au.currentTime = pos; } catch (e) {} }, { once: true });
+  const pr = au.play(); if (pr) pr.catch(() => {});
+}
+au.addEventListener('error', () => recupera('error'));
+au.addEventListener('stalled', () => { if (!au.paused) setTimeout(() => { if (!au.paused && au.readyState < 3) recupera('stalled'); }, 5000); });
+au.addEventListener('playing', () => { falhas = 0; });
+// Mantém o controle de mídia do celular (tela bloqueada e notificação) em dia
+['play', 'playing', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, () => { try { navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; } catch (e) {} }));
+let posT = 0;
+au.addEventListener('timeupdate', () => {
+  if (Date.now() - posT < 1000 || !('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return; posT = Date.now();
+  const t = tid(atual()); if (!t) return;
+  const ini = OF(t), dur = t.completa ? (isFinite(au.duration) ? au.duration - ini : 0) : PV(t), pos = au.currentTime - ini;
+  if (dur > 0 && pos >= 0 && pos <= dur) { try { navigator.mediaSession.setPositionState({ duration: dur, position: pos, playbackRate: au.playbackRate || 1 }); } catch (e) {} }
+});
 
 function sessao(t) {
   if (!('mediaSession' in navigator)) return;
   try {
     const abs = u => new URL(u, location.href).href;
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Lidomar', album: nomeA(t.a),
-      artwork: [{ src: abs(art(t, 540)), sizes: '540x540', type: 'image/webp' }] });
-    const h = { play: () => au.play(), pause: () => au.pause(), previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
+      artwork: (src => [{ src, sizes: '540x540', type: /\.jpe?g/.test(src) ? 'image/jpeg' : /^data:image\/svg/.test(src) ? 'image/svg+xml' : 'image/webp' }])(abs(art(t, 540))) });
+    const h = { play: () => { const pr = au.play(); if (pr) pr.catch(() => {}); }, pause: () => au.pause(), stop: () => au.pause(), previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
     for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} }
   } catch (e) {}
 }
@@ -1900,7 +1921,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301329');
+    const w = new Worker('mp3w.js?v=202611301341');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
