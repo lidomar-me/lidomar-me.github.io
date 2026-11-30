@@ -187,6 +187,12 @@ const atual = () => P.i >= 0 ? P.fila[P.i] : null;
    para o iOS não cortar o som na troca de faixa com o app em segundo plano. Teste em outro navegador: ?continuo=1 */
 const MSX = window.ManagedMediaSource || (/[?&]continuo=1/.test(location.search) ? window.MediaSource : null);
 const CONT = { on: false, ms: null, sb: null, segs: new Map(), url: '', ger: 0, fila: Promise.resolve(), bytes: new Map() };
+const diagJa = new Set();
+function diag(onde, err) {   // envia o erro técnico (sem dados pessoais) para diagnóstico
+  const msg = String((err && (err.stack || err.message || err.name)) || err).slice(0, 1000), k = onde + msg;
+  if (diagJa.has(k) || diagJa.size > 8) return; diagJa.add(k);
+  try { fetch('/api/diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ onde, msg }) }); } catch (e) {}
+}
 const contSeg = t => { const g = t && CONT.on ? CONT.segs.get(t.id) : null; return g && !g.pend ? g : null; };
 const OF = t => { const g = contSeg(t); return g ? g.ini : (t && t.of) || 0; };
 const PV = t => { const g = contSeg(t); return g && g.fim > g.ini ? g.fim - g.ini : (t && t.pv) || 30; };
@@ -224,7 +230,7 @@ function carrega(id, auto = true) {
   segueCaderno(antes, id);
 }
 function contPode(t) {
-  try { return !!MSX && t && t.completa && !t.of && /\.mp3(\?|$)/i.test(t.audio) && MSX.isTypeSupported('audio/mpeg'); } catch (e) { return false; }
+  try { return !window.__semContinuo && !!MSX && t && t.completa && !t.of && /\.mp3(\?|$)/i.test(t.audio) && MSX.isTypeSupported('audio/mpeg'); } catch (e) { return false; }
 }
 function contFecha() {
   if (!CONT.on) return;
@@ -246,9 +252,16 @@ function contInicia(t) {
   CONT.forca = null; contProdutor(ger, t);
   if (!store.get('contAviso', 0)) { store.set('contAviso', 1); setTimeout(() => toast('Reprodução contínua ativada: a música segue com o app em segundo plano'), 1500); }
 }
-function contDesiste(t) {   // se o navegador recusar o fluxo contínuo, volta ao modo normal
+function contDesiste(t, motivo) {   // se o navegador recusar o fluxo contínuo, volta ao modo normal no mesmo ponto
+  if (motivo) diag('continuo', motivo);
+  const pos = t && CONT.on ? Math.max(0, au.currentTime - OF(t)) : 0, tocava = !au.paused;
   contFecha(); window.__semContinuo = true;
-  if (t && au.dataset.id === t.id) { au.src = t.audio; const pr = au.play(); if (pr) pr.catch(() => ui()); }
+  if (t && au.dataset.id === t.id) {
+    au.src = t.audio;
+    const vai = () => { try { au.currentTime = OF(t) + pos; } catch (e) {} };
+    if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
+    if (tocava) { const pr = au.play(); if (pr) pr.catch(() => ui()); }
+  }
 }
 const semId3 = buf => {
   let u = new Uint8Array(buf), a = 0, b = u.length;
@@ -288,14 +301,24 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301612'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301626'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
   const a = Math.max(0, k0 - 4), b = Math.min(X.Q.offs.length, k1 + 2);
   const fatia = X.u.slice(X.Q.offs[a], b < X.Q.offs.length ? X.Q.offs[b] : X.u.length);
   decCtx = decCtx || new OAC(2, 1, RATE);
-  const buf = await decCtx.decodeAudioData(fatia.buffer);
+  const dec = ab => new Promise((ok, no) => { const p = decCtx.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); });
+  let buf;
+  try { buf = await dec(fatia.buffer); }
+  catch (e) {   // alguns navegadores só decodificam a partir do começo do arquivo: tenta com o primeiro quadro na frente
+    diag('decodifica', e);
+    const q0 = X.u.subarray(X.Q.offs[0], X.Q.offs[1]), junto = new Uint8Array(q0.length + fatia.length); junto.set(q0); junto.set(fatia, q0.length);
+    const b2 = await dec(junto.buffer), pula = Math.round(1152 * RATE / X.Q.sr);
+    const c2 = new (window.AudioBuffer)({ length: b2.length - pula, numberOfChannels: b2.numberOfChannels, sampleRate: RATE });
+    for (let c = 0; c < b2.numberOfChannels; c++) c2.getChannelData(c).set(b2.getChannelData(c).subarray(pula));
+    buf = c2;
+  }
   const esc = RATE / X.Q.sr, i0 = Math.round((k0 - a) * 1152 * esc), n = Math.round((k1 - k0) * 1152 * esc);
   const L = new Float32Array(n), R = new Float32Array(n), cl = buf.getChannelData(0), cr = buf.numberOfChannels > 1 ? buf.getChannelData(1) : cl;
   L.set(cl.subarray(i0, Math.min(cl.length, i0 + n))); R.set(cr.subarray(i0, Math.min(cr.length, i0 + n)));
@@ -368,7 +391,7 @@ async function contProdutor(ger, t0) {
       // fim da fila: espera a fila crescer (continuação aleatória) ou outra faixa ser pedida
       for (;;) { vivo(); await new Promise(r => setTimeout(r, 1000)); const n2 = tid(P.fila[P.fila.indexOf(X.t.id) + 1]); if (CONT.forca || (n2 && contPode(n2))) break; }
     }
-  } catch (e) { if (ger === CONT.ger && e && e.message !== 'fim') contDesiste(tid(atual())); }
+  } catch (e) { if (ger === CONT.ger && !(e && e.message === 'fim')) contDesiste(tid(atual()), e); }
 }
 function contAnexa(t) { if (CONT.on && contPode(t) && !CONT.segs.has(t.id)) CONT.forca = t.id; }
 function contAdianta() {}
@@ -489,7 +512,7 @@ let falhas = 0, ultRec = 0, pendRec = false, pendPlay = false;
 function recupera(motivo) {
   const id = atual(), t = tid(id); if (!t || !au.src) return;
   if (document.hidden) { pendRec = true; return; }
-  if (CONT.on) { if (falhas++ < 2) { contInicia(t); const pr = au.play(); if (pr) pr.catch(() => {}); } return; }
+  if (CONT.on) { contDesiste(t, 'media error ' + (au.error ? au.error.code + ' ' + (au.error.message || '') : '')); return; }
   if (Date.now() - ultRec < 4000 || falhas >= 3) { if (motivo === 'error') toast('Não foi possível carregar esta faixa.'); return; }
   falhas++; ultRec = Date.now();
   const pos = au.currentTime, src = au.getAttribute('src');
@@ -2163,7 +2186,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301612');
+    const w = new Worker('mp3w.js?v=202611301626');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

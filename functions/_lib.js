@@ -1,5 +1,5 @@
 // Utilitários das funções do lidomar.me (Cloudflare Pages Functions)
-export const DOCS = ['galeria', 'config', 'singles', 'albuns', 'erros', 'playlists'];
+export const DOCS = ['galeria', 'config', 'singles', 'albuns', 'erros', 'playlists', 'diag'];
 export const json = (v, s = 200, h = {}) => new Response(JSON.stringify(v), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
