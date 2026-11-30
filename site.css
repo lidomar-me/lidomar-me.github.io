@@ -1036,3 +1036,15 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .cx-ato{margin-bottom:14px}.cx-ato ol{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
 .cx-ato li a{text-decoration:none;color:var(--tinta)}.cx-ato li b{color:var(--destaque);margin-right:6px}.cx-ato li small{color:var(--texto2)}
 .cx-link{display:inline-flex;gap:8px;align-items:center}.cx-link svg{width:18px;height:18px}
+/* vitrine compacta: capa + título lado a lado, texto e ações em largura total */
+.vit-card,.vit-dest,.vit-dia,.vit-pl{grid-template-columns:150px minmax(0,1fr);align-items:center;column-gap:16px;row-gap:10px;align-content:start}
+.vit-card .vit-txt{display:contents}
+.vit-card .vit-capa{grid-column:1;grid-row:1}
+.vit-card .vit-cab{grid-column:2;grid-row:1;min-width:0;align-self:center}
+.vit-card .vit-txt>:not(.vit-cab){grid-column:1/-1;margin-top:0;margin-bottom:0}
+.vit-card .vit-cab h1,.vit-card .vit-cab h2{margin:4px 0 0}
+.vit-dest .lead,.vit-pl .pl-desc,.vit-card .orig{margin:0}
+.vit-card .hero-acoes,.vit-card .fdia-acoes{margin:2px 0 0}
+.vit-dest .hero-meta,.vit-card .aviso{margin:0}
+.vit-novo{display:grid;grid-template-columns:1fr}
+@media(max-width:640px){.vit-card,.vit-dest,.vit-dia,.vit-pl{grid-template-columns:104px minmax(0,1fr);column-gap:14px;padding:14px}.vit-dest .vit-capa{max-width:none}.vit-dest h1{font-size:28px}.vit-dia h2,.vit-pl h2{font-size:22px}}

@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301931'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301948'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1366,18 +1366,18 @@ function cxFaixa(C, n) {
    <header class="fx-cab"><div>
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
      <h1>${esc(f.titulo)}</h1>
-     <p class="fx-meta"><b>${esc(f.ato)}</b> · ${esc(f.genero)} · ${esc(f.dur)}</p>
+     <p class="fx-meta">${[f.ato && `<b>${esc(f.ato)}</b>`, f.genero && esc(f.genero), f.dur && esc(f.dur)].filter(Boolean).join(' · ')}</p>
      <div class="fx-acoes">${t ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
     </div><img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220"></header>
    <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
    <section id="pn-ficha" role="tabpanel" aria-labelledby="tb-ficha" ${aba === 'ficha' ? '' : 'hidden'}>
-    <div class="grade">
-     <div class="cartao"><h3>Tema lírico central</h3><p>${esc(f.tema)}</p></div>
-     <div class="cartao"><h3>Imagens-chave</h3><ul>${f.imagens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>
-     <div class="cartao larga"><h3>Direção musical</h3><p>${esc(f.direcao)}</p></div>
-     <div class="cartao larga"><h3>Função no arco</h3><p>${esc(f.funcao)}</p></div>
-    </div>
+    ${f.tema || f.direcao || f.funcao || (f.imagens || []).length ? `<div class="grade">
+     ${f.tema ? `<div class="cartao"><h3>Tema central</h3><p>${esc(f.tema)}</p></div>` : ''}
+     ${(f.imagens || []).length ? `<div class="cartao"><h3>Imagens-chave</h3><ul>${f.imagens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}
+     ${f.direcao ? `<div class="cartao larga"><h3>Direção musical</h3><p>${esc(f.direcao)}</p></div>` : ''}
+     ${f.funcao ? `<div class="cartao larga"><h3>Função no arco</h3><p>${esc(f.funcao)}</p></div>` : ''}
+    </div>` : `<p class="adm-nota">${esc(C.semFicha || 'Esta faixa ainda não tem ficha no caderno.')}</p>`}
    </section>
   </article>`);
 }
@@ -1566,13 +1566,13 @@ function vitDestaque() {
   const sg = DEST_SINGLE(), cfg = destFixo() || {};
   if (sg) { const [s0, i] = sg, A = SG[i];
     return `<article class="vit-card vit-dest" style="--h:${[32, 18, 205, 140, 350, 260][i % 6]}"><a class="vit-capa" href="#a-${A.slug}">${A.capaUrl ? `<img src="${esc(A.capaUrl)}" alt="Capa de ${esc(s0[0])}">` : `<span class="capa capa-tipo capa-single" aria-hidden="true"><span>${esc(s0[0])}</span></span>`}</a>
-     <div class="vit-txt"><span class="rot">Destaque · Single</span><h1>${esc(txt(cfg.titulo) || s0[0])}</h1><p class="lead">${esc(txt(cfg.texto) || 'Novo single de Lidomar.')}</p>
+     <div class="vit-txt"><div class="vit-cab"><span class="rot">Destaque · Single</span><h1>${esc(txt(cfg.titulo) || s0[0])}</h1></div><p class="lead">${esc(txt(cfg.texto) || 'Novo single de Lidomar.')}</p>
      <div class="hero-acoes">${A.status === 'publicado' ? `<span class="metal-lbl">${metal(48, `data-play-album="${A.slug}"`, 'Ouvir o single')}Ouvir</span>` : '<span class="selo-grande">Em breve</span>'}<a class="btn contorno" href="#a-${A.slug}">${icon('disc')}Ver o single</a></div>
      ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`; }
   const a = DEST(), ehPA = a.slug === 'parabolas';
   const lead = txt(cfg.texto) || (ehPA ? 'Doze canções inspiradas nas histórias contadas por Jesus. Ouça e leia o Caderno da Obra, faixa a faixa.' : (a.desc || a.sub || (a.coletanea && COL[a.coletanea] ? COL[a.coletanea].desc : 'Um álbum de Lidomar.')));
   return `<article class="vit-card vit-dest" style="${cores(a)}"><a class="vit-capa" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}"><img src="${capaX(a, 720)}" alt="Capa de ${esc(nomeA(a))}"></a>
-   <div class="vit-txt"><span class="rot">Destaque${a.coletanea ? ' · ' + esc(COL[a.coletanea].titulo) : ''}</span><h1>${esc(txt(cfg.titulo) || a.titulo)}</h1><p class="lead">${esc(lead)}</p>
+   <div class="vit-txt"><div class="vit-cab"><span class="rot">Destaque${a.coletanea ? ' · ' + esc(COL[a.coletanea].titulo) : ''}</span><h1>${esc(txt(cfg.titulo) || a.titulo)}</h1></div><p class="lead">${esc(lead)}</p>
     <div class="hero-acoes"><span class="metal-lbl">${metal(48, `data-play-album="${a.slug}"`, 'Ouvir o álbum')}Ouvir</span>${ehPA ? `<a class="btn contorno" href="#parabolas-apresentacao">${icon('book')}Caderno</a>` : `<a class="btn contorno" href="${linkA(a)}">${icon('disc')}Ver o álbum</a>`}</div>
     <p class="hero-meta">Lidomar · ${a.ano || ''} · ${a.faixas.length} faixas · ${min(totalSeg(a))}</p>
     ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`;
@@ -1582,13 +1582,13 @@ const sorteia = () => { const L = PLAY.filter(id => tocavel(tid(id))); SORTE = L
 function vitDia() {
   const d = tid(SORTE || sorteia());
   return `<article class="vit-card vit-dia"><a class="vit-capa" href="${linkT(d)}"><img src="${art(d, 540)}" alt="Arte de ${esc(d.title)}"></a>
-   <div class="vit-txt"><span class="rot">Música sorteada para você</span><h2>${esc(d.title)}</h2><p class="orig">do álbum <a href="${linkA(d.a)}">${esc(nomeA(d.a))}</a></p>
+   <div class="vit-txt"><div class="vit-cab"><span class="rot">Música sorteada para você</span><h2>${esc(d.title)}</h2></div><p class="orig">do álbum <a href="${linkA(d.a)}">${esc(nomeA(d.a))}</a></p>
     <div class="fdia-acoes">${metal(44, `data-play-sorte="${esc(d.id)}"`, 'Tocar a música sorteada')}${likeBtn(d.id)}<button class="ic-btn" data-sortear aria-label="Sortear outra música">${icon('shuffle')}</button></div><p class="aviso">Uma nova música a cada vez que você abre o site</p></div></article>`;
 }
 function vitPlaylist(pl) {
   const ids = plIds(pl), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
   return `<article class="vit-card vit-pl"><a class="vit-capa" href="#p-${esc(pl.slug)}" aria-label="Abrir a playlist ${esc(pl.titulo)}">${pl.img ? `<img src="${esc(pl.img)}" alt="">` : '<span class="capa capa-tipo"></span>'}</a>
-   <div class="vit-txt"><span class="rot">Playlist · ${ids.length} faixas · ${min(seg)}</span><h2><a href="#p-${esc(pl.slug)}">${esc(pl.titulo)}</a></h2><p class="pl-desc">${esc(pl.desc || '')}</p>
+   <div class="vit-txt"><div class="vit-cab"><span class="rot">Playlist · ${ids.length} faixas · ${min(seg)}</span><h2><a href="#p-${esc(pl.slug)}">${esc(pl.titulo)}</a></h2></div><p class="pl-desc">${esc(pl.desc || '')}</p>
     <div class="fdia-acoes">${ids.length ? metal(44, `data-play-pl="${esc(pl.slug)}"`, 'Tocar a playlist ' + pl.titulo) : ''}<a class="btn contorno" href="#p-${esc(pl.slug)}">Abrir</a></div></div></article>`;
 }
 function vitrine() {
@@ -2329,7 +2329,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301931');
+    const w = new Worker('mp3w.js?v=202611301948');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
