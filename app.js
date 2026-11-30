@@ -32,6 +32,7 @@ function singleSet(i, x) {
   const t = { n: 1, title: a.titulo, audio: au2, seg, dur: seg ? fmt(seg) : '', of: 0, pv: seg, completa: !!au2 };
   a.desc = typeof x.desc === 'string' ? x.desc.slice(0, 1200) : '';
   if (typeof x.letra === 'string' && x.letra.trim()) t.ly = letraParaLy(x.letra);
+  if (Array.isArray(x.sync) && x.sync.length) { t.sync = x.sync; delete t.ly; }
   t.id = a.slug + ':1'; Object.defineProperty(t, 'a', { value: a }); a.faixas = [t]; TR[t.id] = t;
 }
 function letraParaLy(txt) {
@@ -914,7 +915,7 @@ function sobre() {
 
 /* ---- Letra sincronizada (abaixo do player) ---- */
 let lyrI = -2, lyrUser = 0;
-const LY = t => t && (t.ly || (t.sync ? t.sync.map(([b, e, x], i, a) => [b, x, i > 0 && b - a[i - 1][1] > 2.4]) : null));
+const LY = t => t && ((t.sync ? t.sync.map(([b, e, x], i, a) => [b, x, i > 0 && b - a[i - 1][1] > 2.4]) : null) || t.ly);
 function lyrHTML(L) { return '<div class="ly-ini" aria-hidden="true">♪</div>' + L.map(([b, x, gap]) => `<p class="ly${gap ? ' gap' : ''}${b == null ? ' sem' : ''}"${b != null ? ` data-lt="${b}"` : ''}>${esc(x)}</p>`).join('') + '<div class="ly-fim"></div>'; }
 function lyrRender(t) {
   const box = $('#lyrCorpo'), jb = $('#janLyr'); if (!box) return;
@@ -1889,7 +1890,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301038');
+    const w = new Worker('mp3w.js?v=202611301115');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
