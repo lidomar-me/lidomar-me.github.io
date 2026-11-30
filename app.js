@@ -590,7 +590,7 @@ function discografia() {
   const linha = (id, tit, itens, extra = '') => `<div class="disco-sec"><div class="secao-tit"><h2>${tit}</h2><button class="lnk-tudo" data-tudo="${id}" aria-expanded="false">Mostrar tudo</button></div><div class="fileira disco-fil" id="${id}">${itens}</div>${extra}</div>`;
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Discografia</span><h1 class="pg-tit">Música</h1>
-   ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a></div><div id="ordPainel"></div>` : ''}
+   ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a><button class="btn contorno" data-na-abre>${icon('plus')}Novo álbum</button></div><div id="naPainel"></div><div id="ordPainel"></div>` : ''}
    <label class="busca"><svg><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Buscar faixa ou álbum" autocomplete="off" aria-label="Buscar faixa ou álbum"></label>
    <div id="buscaRes"></div>
    <div id="discoCorpo">
@@ -646,7 +646,7 @@ function albumPg(slug) {
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
     ${a.single != null && VIVO.adm ? admSingle(a) : ''}
-    ${a.single == null && VIVO.adm && CF && a.faixas.length ? admFaixas(a) : ''}
+    ${a.single == null && VIVO.adm && CF ? admAlbum(a) + (a.faixas.length || a.novo ? admFaixas(a) : '') : ''}
     ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
    </div></div>
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
@@ -1174,6 +1174,8 @@ async function lerID3(file) {
     const d = b.subarray(p + 10, p + 10 + n); p += 10 + n; if (!n) continue;
     const enc = d[0];
     if (id === 'TIT2') r.titulo = dec(enc, d.subarray(1)).replace(/\0+$/, '');
+    else if (id === 'TALB') r.album = dec(enc, d.subarray(1)).replace(/\0+$/, '');
+    else if (id === 'TRCK') r.faixa = parseInt(dec(enc, d.subarray(1)), 10) || 0;
     else if (id === 'APIC' && !r.capa) {
       let i = 1; while (i < d.length && d[i]) i++; const mime = new TextDecoder('latin1').decode(d.subarray(1, i)) || 'image/jpeg';
       const z = fimTexto(d, i + 2, enc), ini = z + (enc === 1 || enc === 2 ? 2 : 1);
@@ -1206,7 +1208,7 @@ const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload
 function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; aplicaOrdem(VIVO.config && VIVO.config.ordem); reHero(); reAlbum(); }, () => {});
-  db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaFaixas(v); reAlbum(); } }, () => {});
+  db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaAlbuns(v); reAlbum(); } }, () => {});
   db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; if (VIVO.singles) Object.keys(VIVO.singles).forEach(k => { if (VIVO.singles[k] && VIVO.singles[k].novo) garanteSingle(k); }); SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reAlbum(); }, () => {});
 }
 async function ligaAdminCF(pedido) {
@@ -1248,6 +1250,36 @@ document.addEventListener('click', e => {
   else if (ADMIN_URL) { if (CF) location.href = ADMIN_URL; else window.open(ADMIN_URL, '_blank', 'noopener'); }
 });
 
+/* Álbuns novos, edições e exclusões feitos pelo painel (doc site/albuns: { novos: [...], edit: { slug: {...} }, faixas }) */
+const okBlob = x => typeof x === 'string' && /^\/_blob\/[\w.-]+$/.test(x);
+function montaFaixa(a, f, n) {
+  const seg = +f.seg || 0, t = { n, title: String(f.title || 'Faixa ' + n).slice(0, 160), audio: okBlob(f.audio) ? f.audio : '', seg, dur: seg ? fmt(seg) : '', of: 0, pv: seg, completa: okBlob(f.audio) };
+  if (typeof f.letra === 'string' && f.letra.trim()) t.ly = letraParaLy(f.letra);
+  t.id = a.slug + ':' + n; Object.defineProperty(t, 'a', { value: a }); TR[t.id] = t; return t;
+}
+function aplicaAlbuns(v) {
+  v = v || {};
+  for (const x of (Array.isArray(v.novos) ? v.novos : [])) {
+    if (!x || !/^n-[\w-]+$/.test(x.slug || '')) continue;
+    let a = BY[x.slug];
+    if (!a) { a = { slug: x.slug, novo: true, rotulo: 'Álbum', links: [], cores: ['#E6D4B8', '#F3ECE1', '#3A2F24', '#2A221B'], faixas: [] }; BY[a.slug] = a; ALB.push(a); }
+    Object.assign(a, { titulo: String(x.titulo || 'Álbum sem título').slice(0, 120), sub: String(x.sub || '').slice(0, 160), desc: String(x.desc || '').slice(0, 1500), ano: +x.ano || 2026, coletanea: x.coletanea && COL[x.coletanea] ? x.coletanea : '' });
+    a.capaUrl = okBlob(x.capa) ? x.capa : ''; a.capaThumb = okBlob(x.capaThumb) ? x.capaThumb : a.capaUrl;
+    a.faixas = (x.faixas || []).map((f, i) => montaFaixa(a, f, i + 1));
+    a.status = a.faixas.some(t => t.audio) ? 'publicado' : 'em-breve'; a.exclusivo = true;
+    if (a.coletanea && !COL[a.coletanea].albuns.includes(a.slug)) COL[a.coletanea].albuns.push(a.slug);
+  }
+  const ed = v.edit || {};
+  for (const slug in ed) {
+    const a = BY[slug], x = ed[slug]; if (!a || !x) continue;
+    if (x.titulo) a.titulo = String(x.titulo).slice(0, 120);
+    if (typeof x.sub === 'string') a.sub = x.sub.slice(0, 160);
+    if (typeof x.desc === 'string') a.desc = x.desc.slice(0, 1500);
+    if (okBlob(x.capa)) { a.capaUrl = x.capa; a.capaThumb = okBlob(x.capaThumb) ? x.capaThumb : x.capa; }
+    if (x.oculto) { a.oculto = true; const i = ALB.indexOf(a); if (i >= 0) ALB.splice(i, 1); for (const c of D.coletaneas) c.albuns = c.albuns.filter(s => s !== slug); }
+  }
+  aplicaFaixas(v);
+}
 /* Faixas completas enviadas pelo painel (doc site/albuns: { faixas: { slug: { n: { audio, seg } } } }) */
 function aplicaFaixas(v) {
   const fx = (v && v.faixas) || {};
@@ -1271,6 +1303,7 @@ function casaFaixas(a, files) {
     if (m) { usadas.add(m.t.n); plano.push({ t: m.t, f }); } else sobra.push(f);
   }
   plano.sort((x, y) => x.t.n - y.t.n);
+  if (a.novo) { let n = a.faixas.length; for (const f of sobra.splice(0)) plano.push({ t: { n: ++n, title: f.name.replace(/\.[^.]+$/, '').replace(/^\s*\d+\s*[-_.)]*\s*/, ''), nova: true }, f }); }
   return { plano, sobra };
 }
 function admFaixas(a) {
@@ -1306,8 +1339,9 @@ main.addEventListener('click', async e => {
       const leve = await mp3Leve(f, seg, m => status(pre + m.toLowerCase()));
       status(pre + 'enviando…'); const A = await VIVO.assets.upload(leve);
       const doc = JSON.parse(JSON.stringify(VIVO.albuns || {})); doc.faixas = doc.faixas || {}; doc.faixas[slug] = doc.faixas[slug] || {};
-      doc.faixas[slug][t.n] = { audio: '/_blob/' + A.id, seg: Math.round(seg) };
-      await VIVO.db.doc('site/albuns').set(doc); VIVO.albuns = doc; aplicaFaixas(doc); ok++;
+      if (t.nova) { const nv = (doc.novos || []).find(x => x.slug === slug); if (nv) { nv.faixas = nv.faixas || []; nv.faixas[t.n - 1] = { title: t.title, audio: '/_blob/' + A.id, seg: Math.round(seg) }; } }
+      else doc.faixas[slug][t.n] = { audio: '/_blob/' + A.id, seg: Math.round(seg) };
+      await VIVO.db.doc('site/albuns').set(doc); VIVO.albuns = doc; aplicaAlbuns(doc); ok++;
       const li = $('#fxPlano') && $('#fxPlano').querySelectorAll('.fx-lista li')[i]; if (li) li.classList.add('ok');
     } catch (err) { falhas++; const li = $('#fxPlano') && $('#fxPlano').querySelectorAll('.fx-lista li')[i]; if (li) li.classList.add('erro'); }
   }
@@ -1393,10 +1427,13 @@ main.addEventListener('click', e => {
       ${ordLista('col', 'Coletâneas', D.coletaneas.map(c => [c.slug, c.titulo]))}
       ${ordLista('alb', 'Álbuns', ALB.filter(a => !a.coletanea).map(a => [a.slug, nomeA(a)]))}
       ${ordLista('sg', 'Singles', sgIdx().map(i => [D.singles[i][0], D.singles[i][0]]))}
+      ${(() => { const oc = Object.keys((VIVO.albuns && VIVO.albuns.edit) || {}).filter(k => VIVO.albuns.edit[k].oculto && BY[k]); return oc.length ? `<div class="ord-sec"><h3>Álbuns excluídos</h3><ol class="ord-lista">${oc.map(k => `<li><span>${esc(BY[k].titulo)}</span><button class="btn contorno" data-restaura="${esc(k)}">Restaurar</button></li>`).join('')}</ol></div>` : ''; })()}
       <div class="ord-acoes"><button class="btn cheio" data-ord-salva>Salvar a ordem</button><button class="btn contorno" data-ord-abre>Fechar</button></div></div>`;
     if (foco) { const l = box.querySelector(`[data-ord="${foco}"]`); if (l) l.closest('.ord-sec').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     return;
   }
+  const rs = e.target.closest('[data-restaura]');
+  if (rs) { const d = JSON.parse(JSON.stringify(VIVO.albuns || {})); if (d.edit && d.edit[rs.dataset.restaura]) delete d.edit[rs.dataset.restaura].oculto; status('Restaurando…'); VIVO.db.doc('site/albuns').set(d).then(() => location.reload(), () => toast('Não foi possível restaurar.')); return; }
   const tp = e.target.closest('[data-ord-topo]'); if (tp) { const li = tp.closest('li'); li.parentNode.prepend(li); return; }
   const up = e.target.closest('[data-ord-sobe]'), dn = e.target.closest('[data-ord-desce]');
   if (up || dn) { const li = (up || dn).closest('li'); if (up && li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling); if (dn && li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li); return; }
@@ -1412,6 +1449,100 @@ let ordArr = null;
 main.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.ord-lista li'); if (li) { ordArr = li; li.classList.add('arr'); e.dataTransfer.effectAllowed = 'move'; } });
 main.addEventListener('dragover', e => { const li = e.target.closest && e.target.closest('.ord-lista li'); if (!ordArr || !li || li === ordArr || li.parentNode !== ordArr.parentNode) return; e.preventDefault(); const r = li.getBoundingClientRect(); li.parentNode.insertBefore(ordArr, e.clientY > r.top + r.height / 2 ? li.nextSibling : li); });
 main.addEventListener('dragend', () => { if (ordArr) ordArr.classList.remove('arr'); ordArr = null; });
+
+/* Álbuns: novo, editar, excluir */
+const docAlb = () => { const d = JSON.parse(JSON.stringify(VIVO.albuns || {})); d.novos = d.novos || []; d.edit = d.edit || {}; d.faixas = d.faixas || {}; return d; };
+async function salvaAlb(d) { await VIVO.db.doc('site/albuns').set(d); VIVO.albuns = d; aplicaAlbuns(d); }
+const colOpts = sel => `<option value="">Sem coletânea</option>` + D.coletaneas.map(c => `<option value="${esc(c.slug)}"${c.slug === sel ? ' selected' : ''}>${esc(c.titulo)}</option>`).join('');
+function admAlbum(a) {
+  return `<div class="adm-barra adm-alb"><span class="rot">Administração do álbum</span>
+   <button class="btn contorno" data-ae-abre="${esc(a.slug)}">${icon('edit')}Editar título, textos e capa</button>
+   <button class="btn contorno" data-ae-excluir="${esc(a.slug)}">${icon('trash')}Excluir álbum</button>
+   <div id="aePainel"></div></div>`;
+}
+function formAlbum(x, novo) {
+  return `<div class="ns-form"><div class="ns-capa"><img id="aeCapa" src="${esc(x.capaPrev || '')}" alt=""><label class="btn contorno">${icon('art')}${novo ? 'Escolher capa' : 'Trocar capa'}<input type="file" accept="image/*" hidden data-ae-capa></label></div>
+   <div class="ns-campos">
+    <label>Título<input id="aeTit" type="text" maxlength="120" value="${esc(x.titulo || '')}"></label>
+    <label>Subtítulo<input id="aeSub" type="text" maxlength="160" value="${esc(x.sub || '')}"></label>
+    <label>Descrição<textarea id="aeDesc" rows="4" maxlength="1500">${esc(x.desc || '')}</textarea></label>
+    ${novo ? `<label>Coletânea<select id="aeCol">${colOpts(x.coletanea || '')}</select></label>
+    <label class="btn contorno">${icon('plus')}Escolher os MP3 do álbum<input type="file" accept="audio/mpeg,audio/mp3,.mp3" multiple hidden data-na-mp3></label>
+    <ol class="fx-lista" id="naLista"></ol>` : ''}
+    <button class="btn cheio" ${novo ? 'data-na-pub' : `data-ae-salva="${esc(x.slug)}"`}>${icon('plus')}${novo ? 'Publicar álbum' : 'Salvar alterações'}</button>
+    <progress id="aeProg" max="100" value="0" hidden></progress>
+   </div></div>`;
+}
+main.addEventListener('click', async e => {
+  if (!VIVO.adm) return;
+  const ab = e.target.closest('[data-ae-abre]');
+  if (ab) { const a = BY[ab.dataset.aeAbre], box = $('#aePainel'); if (box.innerHTML) { box.innerHTML = ''; return; } VIVO.ae = { capa: null }; box.innerHTML = formAlbum({ slug: a.slug, titulo: a.titulo, sub: a.sub, desc: a.desc, capaPrev: capaA(a, 720) }, false); return; }
+  const na = e.target.closest('[data-na-abre]');
+  if (na) { const box = $('#naPainel'); if (box.innerHTML) { box.innerHTML = ''; return; } VIVO.ae = { capa: null, mp3: [] }; box.innerHTML = `<div class="adm-barra adm-ns">${formAlbum({}, true)}<span class="adm-status" id="admStatus" role="status">Escolha a capa e os MP3. A ordem das faixas segue o número da faixa no arquivo; ajuste com as setas.</span></div>`; box.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const ex = e.target.closest('[data-ae-excluir]');
+  if (ex) {
+    const a = BY[ex.dataset.aeExcluir]; if (!a || !confirm(`Excluir o álbum "${a.titulo}" do site? As faixas deixam de aparecer para os visitantes.`)) return;
+    const d = docAlb();
+    if (a.novo) d.novos = d.novos.filter(x => x.slug !== a.slug); else d.edit[a.slug] = Object.assign(d.edit[a.slug] || {}, { oculto: true });
+    try { status('Excluindo…'); await salvaAlb(d); location.hash = '#discografia'; location.reload(); } catch (err) { status('Não foi possível excluir: ' + err.message); }
+    return;
+  }
+  const sv = e.target.closest('[data-ae-salva]');
+  if (sv) {
+    const a = BY[sv.dataset.aeSalva], d = docAlb(), x = d.edit[a.slug] = d.edit[a.slug] || {}, pr = $('#aeProg');
+    try {
+      sv.disabled = true;
+      if (VIVO.ae && VIVO.ae.capa) { pr.hidden = false; pr.value = 30; status('Enviando a capa…'); const big = await reduz(VIVO.ae.capa, 1200), small = await reduz(VIVO.ae.capa, 400); const A = await VIVO.assets.upload(big), B = await VIVO.assets.upload(small); x.capa = '/_blob/' + A.id; x.capaThumb = '/_blob/' + B.id; }
+      x.titulo = $('#aeTit').value.trim() || a.titulo; x.sub = $('#aeSub').value.trim(); x.desc = $('#aeDesc').value.trim();
+      if (a.novo) { const nv = d.novos.find(y => y.slug === a.slug); if (nv) { Object.assign(nv, { titulo: x.titulo, sub: x.sub, desc: x.desc }); if (x.capa) { nv.capa = x.capa; nv.capaThumb = x.capaThumb; } delete d.edit[a.slug]; } }
+      pr.hidden = false; pr.value = 90; status('Salvando…'); await salvaAlb(d); pr.value = 100; toast('Álbum atualizado'); VIVO.ae = null; reAlbum();
+    } catch (err) { status('Não foi possível salvar: ' + err.message); sv.disabled = false; }
+    return;
+  }
+  const mv = e.target.closest('[data-na-sobe],[data-na-desce]');
+  if (mv) { const i = +(mv.dataset.naSobe ?? mv.dataset.naDesce), j = mv.dataset.naSobe != null ? i - 1 : i + 1, L = VIVO.ae.mp3; if (j >= 0 && j < L.length) { [L[i], L[j]] = [L[j], L[i]]; naLista(); } return; }
+  const pub = e.target.closest('[data-na-pub]');
+  if (pub) {
+    const tit = $('#aeTit').value.trim(), L = VIVO.ae.mp3, pr = $('#aeProg'), passo = (v, m) => { pr.hidden = false; pr.value = v; status(m); };
+    if (!tit) { status('Escreva o título do álbum.'); return; }
+    if (!L.length) { status('Escolha os MP3 do álbum.'); return; }
+    pub.disabled = true; VIVO.enviando = true;
+    try {
+      const slug = 'n-' + (normT(tit).slice(0, 40) || 'album') + '-' + Date.now().toString(36);
+      const nv = { slug, titulo: tit, sub: $('#aeSub').value.trim(), desc: $('#aeDesc').value.trim(), ano: new Date().getFullYear(), coletanea: $('#aeCol').value, faixas: [] };
+      const capa = VIVO.ae.capa || (L.find(x => x.capa) || {}).capa;
+      if (capa) { passo(3, 'Enviando a capa…'); const big = await reduz(capa, 1200), small = await reduz(capa, 400); const A = await VIVO.assets.upload(big), B = await VIVO.assets.upload(small); nv.capa = '/_blob/' + A.id; nv.capaThumb = '/_blob/' + B.id; }
+      for (let i = 0; i < L.length; i++) {
+        const x = L[i], base = 5 + Math.round(90 * i / L.length), pre = `Faixa ${i + 1} de ${L.length} · ${x.titulo}: `;
+        passo(base, pre + 'convertendo…'); const leve = await mp3Leve(x.f, x.seg, m => passo(base, pre + m.toLowerCase()));
+        passo(base, pre + 'enviando…'); const M = await VIVO.assets.upload(leve);
+        nv.faixas.push({ title: x.titulo, audio: '/_blob/' + M.id, seg: Math.round(x.seg), letra: x.letra || '' });
+      }
+      passo(97, 'Salvando o álbum…'); const d = docAlb(); d.novos.push(nv); await salvaAlb(d);
+      passo(100, 'Publicado!'); VIVO.enviando = false; VIVO.ae = null; location.hash = '#a-' + slug;
+    } catch (err) { status('Não foi possível publicar: ' + err.message); pub.disabled = false; VIVO.enviando = false; }
+  }
+});
+function naLista() {
+  const L = VIVO.ae.mp3;
+  $('#naLista').innerHTML = L.map((x, i) => `<li><b>${nn(i + 1)}</b> <input class="na-tit" data-na-tit="${i}" value="${esc(x.titulo)}"> <small>${fmt(x.seg)}</small> <button class="ic-btn" data-na-sobe="${i}" aria-label="Subir">↑</button><button class="ic-btn" data-na-desce="${i}" aria-label="Descer">↓</button></li>`).join('');
+}
+main.addEventListener('input', e => { const t = e.target.closest('[data-na-tit]'); if (t && VIVO.ae) VIVO.ae.mp3[+t.dataset.naTit].titulo = t.value; });
+main.addEventListener('change', async e => {
+  if (!VIVO.adm) return;
+  const c = e.target.closest('[data-ae-capa]');
+  if (c && c.files[0]) { VIVO.ae = VIVO.ae || {}; VIVO.ae.capa = c.files[0]; $('#aeCapa').src = URL.createObjectURL(c.files[0]); return; }
+  const m = e.target.closest('[data-na-mp3]');
+  if (m && m.files.length) {
+    status('Lendo os MP3…'); const L = [];
+    for (const f of m.files) { const tg = await lerID3(f).catch(() => ({})), seg = await duracao(f); L.push({ f, seg, titulo: (tg.titulo || f.name.replace(/\.[^.]+$/, '').replace(/^\s*\d+\s*[-_.)]*\s*/, '')).trim(), num: tg.faixa || +(f.name.match(/^\s*(\d+)/) || [])[1] || 999, letra: tg.letra || '', capa: tg.capa || null, album: tg.album || '' }); }
+    L.sort((a, b) => a.num - b.num || a.titulo.localeCompare(b.titulo));
+    VIVO.ae.mp3 = L; naLista();
+    if (!$('#aeTit').value && L[0].album) $('#aeTit').value = L[0].album;
+    if (!VIVO.ae.capa) { const cp = L.find(x => x.capa); if (cp) $('#aeCapa').src = URL.createObjectURL(cp.capa); }
+    status(`${L.length} faixas, ${fmt(L.reduce((s, x) => s + x.seg, 0))} no total. Confira os títulos e a ordem e clique em Publicar álbum.`);
+  }
+});
 
 /* Edição dos singles: capa e MP3 */
 function admSingle(a) {
@@ -1446,7 +1577,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300011');
+    const w = new Worker('mp3w.js?v=202611300015');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 96 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 96 });

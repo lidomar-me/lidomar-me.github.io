@@ -880,3 +880,8 @@ html.trava{overflow:hidden}
 .ord-alca{cursor:grab;opacity:.5;padding:0 4px}
 .ord-lista li.arr{opacity:.4}
 .ord-lista li[draggable]{cursor:grab}
+.adm-alb{flex-wrap:wrap}
+#aePainel,#naPainel{width:100%}
+.na-tit{flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-size:15px}
+#naLista li{display:flex;align-items:center;gap:8px}
+.ns-campos select{padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-size:16px}
