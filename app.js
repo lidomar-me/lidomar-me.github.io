@@ -68,7 +68,10 @@ function garanteSingle(titulo) {
 const faixasDe = a => a.faixas.filter(tocavel).map(t => t.id);
 const totalSeg = a => a.faixas.reduce((s, t) => s + (t.seg || 0), 0);
 const capaA = (a, s = 720) => !a ? null : a.capaUrl ? ((s <= 320 && a.capaThumb) || a.capaUrl) : a.capa ? `${a.capa}-${s <= 320 ? 320 : 720}.webp` : null;
-const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${s <= 160 ? 160 : 540}.webp` : capaA(t.a, s <= 160 ? 320 : s);
+// capa de reserva para álbuns sem capa: quadro no tom do site com o nome do álbum
+const capaReserva = a => { const t = String((a && a.titulo) || 'Lidomar'), pal = t.split(/\s+/), lin = []; let l = ''; for (const w of pal) { if ((l + ' ' + w).trim().length > 13 && l) { lin.push(l); l = w; } else l = (l + ' ' + w).trim(); } if (l) lin.push(l); const L = lin.slice(0, 4), y0 = 300 - L.length * 40; const e = x => x.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5E6449"/><stop offset=".6" stop-color="#3B3A31"/><stop offset="1" stop-color="#2C2B27"/></linearGradient></defs><rect width="360" height="360" fill="url(#g)"/><text x="32" y="58" fill="#E8DEC4" font-family="Georgia,serif" font-size="15" letter-spacing="6">LIDOMAR</text>${L.map((x, i) => `<text x="32" y="${y0 + i * 40}" fill="#F6F0E0" font-family="Georgia,serif" font-weight="700" font-size="34">${e(x)}</text>`).join('')}</svg>`); };
+const capaX = (a, s = 720) => capaA(a, s) || capaReserva(a);
+const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${s <= 160 ? 160 : 540}.webp` : (capaA(t.a, s <= 160 ? 320 : s) || capaReserva(t.a));
 const nomeA = a => a.coletanea ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.titulo;
 const linkA = a => a.slug === 'parabolas' ? '#parabolas' : '#a-' + a.slug;
 const linkT = t => t.a.slug === 'parabolas' ? '#parabolas-' + nn(t.n) : linkA(t.a);
@@ -393,7 +396,7 @@ function abreShare(x) {
   const t = pl ? null : tid(x), a = pl ? null : t ? t.a : BY[x];
   const tt = pl ? (tid(plIds(pl)[0]) || null) : t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
   if (pl) shObj = { titulo: pl.titulo, img: pl.img || (tt ? art(tt, 540) : ''), link: baseURL() + '?p=' + encodeURIComponent(pl.slug) + '#p-' + encodeURIComponent(pl.slug), faixa: tt, desc: pl.desc || '', pl: true };
-  else shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt, desc: (t ? t.desc : '') || (t ? (t.a.desc || '') : (a.desc || '')) };
+  else shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaX(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt, desc: (t ? t.desc : '') || (t ? (t.a.desc || '') : (a.desc || '')) };
   $('#shTxtOp').hidden = !shObj.desc; $('#shTxtRot').textContent = `Usar a descrição ${shObj.pl ? 'da playlist' : 'da faixa'} como texto do post`; $('#shTxtDesc').checked = !!store.get('shDesc', false);
   $('#shArt').src = shObj.img || ''; $('#shNome').textContent = shObj.titulo;
   $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
@@ -454,7 +457,7 @@ let shArq = null;
 $('#shImg').onclick = async () => {
   limpaMidia(); $('#shAviso').textContent = '';
   const t = shObj.faixa, a = t ? t.a : null;
-  const srcA = a ? capaA(a, 720) : shObj.img, srcT = t ? art(t, 540) : null;
+  const srcA = a ? capaX(a, 720) : shObj.img, srcT = t ? art(t, 540) : null;
   let imA = null, imT = null;
   try { imA = await carregaImg(srcA); } catch (e) {}
   if (srcT && srcT !== srcA) { try { imT = await carregaImg(srcT); } catch (e) {} }
@@ -514,7 +517,7 @@ $('#shVid').onclick = async () => {
   $('#shAviso').textContent = 'Preparando o vídeo…';
   let el = null;
   try {
-    const capa = t.a ? capaA(t.a, 720) : shObj.img;
+    const capa = t.a ? capaX(t.a, 720) : shObj.img;
     const im = await carregaImg(capa).catch(() => carregaImg(shObj.img));
     // fonte de áudio: trecho decodificado; se falhar, o próprio arquivo tocando
     let fonte, iniciar;
@@ -1098,7 +1101,7 @@ function heroHTML() {
     <p class="hero-meta">${esc(meta)}</p>
     ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}
    </div>
-   <a class="hero-capa" href="${linkA(a)}" aria-label="Abrir o álbum ${esc(nomeA(a))}"><img src="${capaA(a, 720)}" srcset="${capaA(a, 320)} 320w, ${capaA(a, 720)} 720w" sizes="(max-width:860px) 90vw, 520px" alt="Capa do álbum ${esc(nomeA(a))}, de Lidomar" width="720" height="720"></a>
+   <a class="hero-capa" href="${linkA(a)}" aria-label="Abrir o álbum ${esc(nomeA(a))}"><img src="${capaX(a, 720)}" srcset="${capaX(a, 320)} 320w, ${capaX(a, 720)} 720w" sizes="(max-width:860px) 90vw, 520px" alt="Capa do álbum ${esc(nomeA(a))}, de Lidomar" width="720" height="720"></a>
   </div></section>`;
 }
 function reHero() { const b = $('#heroBox'); if (b) { const x = b.querySelector('.vit-trilho'), sl = x ? x.scrollLeft : 0; b.innerHTML = vitrine(); ui(); const y = b.querySelector('.vit-trilho'); if (y) y.scrollLeft = sl; vitPontos(); } }
@@ -1112,7 +1115,7 @@ function vitDestaque() {
      ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`; }
   const a = DEST(), ehPA = a.slug === 'parabolas';
   const lead = txt(cfg.texto) || (ehPA ? 'Doze canções inspiradas nas histórias contadas por Jesus. Ouça e leia o Caderno da Obra, faixa a faixa.' : (a.desc || a.sub || (a.coletanea && COL[a.coletanea] ? COL[a.coletanea].desc : 'Um álbum de Lidomar.')));
-  return `<article class="vit-card vit-dest" style="${cores(a)}"><a class="vit-capa" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}"><img src="${capaA(a, 720)}" alt="Capa de ${esc(nomeA(a))}"></a>
+  return `<article class="vit-card vit-dest" style="${cores(a)}"><a class="vit-capa" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}"><img src="${capaX(a, 720)}" alt="Capa de ${esc(nomeA(a))}"></a>
    <div class="vit-txt"><span class="rot">Destaque${a.coletanea ? ' · ' + esc(COL[a.coletanea].titulo) : ''}</span><h1>${esc(txt(cfg.titulo) || a.titulo)}</h1><p class="lead">${esc(lead)}</p>
     <div class="hero-acoes"><span class="metal-lbl">${metal(48, `data-play-album="${a.slug}"`, 'Ouvir o álbum')}Ouvir</span>${ehPA ? `<a class="btn contorno" href="#parabolas-apresentacao">${icon('book')}Caderno</a>` : `<a class="btn contorno" href="${linkA(a)}">${icon('disc')}Ver o álbum</a>`}</div>
     <p class="hero-meta">Lidomar · ${a.ano || ''} · ${a.faixas.length} faixas · ${min(totalSeg(a))}</p>
@@ -1869,7 +1872,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300953');
+    const w = new Worker('mp3w.js?v=202611301005');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
