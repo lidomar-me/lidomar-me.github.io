@@ -987,3 +987,24 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .cur-capa svg{width:42%;height:42%}
 .alb-capa.cur-capa{display:grid!important;place-items:center;padding:0}
 .alb-capa.cur-capa svg{position:static!important;inset:auto!important;width:40%;height:40%;margin:0;transform:none}
+
+/* Caderno: anterior / próxima */
+.cad-menu{gap:8px}
+.cad-menu .cad-menu-btn{display:flex;align-items:center;gap:8px;font:700 14px var(--ui);background:none;border:0;color:inherit;padding:0;margin-right:auto;cursor:pointer}
+.cad-menu .cad-menu-btn svg{width:22px;height:22px}
+.cad-mini{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--tinta);font:700 13.5px var(--ui);text-decoration:none;color:var(--tinta);white-space:nowrap}
+.cad-mini.cheio{background:var(--destaque);border-color:var(--destaque);color:#fff}
+.cad-mini.off{opacity:.3;border-style:dashed}
+.cad-pag{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:40px 0 10px}
+.cad-pg{display:flex;align-items:center;gap:10px;padding:14px 16px;border-radius:16px;border:1px solid var(--bordas);background:var(--cartao);text-decoration:none;color:var(--tinta);min-width:0}
+.cad-pg.prox{justify-content:flex-end;text-align:right}
+.cad-pg .seta{font-size:30px;line-height:1;color:var(--destaque)}
+.cad-pg small{display:block;font:700 11px var(--ui);letter-spacing:.1em;text-transform:uppercase;opacity:.6}
+.cad-pg b{display:block;font:700 15px/1.25 var(--ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cad-pg span:not(.seta){min-width:0}
+.cad-corpo.sai-esq{transform:translateX(-24px);opacity:.4;transition:.12s}
+.cad-corpo.sai-dir{transform:translateX(24px);opacity:.4;transition:.12s}
+
+.cad-menu span.cad-mini,.cad-menu a.cad-mini{margin-left:0;max-width:none;color:var(--tinta);font-weight:700}
+.cad-menu .cad-mini.cheio{color:#fff}
+@media(max-width:900px){.cad-menu{padding-left:72px}}

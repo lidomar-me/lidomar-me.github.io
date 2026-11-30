@@ -703,9 +703,25 @@ function abas(ativa) {
   h += `<div class="abas-par">${FINAIS.map(f => it('parabolas-' + f[0], '', f[1])).join('')}</div>`;
   return h;
 }
+/* Ordem das páginas do Caderno (para anterior/próxima e arrastar para os lados) */
+function cadOrdem() {
+  const L = [['parabolas', 'Faixas e player']].concat(SECOES.map(s => ['parabolas-' + s[0], s[1]]));
+  for (const [, ns] of PA.atos) for (const n of ns) L.push(['parabolas-' + nn(n), nn(n) + ' · ' + ptr(n).title]);
+  return L.concat(FINAIS.map(f => ['parabolas-' + f[0], f[1]]));
+}
+function cadVizinhos(ativa) { const L = cadOrdem(), i = L.findIndex(x => x[0] === ativa); return { ant: i > 0 ? L[i - 1] : null, prox: i >= 0 && i < L.length - 1 ? L[i + 1] : null }; }
 function cadShell(ativa, rotulo, corpo) {
-  return `<div class="cad" style="${cores(PA)}"><nav class="abas" aria-label="Caderno da Obra">${abas(ativa)}</nav>
-   <div class="cad-corpo"><button class="cad-menu" data-menu aria-expanded="false">${icon('menu')}Caderno<span>${esc(rotulo)}</span></button>${corpo}</div></div>`;
+  const { ant, prox } = cadVizinhos(ativa);
+  const nav = `<div class="cad-pag">${ant ? `<a class="cad-pg ant" href="#${ant[0]}" aria-label="Página anterior: ${esc(ant[1])}"><span class="seta">‹</span><span><small>Anterior</small><b>${esc(ant[1])}</b></span></a>` : '<span></span>'}${prox ? `<a class="cad-pg prox" href="#${prox[0]}" aria-label="Próxima página: ${esc(prox[1])}"><span><small>Próxima</small><b>${esc(prox[1])}</b></span><span class="seta">›</span></a>` : '<span></span>'}</div>`;
+  return `<div class="cad" style="${cores(PA)}" data-ativa="${esc(ativa)}"><nav class="abas" aria-label="Caderno da Obra">${abas(ativa)}</nav>
+   <div class="cad-corpo"><div class="cad-menu"><button class="cad-menu-btn" data-menu aria-expanded="false">${icon('menu')}Caderno</button>
+    ${ant ? `<a class="cad-mini" href="#${ant[0]}" aria-label="Página anterior: ${esc(ant[1])}">‹ Anterior</a>` : '<span class="cad-mini off">‹ Anterior</span>'}
+    ${prox ? `<a class="cad-mini cheio" href="#${prox[0]}" aria-label="Próxima página: ${esc(prox[1])}">Próxima ›</a>` : '<span class="cad-mini off">Próxima ›</span>'}</div>
+   ${corpo}${nav}</div></div>`;
+}
+{ let x0 = null, y0 = 0;
+  document.addEventListener('touchstart', e => { const c = e.target.closest && e.target.closest('.cad-corpo'); if (!c || e.touches.length !== 1 || e.target.closest('.tab,table,.galeria,.trio,.arco,input,textarea,.lista')) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return; const cad = $('.cad'); if (!cad) return; const { ant, prox } = cadVizinhos(cad.dataset.ativa); const alvo = dx < 0 ? prox : ant; if (alvo) { const corpo = $('.cad-corpo'); if (corpo) corpo.classList.add(dx < 0 ? 'sai-esq' : 'sai-dir'); setTimeout(() => { location.hash = alvo[0]; }, 120); } }, { passive: true });
 }
 function parabolas() {
   let rows = '';
@@ -1790,7 +1806,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300828');
+    const w = new Worker('mp3w.js?v=202611300841');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
