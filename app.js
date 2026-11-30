@@ -273,6 +273,11 @@ $('#janAbrir').onclick = () => { fechaJanela(); abrePlayer(); };
 $('#janFaixa').onclick = abrePlayer;
 $('#janLista').addEventListener('click', e => { const b = e.target.closest('[data-fid]'); if (b) tocaOuAlterna(b.dataset.fid); });
 $('#plMin').onclick = fechaPlayer;
+{ let y0 = null, dy = 0, ok = false;
+  pl.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('input,.pl-lyr,.pl-fila,.fila')) { y0 = null; return; } const sc = e.target.closest('.pl-in'); ok = !sc || sc.scrollTop <= 0; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  pl.addEventListener('touchmove', e => { if (y0 == null || !ok) return; dy = e.touches[0].clientY - y0; if (dy > 0) { pl.style.transition = 'none'; pl.style.transform = `translateY(${dy}px)`; pl.style.opacity = String(Math.max(.4, 1 - dy / 600)); } }, { passive: true });
+  pl.addEventListener('touchend', () => { if (y0 == null) return; pl.style.transition = ''; if (dy > 110) { pl.style.transform = 'translateY(100%)'; setTimeout(() => { fechaPlayer(); pl.style.transform = ''; pl.style.opacity = ''; }, 180); } else { pl.style.transform = ''; pl.style.opacity = ''; } y0 = null; dy = 0; });
+}
 $('#plPP').onclick = alterna; $('#plPrev').onclick = anterior; $('#plNext').onclick = () => proxima();
 $('#plShuf').onclick = () => setShuffle(!P.shuffle);
 $('#plRep').onclick = cicloRep;
@@ -308,6 +313,20 @@ document.addEventListener('keydown', e => {
   m.addEventListener('dblclick', e => { if (e.target !== m) return; store.set('mini', null); aplica(null); });
 }
 
+/* ---------------- Informações (meta tag da faixa, descritivo do álbum e da coletânea) ---------------- */
+function mostraInfo(tit, sub, txt) {
+  let d = $('#infoDlg');
+  if (!d) { d = document.createElement('div'); d.id = 'infoDlg'; d.className = 'info-dlg'; d.innerHTML = '<div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTit"><button class="ic-btn info-x" aria-label="Fechar">' + icon('x') + '</button><span class="rot" id="infoSub"></span><h3 id="infoTit"></h3><p id="infoTxt"></p></div>'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('.info-x')) d.hidden = true; }); addEventListener('keydown', e => { if (e.key === 'Escape') d.hidden = true; }); }
+  $('#infoTit').textContent = tit; $('#infoSub').textContent = sub; $('#infoTxt').textContent = txt; d.hidden = false; d.querySelector('.info-x').focus();
+}
+function abreInfo(el) {
+  if (el.dataset.infoT) { const t = tid(el.dataset.infoT); if (t) mostraInfo(t.title, nomeA(t.a) + (t.a.single == null ? ' · faixa ' + t.n : ''), t.desc || ''); }
+  else if (el.dataset.infoA) { const a = BY[el.dataset.infoA]; if (a) mostraInfo(a.titulo, a.coletanea ? 'Álbum · ' + COL[a.coletanea].titulo : (a.single != null ? 'Single' : 'Álbum'), [a.sub, a.desc].filter(Boolean).join('\n\n')); }
+  else if (el.dataset.infoC) { const c = COL[el.dataset.infoC]; if (c) mostraInfo(c.titulo, 'Coletânea', [c.sub, c.desc].filter(Boolean).join('\n\n')); }
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-info-t],[data-info-a],[data-info-c]'); if (!el) return; e.preventDefault(); e.stopPropagation(); abreInfo(el); }, true);
+document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest && e.target.closest('[data-info-t],[data-info-a],[data-info-c]'); if (!el) return; e.preventDefault(); e.stopPropagation(); abreInfo(el); }, true);
+
 /* ---------------- Compartilhar ---------------- */
 const FUNDOS = [['#E6C089', '#FBF8F2', 0, 'Âmbar'], ['#3A342C', '#6B4A2A', 1, 'Noite'], ['#94561A', '#E2A243', 1, 'Bronze'], ['#E8D5B5', '#F1EBE1', 0, 'Areia']];
 let shObj = null, shF = 0;
@@ -315,14 +334,18 @@ const baseURL = () => (SITE_URL || location.href.split('#')[0]);
 function abreShare(x) {
   const t = tid(x), a = t ? t.a : BY[x];
   const tt = t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
-  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt };
+  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt, desc: (t ? t.desc : '') || (t ? (t.a.desc || '') : (a.desc || '')) };
+  $('#shTxtOp').hidden = !shObj.desc; $('#shTxtDesc').checked = !!store.get('shDesc', false);
   $('#shArt').src = shObj.img || ''; $('#shNome').textContent = shObj.titulo;
   $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
-  $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(`Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`);
+  atualizaWa();
   $('#shPng').hidden = true; $('#shAviso').textContent = ''; limpaMidia();
   $('#shVid').hidden = !shObj.faixa;
   pintaFundos(); abre(folha, shVeu);
 }
+const textoShare = () => { const base = `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
+function atualizaWa() { $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(textoShare()); }
+$('#shTxtDesc').addEventListener('change', () => { store.set('shDesc', $('#shTxtDesc').checked); atualizaWa(); });
 function pintaFundos() {
   $('#shFundos').innerHTML = FUNDOS.map((f, i) => `<button role="radio" aria-checked="${i === shF}" aria-label="Fundo ${f[3]}" data-f="${i}" style="background:linear-gradient(180deg,${f[0]},${f[1]})"></button>`).join('');
   const c = $('#shCard'), f = FUNDOS[shF]; c.style.setProperty('--f1', f[0]); c.style.setProperty('--f2', f[1]); c.classList.toggle('escuro', !!f[2]);
@@ -330,7 +353,7 @@ function pintaFundos() {
 function fechaShare() { fecha(folha, shVeu); }
 $('#shFundos').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; shF = +b.dataset.f; pintaFundos(); $('#shPng').hidden = true; });
 $('#shX').onclick = fechaShare; shVeu.onclick = fechaShare;
-$('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(shObj.link); toast('Link copiado'); } catch (e) { $('#shAviso').textContent = 'Copie o link: ' + shObj.link; } };
+$('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(shObj.desc && $('#shTxtDesc').checked ? textoShare() : shObj.link); toast(shObj.desc && $('#shTxtDesc').checked ? 'Texto e link copiados' : 'Link copiado'); } catch (e) { $('#shAviso').textContent = 'Copie o link: ' + shObj.link; } };
 /* Cartão (imagem 9:16) desenhado em canvas; base da imagem e do vídeo */
 function carregaImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 function desenhaCard(g, W, H, im, opt = {}) {
@@ -362,7 +385,7 @@ function desenhaCard(g, W, H, im, opt = {}) {
 function limpaMidia() { const m = $('#shMidia'); if (m) { m.hidden = true; m.innerHTML = ''; } $('#shPng').hidden = true; }
 function mostraMidia(html) { const m = $('#shMidia'); m.innerHTML = html; m.hidden = false; m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
 async function compartilhaArquivo(file) {
-  const dados = { files: [file], title: shObj.titulo, text: `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}` };
+  const dados = { files: [file], title: shObj.titulo, text: textoShare() };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share(dados); } catch (e) { if (e.name !== 'AbortError') $('#shAviso').textContent = 'Não foi possível abrir o compartilhamento. Use o botão Baixar.'; }
   } else $('#shAviso').textContent = 'Este navegador não envia arquivos direto. Baixe e poste pelo app.';
@@ -498,12 +521,12 @@ const shareBtn = x => `<button class="ic-btn" data-share="${esc(x)}" aria-label=
 const selo = a => a.status === 'em-breve' ? '<span class="selo">Em breve</span>' : '';
 function albCard(a, w = '') {
   const meta = a.status === 'em-breve' ? `${a.faixas.length || a.qtd || ''} faixas` : `${a.ano} · ${a.faixas.length} faixas`;
-  return `<a class="alb-card ${w}" href="${linkA(a)}">${capaImg(a, 320)}<b>${esc(a.coletanea ? a.titulo : a.titulo)}</b><span>${esc(a.coletanea ? COL[a.coletanea].titulo + ' · ' : '')}${meta}</span>${selo(a)}</a>`;
+  return `<a class="alb-card ${w}" href="${linkA(a)}">${a.desc || a.sub ? `<span class="info-btn sobre-capa" role="button" tabindex="0" data-info-a="${esc(a.slug)}" aria-label="Sobre ${esc(a.titulo)}">i</span>` : ''}${capaImg(a, 320)}<b>${esc(a.coletanea ? a.titulo : a.titulo)}</b><span>${esc(a.coletanea ? COL[a.coletanea].titulo + ' · ' : '')}${meta}</span>${selo(a)}</a>`;
 }
 function colCard(c, exp = false) {
   const as = c.albuns.map(s => BY[s]), pub = as.filter(a => a.status === 'publicado').length;
   return `<a class="col-card" href="#c-${c.slug}" style="${cores(as[0])}"${exp ? ` data-col-exp="${c.slug}" aria-expanded="false"` : ''}><span class="mosaico">${as.slice(0, 4).map(a => capaImg(a, 320, 'mos')).join('')}</span>
-    <span class="col-txt"><span class="rot">Coletânea</span><b>${esc(c.titulo)}</b><span>${esc(c.sub)}</span><small>${as.length} álbuns · ${pub ? pub + ' no ar' : 'em breve'}</small></span></a>`;
+    <span class="col-txt"><span class="rot">Coletânea <span class="info-btn" role="button" tabindex="0" data-info-c="${esc(c.slug)}" aria-label="Sobre ${esc(c.titulo)}">i</span></span><b>${esc(c.titulo)}</b><span>${esc(c.sub)}</span><small>${as.length} álbuns · ${pub ? pub + ' no ar' : 'em breve'}</small></span></a>`;
 }
 function linhaT(t, opts = {}) {
   const ok = tocavel(t);
@@ -511,7 +534,7 @@ function linhaT(t, opts = {}) {
     ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
     <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.completa ? ' <i class="tag-comp">completa</i>' : ''}${t.sync ? ' <i class="tag-comp">letra</i>' : ''}</small></span>
     <span class="dur">${ok ? (t.dur || '') : ''}</span>
-    ${ok ? `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : '<span></span>'}</li>`;
+    <span class="lin-acoes">${t.desc ? `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(t.id)}" aria-label="Sobre ${esc(t.title)}">i</span>` : ''}${ok ? `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : ''}</span></li>`;
 }
 
 /* ---------------- Início ---------------- */
@@ -590,7 +613,7 @@ function discografia() {
   const linha = (id, tit, itens, extra = '') => `<div class="disco-sec"><div class="secao-tit"><h2>${tit}</h2><button class="lnk-tudo" data-tudo="${id}" aria-expanded="false">Mostrar tudo</button></div><div class="fileira disco-fil" id="${id}">${itens}</div>${extra}</div>`;
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Discografia</span><h1 class="pg-tit">Música</h1>
-   ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a><button class="btn contorno" data-na-abre>${icon('plus')}Novo álbum</button></div><div id="naPainel"></div><div id="ordPainel"></div>` : ''}
+   ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a><button class="btn contorno" data-na-abre>${icon('plus')}Novo álbum</button>${pendGit().length ? `<button class="btn cheio" data-migra>${icon('plus')}Levar ${pendGit().length} faixas do GitHub para a Cloudflare</button>` : ''}<span class="adm-status" id="admStatus" role="status"></span></div><div id="naPainel"></div><div id="ordPainel"></div>` : ''}
    <label class="busca"><svg><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Buscar faixa ou álbum" autocomplete="off" aria-label="Buscar faixa ou álbum"></label>
    <div id="buscaRes"></div>
    <div id="discoCorpo">
@@ -628,7 +651,7 @@ function colecao(slug) {
   const ids = pub.flatMap(faixasDe), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
   return `<section class="col-topo" style="${cores(as[0])}"><div class="col-in">
     <div class="mosaico grande">${as.slice(0, 9).map(a => `<a class="mos-a" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}">${capaImg(a, 320, 'mos')}</a>`).join('')}</div>
-    <div><span class="rot">Coletânea · Lidomar</span><h1>${esc(c.titulo)}</h1><p class="col-sub">${esc(c.sub)}</p><p class="col-desc">${esc(c.desc)}</p>
+    <div><span class="rot">Coletânea · Lidomar</span><h1>${esc(c.titulo)} <span class="info-btn" role="button" tabindex="0" data-info-c="${esc(c.slug)}" aria-label="Sobre ${esc(c.titulo)}">i</span></h1><p class="col-sub">${esc(c.sub)}</p><p class="col-desc">${esc(c.desc)}</p>
      <p class="alb-linha">${as.length} álbuns · ${pub.length ? `${pub.length} no ar · ${ids.length} faixas · ${Math.round(seg / 3600)} h` : 'em breve'}</p>
      ${ids.length ? `<div class="alb-acoes esq"><span class="metal-lbl">${metal(68, `data-play-col="${slug}"`, 'Tocar a coletânea')}Tocar a coletânea</span><button class="ic-btn" data-shuf-col="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button></div>` : ''}
     </div></div></section>
@@ -641,7 +664,7 @@ function albumPg(slug) {
   return `<div class="alb-topo" style="${cores(a)}"><div class="alb-cab">
     ${capaImg(a, 720, 'alb-capa', 'width="236" height="236"')}
     ${c ? `<a class="alb-col" href="#c-${c.slug}">${esc(c.titulo)}${a.num ? ' · ' + esc(a.rotulo.split(' ').pop()) : ''}</a>` : ''}
-    <h1 id="albTit">${esc(a.titulo)}</h1>
+    <h1 id="albTit">${esc(a.titulo)}${a.desc || a.sub ? ` <span class="info-btn" role="button" tabindex="0" data-info-a="${esc(a.slug)}" aria-label="Sobre ${esc(a.titulo)}">i</span>` : ''}</h1>
     ${a.sub ? `<p class="alb-sub">${esc(a.sub)}</p>` : ''}
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
@@ -1256,7 +1279,17 @@ const okBlob = x => typeof x === 'string' && /^\/_blob\/[\w.-]+$/.test(x);
 function montaFaixa(a, f, n) {
   const seg = +f.seg || 0, t = { n, title: String(f.title || 'Faixa ' + n).slice(0, 160), audio: okBlob(f.audio) ? f.audio : '', seg, dur: seg ? fmt(seg) : '', of: 0, pv: seg, completa: okBlob(f.audio) };
   if (typeof f.letra === 'string' && f.letra.trim()) t.ly = letraParaLy(f.letra);
+  if (typeof f.desc === 'string' && f.desc.trim()) t.desc = f.desc.slice(0, 1500);
   t.id = a.slug + ':' + n; Object.defineProperty(t, 'a', { value: a }); TR[t.id] = t; return t;
+}
+function lerMd(txt) {
+  const r = { album: {}, faixas: {} }; let alvo = r.album;
+  for (const lin of String(txt).replace(/\r/g, '').split('\n')) {
+    const h = lin.match(/^\s*##\s*Faixa\s+(\d+)/i); if (h) { alvo = r.faixas[+h[1]] = {}; continue; }
+    if (/^\s*#\s*Album/i.test(lin)) { alvo = r.album; continue; }
+    const m = lin.match(/^\s*([a-z_]+)\s*:\s*(.*)$/); if (m && m[2].trim()) alvo[m[1]] = m[2].trim();
+  }
+  return r;
 }
 function aplicaAlbuns(v) {
   v = v || {};
@@ -1277,6 +1310,7 @@ function aplicaAlbuns(v) {
     if (typeof x.sub === 'string') a.sub = x.sub.slice(0, 160);
     if (typeof x.desc === 'string') a.desc = x.desc.slice(0, 1500);
     if (okBlob(x.capa)) { a.capaUrl = x.capa; a.capaThumb = okBlob(x.capaThumb) ? x.capaThumb : x.capa; }
+    if (x.faixasDesc) for (const n in x.faixasDesc) { const t = TR[slug + ':' + n]; if (t) t.desc = String(x.faixasDesc[n]).slice(0, 1500); }
     if (x.oculto) { a.oculto = true; const i = ALB.indexOf(a); if (i >= 0) ALB.splice(i, 1); for (const c of D.coletaneas) c.albuns = c.albuns.filter(s => s !== slug); }
   }
   aplicaFaixas(v);
@@ -1451,6 +1485,47 @@ main.addEventListener('dragstart', e => { const li = e.target.closest && e.targe
 main.addEventListener('dragover', e => { const li = e.target.closest && e.target.closest('.ord-lista li'); if (!ordArr || !li || li === ordArr || li.parentNode !== ordArr.parentNode) return; e.preventDefault(); const r = li.getBoundingClientRect(); li.parentNode.insertBefore(ordArr, e.clientY > r.top + r.height / 2 ? li.nextSibling : li); });
 main.addEventListener('dragend', () => { if (ordArr) ordArr.classList.remove('arr'); ordArr = null; });
 
+/* Importar o .md de metadados (mesmo formato do Crítico Musical IA): comentário do álbum e de cada faixa */
+main.addEventListener('change', async e => {
+  const inp = e.target.closest('[data-md]'); if (!inp || !VIVO.adm || !inp.files[0]) return;
+  const a = BY[inp.dataset.md], md = lerMd(await inp.files[0].text()), d = docAlb(), aviso = [];
+  const fx = {}; let n = 0;
+  for (const k in md.faixas) { const f = md.faixas[k], t = TR[a.slug + ':' + k]; if (!t) { aviso.push(`faixa ${k} não existe no álbum`); continue; } if (f.titulo && normT(f.titulo) !== normT(t.title)) aviso.push(`faixa ${k}: "${f.titulo}" ≠ "${t.title}"`); if (f.comentario) { fx[k] = f.comentario; n++; } }
+  if (a.novo) { const nv = d.novos.find(y => y.slug === a.slug); if (nv) { for (const k in fx) if (nv.faixas[k - 1]) nv.faixas[k - 1].desc = fx[k]; if (md.album.comentario) nv.desc = md.album.comentario; } }
+  else { const x = d.edit[a.slug] = d.edit[a.slug] || {}; x.faixasDesc = Object.assign(x.faixasDesc || {}, fx); if (md.album.comentario) x.desc = md.album.comentario; }
+  inp.value = '';
+  try { status('Salvando os metadados…'); await salvaAlb(d); reAlbum(); toast(`${n} faixa(s) com descrição${md.album.comentario ? ' e descrição do álbum' : ''}`); if (aviso.length) setTimeout(() => status('Conferência: ' + aviso.slice(0, 5).join('; ') + (aviso.length > 5 ? '…' : '')), 400); }
+  catch (err) { status('Não foi possível salvar: ' + err.message); }
+});
+
+/* Migração: faixas inteiras que ainda moram no GitHub vão para a Cloudflare (R2), para liberar espaço no Git */
+function pendGit() {
+  const fx = ((VIVO.albuns || {}).faixas) || {}, L = [];
+  for (const a of D.albuns) for (const t of a.faixas) if (/^audio\/f\//.test(t.audio || '') && !(fx[a.slug] && fx[a.slug][t.n])) L.push({ tipo: 'f', slug: a.slug, n: t.n, url: t.audio, seg: Math.round(t.seg || 0), nome: t.title });
+  const inf = D.singlesInfo || {}, doc = VIVO.singles || {};
+  for (const k in inf) if (/^audio\//.test(inf[k].audio || '') && !(doc[k] && /^\/_blob\//.test(doc[k].audio || ''))) L.push({ tipo: 's', titulo: k, url: inf[k].audio, seg: inf[k].seg, nome: k });
+  return L;
+}
+main.addEventListener('click', async e => {
+  const bt = e.target.closest('[data-migra]'); if (!bt || !VIVO.adm || VIVO.enviando) return;
+  bt.disabled = true; VIVO.enviando = true; const sair = ev => { ev.preventDefault(); ev.returnValue = ''; }; addEventListener('beforeunload', sair);
+  const L = pendGit(), d = docAlb(); let ok = 0, falhas = 0; const sg = JSON.parse(JSON.stringify(VIVO.singles || {}));
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i]; status(`Levando ${i + 1} de ${L.length} · ${x.nome}`);
+    try {
+      const b = await fetch('/' + x.url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); });
+      const A = await VIVO.assets.upload(new Blob([b], { type: 'audio/mpeg' }));
+      if (x.tipo === 'f') { d.faixas[x.slug] = d.faixas[x.slug] || {}; d.faixas[x.slug][x.n] = { audio: '/_blob/' + A.id, seg: x.seg }; }
+      else { sg[x.titulo] = Object.assign(sg[x.titulo] || {}, { audio: '/_blob/' + A.id, seg: x.seg }); delete sg[x.titulo].novo; }
+      ok++; if (ok % 10 === 0) await VIVO.db.doc('site/albuns').set(d);
+    } catch (err) { falhas++; erroPainel('migração ' + x.url, err); }
+  }
+  try { await VIVO.db.doc('site/albuns').set(d); VIVO.albuns = d; if (Object.keys(sg).length) { await VIVO.db.doc('site/singles').set({ lista: sg }); VIVO.singles = sg; } aplicaAlbuns(d); } catch (err) { falhas++; }
+  removeEventListener('beforeunload', sair); VIVO.enviando = false;
+  status(`Pronto: ${ok} faixas levadas para a Cloudflare${falhas ? `, ${falhas} com erro (clique de novo para tentar só essas)` : '. Pode avisar o Claude para liberar o espaço no GitHub.'}`);
+  bt.disabled = false;
+});
+
 /* Álbuns: novo, editar, excluir */
 const docAlb = () => { const d = JSON.parse(JSON.stringify(VIVO.albuns || {})); d.novos = d.novos || []; d.edit = d.edit || {}; d.faixas = d.faixas || {}; return d; };
 async function salvaAlb(d) { await VIVO.db.doc('site/albuns').set(d); VIVO.albuns = d; aplicaAlbuns(d); }
@@ -1458,6 +1533,7 @@ const colOpts = sel => `<option value="">Sem coletânea</option>` + D.coletaneas
 function admAlbum(a) {
   return `<div class="adm-barra adm-alb"><span class="rot">Administração do álbum</span>
    <button class="btn contorno" data-ae-abre="${esc(a.slug)}">${icon('edit')}Editar título, textos e capa</button>
+   <label class="btn contorno">${icon('plus')}Importar metadados (.md)<input type="file" accept=".md,.txt,text/markdown,text/plain" hidden data-md="${esc(a.slug)}"></label>
    <button class="btn contorno" data-ae-excluir="${esc(a.slug)}">${icon('trash')}Excluir álbum</button>
    <div id="aePainel"></div></div>`;
 }
@@ -1587,7 +1663,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300033');
+    const w = new Worker('mp3w.js?v=202611300731');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
