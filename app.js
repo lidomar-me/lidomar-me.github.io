@@ -189,7 +189,7 @@ const MSX = window.ManagedMediaSource || (/[?&]continuo=1/.test(location.search)
 const CONT = { on: false, ms: null, sb: null, segs: new Map(), url: '', ger: 0, fila: Promise.resolve(), bytes: new Map() };
 const diagJa = new Set();
 function diag(onde, err) {   // envia o erro técnico (sem dados pessoais) para diagnóstico
-  const msg = String((err && (err.stack || err.message || err.name)) || err).slice(0, 1000), k = onde + msg;
+  const msg = (err && (err.name || err.message) ? (err.name || '') + ': ' + (err.message || '') + ' | ' : '') + String((err && err.stack) || err).slice(0, 700) + (au.error ? ' | media ' + au.error.code + ' ' + (au.error.message || '') : '') + (CONT.ms ? ' | ms ' + CONT.ms.readyState : ''), k = onde + msg;
   if (diagJa.has(k) || diagJa.size > 8) return; diagJa.add(k);
   try { fetch('/api/diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ onde, msg }) }); } catch (e) {}
 }
@@ -301,7 +301,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301626'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301639'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -329,10 +329,21 @@ async function contProdutor(ger, t0) {
   let amostras = 0, primeiro = true;
   const vivo = () => { if (ger !== CONT.ger) throw new Error('fim'); };
   const T = s => s / RATE + ENC_ATRASO;
+  let resto = new Uint8Array(0);
   const poe = async (L, R) => {
     const n = L.length;   // (o bloco é transferido ao codificador e fica vazio aqui)
     const b = await encoda(L, R, primeiro); primeiro = false; vivo();
-    if (b.length) await sbFaz(sb, () => sb.appendBuffer(b)); amostras += n;
+    // o Safari só aceita quadros MP3 inteiros em cada envio: manda até o último quadro completo e guarda o resto
+    const u = new Uint8Array(resto.length + b.length); u.set(resto); u.set(b, resto.length);
+    const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+    let i = 0;
+    while (i + 4 <= u.length && u[i] === 255 && (u[i + 1] & 0xFE) === 0xFA) {
+      const br = BR[u[i + 2] >> 4], len = Math.floor(144000 * br / 44100) + ((u[i + 2] >> 1) & 1);
+      if (!br || i + len > u.length) break; i += len;
+    }
+    resto = u.slice(i);
+    if (i) await sbFaz(sb, () => sb.appendBuffer(u.subarray(0, i)));
+    amostras += n;
   };
   const espera = async () => {   // produz no máximo ~7 min à frente e libera o que já passou
     for (;;) {
@@ -2186,7 +2197,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301626');
+    const w = new Worker('mp3w.js?v=202611301639');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
