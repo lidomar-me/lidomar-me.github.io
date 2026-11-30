@@ -970,3 +970,12 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .vit-pl h2{font:italic 700 clamp(22px,2.2vw,30px)/1.05 var(--corpo)}
 @media(max-width:1000px){.vit-pl{flex-basis:calc(75% - 8px)}}
 @media(max-width:640px){.vit-pl{flex-basis:86%;grid-template-columns:120px minmax(0,1fr);align-items:start}}
+
+/* Todos os cartões da vitrine com o mesmo tamanho */
+.vit-trilho{align-items:stretch}
+.vit-card,.vit-dest,.vit-dia,.vit-pl{flex-basis:calc(46% - 8px);grid-template-columns:170px minmax(0,1fr);align-items:center}
+.vit-dia h2{font:italic 700 clamp(22px,2.2vw,30px)/1.05 var(--corpo)}
+.vit-dia h2,.vit-pl h2{overflow-wrap:anywhere}
+.vit-novo{flex-basis:180px}
+@media(max-width:1000px){.vit-card,.vit-dest,.vit-dia,.vit-pl{flex-basis:calc(75% - 8px)}}
+@media(max-width:640px){.vit-card,.vit-dest,.vit-dia,.vit-pl{flex-basis:86%;grid-template-columns:120px minmax(0,1fr);align-items:start}.vit-dia h2,.vit-pl h2{font-size:22px}}
