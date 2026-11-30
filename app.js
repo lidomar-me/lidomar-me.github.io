@@ -33,6 +33,7 @@ function singleSet(i, x) {
   a.desc = typeof x.desc === 'string' ? x.desc.slice(0, 1200) : '';
   if (typeof x.letra === 'string' && x.letra.trim()) t.ly = letraParaLy(x.letra);
   if (Array.isArray(x.sync) && x.sync.length) { t.sync = x.sync; delete t.ly; }
+  for (const k of ['bpm', 'bpi', 'bpf', 'bi', 'mb', 'fs']) if (x[k] != null) t[k] = x[k];
   t.id = a.slug + ':1'; Object.defineProperty(t, 'a', { value: a }); a.faixas = [t]; TR[t.id] = t;
 }
 function letraParaLy(txt) {
@@ -189,7 +190,7 @@ const CONT = { on: false, ms: null, sb: null, segs: new Map(), url: '', ger: 0, 
 const contSeg = t => { const g = t && CONT.on ? CONT.segs.get(t.id) : null; return g && !g.pend ? g : null; };
 const OF = t => { const g = contSeg(t); return g ? g.ini : (t && t.of) || 0; };
 const PV = t => { const g = contSeg(t); return g && g.fim > g.ini ? g.fim - g.ini : (t && t.pv) || 30; };
-let fimGuard = false, userPause = false;
+let fimGuard = false, userPause = false, mixando = false;
 function pausa() { userPause = true; au.pause(); }
 const tocando = () => !au.paused && !au.ended;
 function embaralha(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -200,6 +201,7 @@ function montaFila(base, primeira, shuf) {
 }
 function carrega(id, auto = true) {
   const t = tid(id); if (!tocavel(t)) return;
+  if (!mixando && mixT) mixPara();
   const antes = au.dataset.id;
   if (antes !== id) {
     au.dataset.id = id; fimGuard = false;
@@ -210,7 +212,8 @@ function carrega(id, auto = true) {
     else {
       contFecha();
       if (au.getAttribute('src') !== t.audio) au.src = t.audio;
-      const vai = () => { try { au.currentTime = OF(t); } catch (e) {} };
+      const desl = mixando ? mixIni : 0;
+      const vai = () => { try { au.currentTime = OF(t) + desl; } catch (e) {} };
       if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
     }
     contAdianta();
@@ -336,7 +339,63 @@ function setShuffle(on) {
 function cicloRep() { P.rep = { off: 'album', album: 'um', um: 'off' }[P.rep]; ui(); toast({ off: 'Repetir desligado', album: 'Repetir a lista', um: 'Repetir esta faixa' }[P.rep]); }
 au.addEventListener('ended', () => { if (!fimGuard) { fimGuard = true; proxima(true); } });
 ['play', 'pause', 'loadedmetadata'].forEach(e => au.addEventListener(e, ui));
-au.addEventListener('timeupdate', () => { lyrTempo(); const t = tid(atual()); if (t && !fimGuard && au.currentTime >= OF(t) + PV(t) - 0.12) { fimGuard = true; proxima(true); } tempo(); });
+/* Mixagem nas playlists: a faixa que termina sai em fade enquanto a próxima entra (6 s).
+   Um segundo player toca só a "cauda" da faixa que sai. No iPhone (volume fixo / fluxo contínuo) fica desligada. */
+const au2 = new Audio(); au2.preload = 'auto';
+const MIX = 6;
+const volOk = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (e) { return false; } })();
+let mixT = null, mixPrep = '', mixIni = 0;
+const mixPode = t => volOk && !CONT.on && /^p:/.test(P.origem || '') && P.rep !== 'um' && t && PV(t) > 25 && P.i < P.fila.length - 1 && tocavel(tid(P.fila[P.i + 1]));
+// ponto de entrada da mixagem: a batida da saída medida na análise, ou 6 s antes do fim
+const mixPonto = t => t.completa && t.mb && !t.of ? t.mb : OF(t) + PV(t) - MIX;
+const mixDur = t => t.completa && t.mb && t.fs && !t.of ? Math.min(10, Math.max(3, t.fs - t.mb)) : MIX;
+// casamento de BPM: a próxima entra no andamento da que sai (sem mudar o tom) e volta ao natural depois
+function mixTaxa(t, n) {
+  const o = t.bpf || t.bpm, i = n.bpi || n.bpm; if (!o || !i) return 1;
+  const r = [o / i, 2 * o / i, o / (2 * i)].reduce((a, b) => Math.abs(Math.log(b)) < Math.abs(Math.log(a)) ? b : a);
+  return r >= 0.94 && r <= 1.06 ? r : 1;
+}
+function mixPara() { clearInterval(mixT); mixT = null; try { au2.pause(); } catch (e) {} au.volume = 1; au.playbackRate = 1; }
+function mixPrepara(t) {   // deixa a cauda da faixa atual pronta no segundo player
+  const k = t.id + '@' + OF(t);
+  if (mixPrep === k) return; mixPrep = k;
+  if (au2.getAttribute('src') !== au.getAttribute('src')) au2.src = au.getAttribute('src');
+  const vai = () => { try { au2.currentTime = mixPonto(t) - 0.2; } catch (e) {} };
+  if (au2.readyState >= 1) vai(); else au2.addEventListener('loadedmetadata', vai, { once: true });
+}
+function mixInicia(t) {
+  const n = tid(P.fila[P.i + 1]), D = mixDur(t), taxa = mixTaxa(t, n);
+  try { au2.currentTime = au.currentTime; } catch (e) {}
+  au2.volume = 1; au2.playbackRate = 1; const pr = au2.play(); if (pr) pr.catch(() => {});
+  mixIni = n.completa && !n.of && n.bi ? Math.min(4, n.bi) : 0;     // a próxima entra na primeira batida
+  fimGuard = true; mixando = true; proxima(true); mixando = false;
+  au.volume = 0; try { au.preservesPitch = true; au.webkitPreservesPitch = true; } catch (e) {}
+  au.playbackRate = taxa;
+  const t0 = Date.now(), fim2 = (t.fs && !t.of ? t.fs : OF(t) + PV(t)) + 0.3;
+  clearInterval(mixT);
+  mixT = setInterval(() => {
+    const s = (Date.now() - t0) / 1000, k = Math.min(1, s / D);
+    au.volume = Math.sin(k * Math.PI / 2); au2.volume = Math.cos(k * Math.PI / 2);
+    if (k >= 1 || au2.currentTime >= fim2) { try { au2.pause(); } catch (e) {} au2.volume = 0; }
+    // depois da mixagem, o andamento volta ao natural em 8 s
+    const kr = Math.min(1, Math.max(0, (s - D) / 8)); au.playbackRate = taxa + (1 - taxa) * kr;
+    if (k >= 1 && kr >= 1) { clearInterval(mixT); mixT = null; au.volume = 1; au.playbackRate = 1; }
+  }, 80);
+}
+au.addEventListener('timeupdate', () => {
+  lyrTempo(); const t = tid(atual());
+  if (t && !fimGuard) {
+    if (mixPode(t) && !au.paused) {
+      const ponto = mixPonto(t);
+      if (au.currentTime >= ponto - 15) mixPrepara(t);
+      if (au.currentTime >= ponto && au.currentTime < ponto + 3) return mixInicia(t);
+    }
+    if (OF(t) + PV(t) - au.currentTime <= 0.12) { fimGuard = true; proxima(true); }
+  }
+  tempo();
+});
+au.addEventListener('pause', () => { if (userPause && mixT) mixPara(); });
+au.addEventListener('seeking', () => { if (mixT && !mixando && au.currentTime - OF(tid(atual())) > 6) mixPara(); });
 // Recuperação de falha de carregamento. Com o app em segundo plano (iPhone e Android) não recarrega nada:
 // recarregar o áudio ali faz o sistema bloquear a volta do som. Espera o usuário voltar ao app.
 let falhas = 0, ultRec = 0, pendRec = false, pendPlay = false;
@@ -2010,7 +2069,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301408');
+    const w = new Worker('mp3w.js?v=202611301458');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
