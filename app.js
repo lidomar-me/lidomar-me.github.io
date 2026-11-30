@@ -155,6 +155,12 @@ function contaBox() {
     ? `<div class="conta-box on"><p>${icon('heart-on')} Suas curtidas estão guardadas na sua conta Google e aparecem em qualquer aparelho em que você entrar.</p><button class="btn contorno" data-sair-conta>Sair</button></div>`
     : `<div class="conta-box"><p><b>Ouça suas curtidas em qualquer aparelho.</b> Entre com o Google e elas ficam guardadas na sua conta. Só guardamos as curtidas, nada mais. <a href="/privacidade">Privacidade</a></p><div id="gBtn" class="g-btn"></div></div>`;
 }
+function tiraTodas() {
+  const antes = [...curtidas]; if (!antes.length) return;
+  curtidas = new Set(); store.set('curtidas', []); sincCur(); ui(); curN();
+  if (location.hash === '#curtidas') rota();
+  toast(`${antes.length} faixa${antes.length === 1 ? '' : 's'} tirada${antes.length === 1 ? '' : 's'} das curtidas`, { rot: 'Desfazer', fn: () => { antes.forEach(id => curtidas.add(id)); store.set('curtidas', [...curtidas]); sincCur(); ui(); curN(); if (location.hash === '#curtidas') rota(); } });
+}
 function curtirPl(slug) {
   const pl = plBy(slug), ids = pl ? plIds(pl) : []; if (!ids.length) return;
   const todas = ids.every(id => curtidas.has(id));
@@ -166,7 +172,7 @@ function curtirPl(slug) {
 function curtir(id) {
   curtidas.has(id) ? curtidas.delete(id) : curtidas.add(id);
   store.set('curtidas', [...curtidas]); sincCur();
-  toast(curtidas.has(id) ? 'Guardada em Suas curtidas' : 'Removida de Suas curtidas');
+  if (curtidas.has(id)) toast('Guardada em Suas curtidas'); else toast('Removida de Suas curtidas', { rot: 'Desfazer', fn: () => { if (!curtidas.has(id)) curtir(id); } });
   ui();
   const c = $('#curtidasBox'); if (c) c.innerHTML = curtidasHTML(); curN(); if (location.hash === '#curtidas') { const y = scrollY; rota(); scrollTo(0, y); }
 }
@@ -576,7 +582,11 @@ $('#shMidia').addEventListener('click', e => { if (e.target.closest('[data-sh-en
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function quebra(g, s, x, y, max, lh) { const w = s.split(' '); let l = ''; const ls = []; for (const p of w) { const tt = l ? l + ' ' + p : p; if (g.measureText(tt).width > max && l) { ls.push(l); l = p; } else l = tt; } ls.push(l); ls.forEach((L, i) => g.fillText(L, x, y + i * lh)); }
 let toastT;
-function toast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+function toast(s, acao) {
+  const t = $('#toast'); t.textContent = s; t.classList.toggle('acao', !!acao);
+  if (acao) { const b = document.createElement('button'); b.type = 'button'; b.textContent = acao.rot; b.onclick = () => { t.classList.remove('on', 'acao'); clearTimeout(toastT); acao.fn(); }; t.append(' ', b); }
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on', 'acao'), acao ? 6000 : 2200);
+}
 
 /* ---------------- Peças comuns ---------------- */
 const LOGO = { instagram: 'i-ig', apple: 'p-apple', spotify: 'p-spotify', youtube: 'p-youtube', amazon: 'p-amazon', deezer: 'p-deezer', suno: 'p-suno' };
@@ -601,7 +611,7 @@ function linhaT(t, opts = {}) {
     ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
     <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.completa ? ' <i class="tag-comp">completa</i>' : ''}${t.sync ? ' <i class="tag-comp">letra</i>' : ''}</small></span>
     <span class="dur">${ok ? (t.dur || '') : ''}</span>
-    <span class="lin-acoes">${t.desc ? `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(t.id)}" aria-label="Sobre ${esc(t.title)}">i</span>` : ''}${ok ? `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : ''}</span></li>`;
+    <span class="lin-acoes">${t.desc ? `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(t.id)}" aria-label="Sobre ${esc(t.title)}">i</span>` : ''}${ok ? likeBtn(t.id) + `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : ''}</span></li>`;
 }
 
 /* ---------------- Início ---------------- */
@@ -653,7 +663,8 @@ function home() {
 }
 function singleCard(s, i) {
   const a = SG[i];
-  return `<a class="alb-card" href="#a-${a.slug}">${capaImg(a, 320)}<b>${esc(a.titulo)}</b><span>Single · ${a.status === 'publicado' ? a.ano : 'em breve'}</span>${selo(a)}</a>`;
+  const t = a.faixas && a.faixas[0], lk = t && tocavel(t) ? `<span class="ic-btn like sg-like" role="button" tabindex="0" data-like="${esc(t.id)}" aria-pressed="false" aria-label="Curtir">${icon('heart')}</span>` : '';
+  return `<a class="alb-card" href="#a-${a.slug}">${capaImg(a, 320)}${lk}<b>${esc(a.titulo)}</b><span>Single · ${a.status === 'publicado' ? a.ano : 'em breve'}</span>${selo(a)}</a>`;
 }
 function curN() { const n = $('#curN'); if (n) { n.textContent = curtidas.size || ''; n.hidden = !curtidas.size; } }
 function curtidasPg() {
@@ -662,7 +673,7 @@ function curtidasPg() {
     <span class="alb-capa capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>
     <a class="alb-col" href="#inicio">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
     <p class="alb-linha">${ids.length} faixa${ids.length === 1 ? '' : 's'}${ids.length ? ' · ' + min(seg) : ''}</p>
-    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn" data-shuf-cur aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
+    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button><button class="ic-btn" data-shuf-cur aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>Suas curtidas</b>${metal(44, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
    <div class="wrap">${contaBox()}</div>
@@ -989,6 +1000,7 @@ main.addEventListener('click', e => {
   if ((b = q('[data-play-sorte]'))) { const id = b.dataset.playSorte; if (P.origem === 's:' + id && P.iniciou) return alterna(); tocaLista([id], id, 's:' + id); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-sortear]'))) { sorteia(); reHero(); return; }
   if ((b = q('[data-sair-conta]'))) return sairConta();
+  if ((b = q('[data-cur-tudo]'))) return tiraTodas();
   if ((b = q('[data-cur-pl]'))) return curtirPl(b.dataset.curPl);
   if ((b = q('[data-share-pl]'))) return abreShare({ pl: b.dataset.sharePl });
   if ((b = q('[data-play-pl]'))) { const s = b.dataset.playPl, pl = plBy(s); if (!pl) return; if (P.origem === 'p:' + s && P.iniciou) return alterna(); const ids = plIds(pl); if (!ids.length) return; tocaLista(ids, ids[0], 'p:' + s); if (!mqWide.matches) abrePlayer(); return; }
@@ -998,7 +1010,7 @@ main.addEventListener('click', e => {
   if ((b = q('[data-play-id]'))) return tocaOuAlterna(b.dataset.playId);
   if ((b = q('[data-play-card]'))) return tocaOuAlterna(b.dataset.playCard);
   if ((b = q('[data-shuf-album]'))) { P.shuffleManual = true; store.set('shuf', true); return tocaAlbum(b.dataset.shufAlbum, null, true); }
-  if ((b = q('[data-like]'))) return curtir(b.dataset.like);
+  if ((b = q('[data-like]'))) { e.preventDefault(); return curtir(b.dataset.like); }
   if ((b = q('[data-share]'))) return abreShare(b.dataset.share);
   if ((b = q('[data-abre-player]'))) return abrePlayer();
   if ((b = q('[data-mais]'))) { e.stopPropagation(); return abreMenu(b, b.dataset.mais); }
@@ -1877,7 +1889,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301006');
+    const w = new Worker('mp3w.js?v=202611301011');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

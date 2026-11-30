@@ -1015,3 +1015,14 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .conta-box a{color:var(--destaque)}
 .conta-box.on p svg{width:16px;height:16px;vertical-align:-2px;color:#C0392B}
 .g-btn{min-height:44px;flex:0 1 320px}
+/* coração em cada faixa */
+.lin-acoes .like{box-shadow:none;background:none;color:var(--texto2)}
+.lin-acoes .like[aria-pressed=true]{background:none;color:#C0392B}
+.lin-acoes .like svg{width:20px;height:20px}
+.toast.acao{pointer-events:auto;display:flex;align-items:center;gap:14px;width:max-content;max-width:92vw;box-sizing:border-box}
+.toast.acao button{flex-shrink:0}
+.toast button{border:0;background:none;color:var(--anel);font:800 14px var(--ui);padding:4px 2px;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+.alb-card{position:relative}
+.alb-card>span.ic-btn.like.sg-like.sg-like{position:absolute;top:8px;left:8px;z-index:2;display:grid;place-items:center;width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:rgba(20,14,8,.55)!important;box-shadow:none;color:#fff;font:inherit}
+.alb-card>span.ic-btn.like.sg-like[aria-pressed=true]{color:#FF6B5E}
+.alb-card>span.sg-like svg{width:18px;height:18px}
