@@ -47,6 +47,13 @@ function letraParaLy(txt) {
 const SGINFO = () => (VIVO_REF.singles) || D.singlesInfo || {};
 const VIVO_REF = {};
 SG.forEach((a, i) => singleSet(i, (D.singlesInfo || {})[a.titulo]));
+/* Singles novos criados pelo painel: entram no fim da lista */
+function garanteSingle(titulo) {
+  let i = D.singles.findIndex(s => s[0] === titulo); if (i >= 0) return i;
+  i = D.singles.length; D.singles.push([titulo]);
+  const a = { slug: 'single-' + i, single: i, titulo, rotulo: 'Single', ano: 2026, status: 'em-breve', cores: ['#E8DCCB', '#F3ECE1', '#3B3026', '#2A221B'], links: [], faixas: [], qtd: 1 };
+  SG.push(a); BY[a.slug] = a; singleSet(i, {}); return i;
+}
 const faixasDe = a => a.faixas.filter(tocavel).map(t => t.id);
 const totalSeg = a => a.faixas.reduce((s, t) => s + (t.seg || 0), 0);
 const capaA = (a, s = 720) => !a ? null : a.capaUrl ? ((s <= 320 && a.capaThumb) || a.capaUrl) : a.capa ? `${a.capa}-${s <= 320 ? 320 : 720}.webp` : null;
@@ -577,7 +584,7 @@ function discografia() {
    <div id="discoCorpo">
    ${linha('filCol', 'Coletâneas', D.coletaneas.map(c => colCard(c, true)).join(''), '<div class="col-exp" id="colExp" hidden></div>')}
    ${linha('filAlb', 'Álbuns', avulsos.map(a => albCard(a)).join(''))}
-   ${linha('filSing', 'Singles', D.singles.map(singleCard).join(''))}
+   ${linha('filSing', 'Singles', D.singles.map(singleCard).join(''), VIVO.adm && CF ? `<div class="adm-barra adm-novo"><span class="rot">Novo single</span><input id="novoSg" type="text" maxlength="120" placeholder="Título do single, ex.: Minhas Mãos em Você"><button class="btn cheio" data-sg-novo>${icon('plus')}Criar single</button><span class="adm-status" id="admStatus" role="status">Depois de criar, envie a capa e o MP3 na página do single.</span></div>` : '')}
    </div>
   </div></section>`;
 }
@@ -1182,7 +1189,7 @@ function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; reHero(); }, () => {});
   db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaFaixas(v); reAlbum(); } }, () => {});
-  db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reSingle(); }, () => {});
+  db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; if (VIVO.singles) Object.keys(VIVO.singles).forEach(k => { if (VIVO.singles[k] && VIVO.singles[k].novo) garanteSingle(k); }); SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reAlbum(); }, () => {});
 }
 async function ligaAdminCF(pedido) {
   try {
@@ -1233,7 +1240,7 @@ function aplicaFaixas(v) {
     Object.assign(t, { audio: x.audio, of: 0, pv: seg, seg, completa: true, dur: seg ? fmt(seg) : t.dur });
   }
 }
-function reAlbum() { const h = decodeURIComponent(location.hash.slice(1)); if ((/^a-/.test(h) || h === 'discografia') && !VIVO.enviando) { const y = scrollY; rota(); scrollTo(0, y); } }
+function reAlbum() { const h = decodeURIComponent(location.hash.slice(1)); if ((/^a-/.test(h) || h === 'discografia' || h === 'inicio' || h === '') && !VIVO.enviando && !$('#admDlg')) { const y = scrollY; rota(); scrollTo(0, y); } }
 const normT = x => String(x || '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
 function casaFaixas(a, files) {
   const plano = [], sobra = [], usadas = new Set();
@@ -1290,6 +1297,21 @@ main.addEventListener('click', async e => {
   reAlbum(); status(`Pronto: ${ok} faixa(s) enviadas${falhas ? `, ${falhas} com erro (tente de novo só essas)` : ''}.`);
 });
 
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-sg-novo]'); if (!b || !VIVO.adm) return;
+  const tit = ($('#novoSg').value || '').replace(/\s+/g, ' ').trim();
+  if (tit.length < 2) { status('Escreva o título do single.'); return; }
+  let i = D.singles.findIndex(s => s[0].toLowerCase() === tit.toLowerCase());
+  if (i < 0) { const mp = copiaSg(); mp[tit] = Object.assign(mp[tit] || {}, { novo: true }); i = garanteSingle(tit); salvaSg(mp); }
+  location.hash = '#a-single-' + i;
+});
+main.addEventListener('click', e => {
+  const b = e.target.closest('[data-sg-excluir]'); if (!b || !VIVO.adm) return;
+  const a = SG[+b.dataset.sgExcluir]; if (!a || !confirm(`Excluir o single "${a.titulo}" do site?`)) return;
+  const mp = copiaSg(); delete mp[a.titulo]; VIVO.singles = mp; status('Excluindo…');
+  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/singles').set({ lista: mp })).then(() => { location.hash = '#discografia'; location.reload(); }, () => status('Não foi possível excluir.'));
+});
+
 /* Edição dos singles: capa e MP3 */
 function admSingle(a) {
   const t = a.faixas[0];
@@ -1298,6 +1320,7 @@ function admSingle(a) {
    <label class="btn contorno">${icon('plus')}${t.audio ? 'Trocar MP3' : 'Enviar MP3'}<input type="file" accept="audio/mpeg,audio/mp3,.mp3" hidden data-sg-mp3="${a.single}"></label>
    ${t.audio ? `<button class="btn contorno" data-sg-tira="${a.single}">${icon('trash')}Tirar o MP3 (volta a "em breve")</button>` : ''}
    ${a.capaUrl ? `<button class="btn contorno" data-sg-tiracapa="${a.single}">${icon('trash')}Tirar a capa</button>` : ''}
+   ${(copiaSg()[a.titulo] || {}).novo ? `<button class="btn contorno" data-sg-excluir="${a.single}">${icon('trash')}Excluir este single</button>` : ''}
    <span class="adm-status" id="admStatus" role="status"></span>
    <div class="adm-textos">
     <label>Descrição<textarea rows="3" maxlength="1200" data-sg-desc="${a.single}" placeholder="Vem do comentário das meta tags do MP3; pode editar">${esc(a.desc || '')}</textarea></label>
