@@ -123,26 +123,31 @@ function contaUI() {
 async function contaInicia() {
   if (!/^https:|localhost/.test(location.protocol + location.hostname) || location.hostname.endsWith('github.io')) return;
   try { const r = await fetch('/api/conta', { credentials: 'same-origin' }); if (r.ok) aplicaConta(await r.json()); } catch (e) {}
+  if (!CONTA.on && store.get('gUsou', 0)) entraSozinho();
 }
 let gisP = null;
 const carregaGis = () => gisP || (gisP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = () => { gisP = null; no(); }; document.head.appendChild(sc); }));
+let gisIni = false;
+function iniGis() { if (gisIni) return; gisIni = true; google.accounts.id.initialize({ client_id: G_CLIENT, callback: entrouGoogle, ux_mode: 'popup', auto_select: true, cancel_on_tap_outside: true, itp_support: true, use_fedcm_for_prompt: true, context: 'signin' }); }
+// Entrada automática: se a conta Google do aparelho já autorizou o site, entra sem clicar
+async function entraSozinho() { if (CONTA.on) return; try { await carregaGis(); iniGis(); google.accounts.id.prompt(); } catch (e) {} }
 async function botaoGoogle() {
   const el = $('#gBtn'); if (!el || CONTA.on) return;
   try { await carregaGis(); } catch (e) { el.textContent = 'Não foi possível carregar o botão do Google. Verifique a conexão.'; return; }
-  google.accounts.id.initialize({ client_id: G_CLIENT, callback: entrouGoogle, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true });
+  iniGis(); google.accounts.id.prompt();
   google.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'pt-BR', width: Math.min(320, el.clientWidth || 300) });
 }
 async function entrouGoogle(resp) {
   try {
     const r = await fetch('/api/conta/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential, curtidas: [...curtidas] }) });
     const d = await r.json(); if (!r.ok) throw new Error(d.erro || 'erro');
-    aplicaConta(d); toast('Curtidas guardadas na sua conta Google');
+    aplicaConta(d); store.set('gUsou', 1); toast('Curtidas guardadas na sua conta Google');
   } catch (e) { toast('Não foi possível entrar com o Google'); }
 }
 async function sairConta() {
   try { await fetch('/api/conta/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
-  CONTA.on = false; toast('Você saiu. As curtidas continuam neste aparelho.'); contaUI();
+  CONTA.on = false; store.set('gUsou', 0); toast('Você saiu. As curtidas continuam neste aparelho.'); contaUI();
 }
 function contaBox() {
   if (!CONTA.pronta && !CF) return '';
@@ -1872,7 +1877,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301005');
+    const w = new Worker('mp3w.js?v=202611301006');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
