@@ -842,3 +842,15 @@ html.trava{overflow:hidden}
 .adm-textos label{display:grid;gap:5px;font:700 13px var(--ui);color:var(--texto2);text-align:left}
 .adm-textos textarea{font:500 15px/1.45 var(--ui);color:var(--tinta);background:var(--papel);border:1.5px solid var(--bordas);border-radius:10px;padding:10px 12px;resize:vertical}
 .adm-textos .btn{justify-self:start;height:42px}
+
+.adm-faixas{flex-direction:column;align-items:flex-start}
+.adm-faixas .adm-status{font-size:14px;opacity:.85}
+.fx-subst{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.fx-plano{width:100%}
+.fx-lista{margin:6px 0 10px;padding-left:0;list-style:none;max-height:320px;overflow:auto;font-size:14px}
+.fx-lista li{padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+.fx-lista li b{display:inline-block;min-width:26px;opacity:.7}
+.fx-lista li small{opacity:.6}
+.fx-lista li.ok::after{content:'  ✓ enviada';color:#7fd18b;font-weight:700}
+.fx-lista li.erro::after{content:'  × falhou';color:#ff8a80;font-weight:700}
+.fx-info{font-size:14px;opacity:.8;margin:6px 0}

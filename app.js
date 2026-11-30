@@ -627,6 +627,7 @@ function albumPg(slug) {
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
     ${a.single != null && VIVO.adm ? admSingle(a) : ''}
+    ${a.single == null && VIVO.adm && CF && a.faixas.length ? admFaixas(a) : ''}
     ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
    </div></div>
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
@@ -640,7 +641,7 @@ function albumPg(slug) {
 function avisoPrevia(a) {
   const fx = (a && a.faixas || []).filter(t => t.audio), k = fx.filter(t => t.completa).length;
   if (!fx.length) return '';
-  const txt = k >= fx.length ? (a.exclusivo ? 'Álbum completo · exclusivo no site, antes das plataformas' : 'Álbum completo para ouvir aqui') : (k > 1 ? `${k} primeiras faixas completas` : '1ª faixa completa') + ' · demais em prévia de 30 s';
+  const txt = k >= fx.length ? (a.exclusivo ? 'Álbum completo · exclusivo no site, antes das plataformas' : 'Álbum completo para ouvir aqui') : (k > 1 ? `${k} faixas completas` : '1ª faixa completa') + ' · demais em prévia de 30 s';
   const mais = k >= fx.length ? '' : '<span class="pv-mais"> · álbum completo nas plataformas, ao fim da lista</span>';
   return `<p class="alb-desc previa">${icon('play')}<span>${txt}</span>${mais}</p>`;
 }
@@ -1179,6 +1180,7 @@ const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload
 function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; reHero(); }, () => {});
+  db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaFaixas(v); reAlbum(); } }, () => {});
   db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reSingle(); }, () => {});
 }
 async function ligaAdminCF(pedido) {
@@ -1187,7 +1189,7 @@ async function ligaAdminCF(pedido) {
     const me = r.ok ? await r.json() : null;
     if (!me || !me.admin) { if (pedido) toast('Entre pelo endereço lidomar.me/admin'); return; }
     VIVO.db = CFDB; VIVO.assets = CFASSETS; VIVO.adm = true; store.set('lidoAdm', true);
-    reHero(); reArtes(); reSingle(); admMenu();
+    reHero(); reArtes(); reAlbum(); admMenu();
     if (pedido) toast('Modo de administração ligado');
   } catch (e) { if (pedido) toast('Não foi possível entrar agora.'); }
 }
@@ -1218,6 +1220,73 @@ document.addEventListener('click', e => {
   e.preventDefault();
   if (MODO_ADMIN) { if (!VIVO.adm) ligaAdmin(true); else toast('Administração já está ligada'); }
   else if (ADMIN_URL) { if (CF) location.href = ADMIN_URL; else window.open(ADMIN_URL, '_blank', 'noopener'); }
+});
+
+/* Faixas completas enviadas pelo painel (doc site/albuns: { faixas: { slug: { n: { audio, seg } } } }) */
+function aplicaFaixas(v) {
+  const fx = (v && v.faixas) || {};
+  for (const slug in fx) for (const n in fx[slug]) {
+    const t = TR[slug + ':' + n], x = fx[slug][n];
+    if (!t || !x || typeof x.audio !== 'string' || !/^\/_blob\/[\w.-]+$/.test(x.audio)) continue;
+    const seg = +x.seg || t.seg || 0;
+    Object.assign(t, { audio: x.audio, of: 0, pv: seg, seg, completa: true, dur: seg ? fmt(seg) : t.dur });
+  }
+}
+function reAlbum() { const h = decodeURIComponent(location.hash.slice(1)); if (/^a-/.test(h) && !VIVO.enviando) { const y = scrollY; rota(); scrollTo(0, y); } }
+const normT = x => String(x || '').normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
+function casaFaixas(a, files) {
+  const plano = [], sobra = [], usadas = new Set();
+  const tit = a.faixas.map(t => ({ t, k: normT(t.title), k2: normT(String(t.title).replace(/\s*[(\[].*?[)\]]\s*/g, ' ')) }));
+  for (const f of files) {
+    const base = f.name.replace(/\.[^.]+$/, ''), semNum = base.replace(/^\s*\d+\s*[-_.)]*\s*/, ''), k = normT(semNum), kb = normT(base);
+    let m = tit.find(x => !usadas.has(x.t.n) && (x.k === k || x.k === kb || x.k2 === k));
+    if (!m) m = tit.find(x => !usadas.has(x.t.n) && k.length > 5 && (x.k.startsWith(k) || k.startsWith(x.k) || k.startsWith(x.k2)));
+    if (!m) { const num = +(base.match(/^\s*(\d+)/) || [])[1]; if (num >= 1 && num <= a.faixas.length && !semNum.trim()) m = tit.find(x => x.t.n === num && !usadas.has(num)); else if (num >= 1 && num <= a.faixas.length) m = tit.find(x => x.t.n === num && !usadas.has(num)); }
+    if (m) { usadas.add(m.t.n); plano.push({ t: m.t, f }); } else sobra.push(f);
+  }
+  plano.sort((x, y) => x.t.n - y.t.n);
+  return { plano, sobra };
+}
+function admFaixas(a) {
+  const tot = a.faixas.length, comp = a.faixas.filter(t => t.completa).length;
+  return `<div class="adm-barra adm-faixas"><span class="rot">Subir faixas do álbum · ${comp} de ${tot} completas</span>
+   <label class="btn contorno">${icon('plus')}Selecionar MP3<input type="file" accept="audio/mpeg,audio/mp3,.mp3" multiple hidden data-fx-mp3="${esc(a.slug)}"></label>
+   <label class="fx-subst"><input type="checkbox" id="fxSubst"> Substituir as que já estão completas</label>
+   <span class="adm-status" id="admStatus" role="status">Escolha todos os MP3 da pasta do álbum de uma vez; o painel reconhece cada faixa pelo título ou número.</span>
+   <div id="fxPlano" class="fx-plano"></div></div>`;
+}
+main.addEventListener('change', e => {
+  const inp = e.target.closest('[data-fx-mp3]'); if (!inp || !VIVO.adm) return;
+  const a = BY[inp.dataset.fxMp3], files = [...inp.files].filter(f => /\.mp3$/i.test(f.name) || /audio\/mp/.test(f.type)); if (!a || !files.length) return;
+  const subst = $('#fxSubst') && $('#fxSubst').checked, { plano, sobra } = casaFaixas(a, files);
+  const vai = plano.filter(p => subst || !p.t.completa), pula = plano.length - vai.length;
+  VIVO.fxPlano = { slug: a.slug, itens: vai };
+  $('#fxPlano').innerHTML = `<ol class="fx-lista">${vai.map(p => `<li><b>${nn(p.t.n)}</b> ${esc(p.t.title)} <small>← ${esc(p.f.name)}</small></li>`).join('')}</ol>
+    ${pula ? `<p class="fx-info">${pula} faixa(s) já completas foram puladas.</p>` : ''}
+    ${sobra.length ? `<p class="fx-info">Não reconheci: ${sobra.map(f => esc(f.name)).join(', ')}</p>` : ''}
+    ${vai.length ? `<button class="btn cheio" data-fx-enviar>${icon('plus')}Enviar ${vai.length} faixa${vai.length > 1 ? 's' : ''}</button>` : '<p class="fx-info">Nada novo para enviar.</p>'}`;
+  status(`${vai.length} de ${a.faixas.length} faixas prontas para enviar.`);
+  inp.value = '';
+});
+main.addEventListener('click', async e => {
+  if (!e.target.closest('[data-fx-enviar]') || !VIVO.adm || !VIVO.fxPlano || VIVO.enviando) return;
+  const { slug, itens } = VIVO.fxPlano, bt = e.target.closest('[data-fx-enviar]'); bt.disabled = true;
+  VIVO.enviando = true; const sair = ev => { ev.preventDefault(); ev.returnValue = ''; }; addEventListener('beforeunload', sair);
+  let ok = 0, falhas = 0;
+  for (let i = 0; i < itens.length; i++) {
+    const { t, f } = itens[i], pre = `Faixa ${i + 1} de ${itens.length} · ${t.title}: `;
+    try {
+      status(pre + 'lendo…'); const seg = await duracao(f);
+      const leve = await mp3Leve(f, seg, m => status(pre + m.toLowerCase()));
+      status(pre + 'enviando…'); const A = await VIVO.assets.upload(leve);
+      const doc = JSON.parse(JSON.stringify(VIVO.albuns || {})); doc.faixas = doc.faixas || {}; doc.faixas[slug] = doc.faixas[slug] || {};
+      doc.faixas[slug][t.n] = { audio: '/_blob/' + A.id, seg: Math.round(seg) };
+      await VIVO.db.doc('site/albuns').set(doc); VIVO.albuns = doc; aplicaFaixas(doc); ok++;
+      const li = $('#fxPlano') && $('#fxPlano').querySelectorAll('.fx-lista li')[i]; if (li) li.classList.add('ok');
+    } catch (err) { falhas++; const li = $('#fxPlano') && $('#fxPlano').querySelectorAll('.fx-lista li')[i]; if (li) li.classList.add('erro'); }
+  }
+  removeEventListener('beforeunload', sair); VIVO.enviando = false; VIVO.fxPlano = null;
+  reAlbum(); status(`Pronto: ${ok} faixa(s) enviadas${falhas ? `, ${falhas} com erro (tente de novo só essas)` : ''}.`);
 });
 
 /* Edição dos singles: capa e MP3 */
