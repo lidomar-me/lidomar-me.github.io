@@ -205,7 +205,16 @@ function montaFila(base, primeira, shuf) {
   else { P.fila = [primeira, ...embaralha(base.filter(x => x !== primeira))]; P.i = 0; }
   P.base = base; P.shuffle = shuf;
 }
+/* Na abertura do app, espera os arquivos completos das faixas (na nuvem) antes de começar a tocar:
+   assim a música não começa pela versão provisória e depois volta ao início. */
+let docsOk = false, docsT = null; const docsFila = [];
+function docsProntos() { if (docsOk) return; docsOk = true; clearTimeout(docsT); const f = docsFila.splice(0); if (f.length) f[f.length - 1](); }
+const SILENCIO = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//sQxAADwAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xLEKYPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xDEU4PAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EsR9A8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EMSnA8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
 function carrega(id, auto = true) {
+  if (!docsOk) {   // destrava o áudio no toque (exigência do iPhone) e toca assim que os dados chegarem
+    if (auto && !au.getAttribute('src')) { au.src = SILENCIO; const pr = au.play(); if (pr) pr.catch(() => {}); }
+    P.iniciou = true; docsFila.push(() => carrega(id, auto)); if (auto) toast('Preparando a música…'); ui(); return;
+  }
   const t = tid(id); if (!tocavel(t)) return;
   if (!mixando && mixT) mixPara();
   const antes = au.dataset.id;
@@ -301,7 +310,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301639'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301651'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -458,7 +467,7 @@ function setShuffle(on) {
   P.shuffle = on; ui(); filaRender(); janRender();
 }
 function cicloRep() { P.rep = { off: 'album', album: 'um', um: 'off' }[P.rep]; ui(); toast({ off: 'Repetir desligado', album: 'Repetir a lista', um: 'Repetir esta faixa' }[P.rep]); }
-au.addEventListener('ended', () => { if (!fimGuard) { fimGuard = true; proxima(true); } });
+au.addEventListener('ended', () => { if (au.getAttribute('src') === SILENCIO) return; if (!fimGuard) { fimGuard = true; proxima(true); } });
 ['play', 'pause', 'loadedmetadata'].forEach(e => au.addEventListener(e, ui));
 /* Mixagem nas playlists: a faixa que termina sai em fade enquanto a próxima entra (6 s).
    Um segundo player toca só a "cauda" da faixa que sai. No iPhone (volume fixo / fluxo contínuo) fica desligada. */
@@ -505,7 +514,7 @@ function mixInicia(t) {
 }
 au.addEventListener('timeupdate', () => {
   lyrTempo(); const t = tid(atual());
-  if (t && !fimGuard) {
+  if (t && !fimGuard && au.getAttribute('src') !== SILENCIO) {
     if (mixPode(t) && !au.paused) {
       const ponto = mixPonto(t);
       if (au.currentTime >= ponto - 15) mixPrepara(t);
@@ -1755,6 +1764,7 @@ function limpaComentario(s) {
 /* Área do dono: o db só liga quando ele entra (o visitante não vê pedido de login) */
 /* Hospedagem própria (lidomar.me na Cloudflare): dados e arquivos pelo /api, login pelo Cloudflare Access */
 const CF = document.documentElement.dataset.backend === 'cf' || /(^|\.)lidomar\.me$|\.pages\.dev$/.test(location.hostname) || (location.port === '8788');
+if (!CF) docsOk = true; else docsT = setTimeout(docsProntos, 6000);
 const cfDoc = nome => ({
   set: v => fetch('/api/admin/doc/' + nome, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(v) }).then(r => { if (!r.ok) throw new Error(r.status); }),
   onSnapshot: (cb, err) => { fetch('/api/doc/' + nome, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => cb({ exists: v != null, data: () => v }), err || (() => {})); return () => {}; }
@@ -1765,7 +1775,7 @@ const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload
 function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; aplicaOrdem(VIVO.config && VIVO.config.ordem); reHero(); reAlbum(); }, () => {});
-  db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaAlbuns(v); reAlbum(); } }, () => {});
+  db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaAlbuns(v); reAlbum(); } docsProntos(); }, () => docsProntos());
   db.doc('site/playlists').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.lista)) { VIVO.playlists = v.lista; reHero(); if (/^p-/.test(location.hash.slice(1))) reAlbum(); } }, () => {});
   db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; if (VIVO.singles) Object.keys(VIVO.singles).forEach(k => { if (VIVO.singles[k] && VIVO.singles[k].novo) garanteSingle(k); }); const inf = infoSg(); SG.forEach((a, i) => singleSet(i, inf[a.titulo])); reAlbum(); }, () => {});
 }
@@ -2197,7 +2207,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301639');
+    const w = new Worker('mp3w.js?v=202611301651');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
