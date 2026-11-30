@@ -854,3 +854,6 @@ html.trava{overflow:hidden}
 .fx-lista li.ok::after{content:'  ✓ enviada';color:#7fd18b;font-weight:700}
 .fx-lista li.erro::after{content:'  × falhou';color:#ff8a80;font-weight:700}
 .fx-info{font-size:14px;opacity:.8;margin:6px 0}
+
+.creditos{margin-top:22px;font-size:13px;opacity:.6}
+.creditos a{color:inherit;text-decoration:underline}

@@ -572,7 +572,6 @@ function discografia() {
   const linha = (id, tit, itens, extra = '') => `<div class="disco-sec"><div class="secao-tit"><h2>${tit}</h2><button class="lnk-tudo" data-tudo="${id}" aria-expanded="false">Mostrar tudo</button></div><div class="fileira disco-fil" id="${id}">${itens}</div>${extra}</div>`;
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Discografia</span><h1 class="pg-tit">Música</h1>
-   ${VIVO.adm && CF ? `<div class="adm-barra adm-import"><span class="rot">Importar faixas completas</span><button class="btn cheio" data-importar>${icon('plus')}Importar faixas completas</button><span class="adm-status" id="admStatus" role="status">Traz as faixas completas preparadas pelo Claude. Deixe esta aba aberta até terminar; se fechar, é só clicar de novo que ele continua de onde parou.</span></div>` : ''}
    <label class="busca"><svg><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Buscar faixa ou álbum" autocomplete="off" aria-label="Buscar faixa ou álbum"></label>
    <div id="buscaRes"></div>
    <div id="discoCorpo">
@@ -771,6 +770,7 @@ function sobre() {
     <h2 class="rot" style="margin:30px 0 10px">Coletâneas</h2>
     <div class="col-grade mini">${D.coletaneas.map(c => colCard(c)).join('')}</div>
     <p style="margin-top:18px"><a class="btn suave" href="#discografia">${icon('disc')}Ver a discografia completa</a></p>
+    <p class="creditos">O painel do site converte MP3 com o <a href="https://lame.sourceforge.io/" target="_blank" rel="noopener">LAME</a> (via lamejs, licença LGPL; <a href="vendor/LAME-LICENSE.txt" target="_blank" rel="noopener">licença</a>).</p>
    </div></div></section>`;
 }
 
@@ -1288,35 +1288,6 @@ main.addEventListener('click', async e => {
   }
   removeEventListener('beforeunload', sair); VIVO.enviando = false; VIVO.fxPlano = null;
   reAlbum(); status(`Pronto: ${ok} faixa(s) enviadas${falhas ? `, ${falhas} com erro (tente de novo só essas)` : ''}.`);
-});
-
-/* Importação das faixas completas preparadas no GitHub (ramo temporário upload-tmp) */
-const IMP = 'https://raw.githubusercontent.com/lidomar-me/lidomar-me.github.io/upload-tmp/';
-main.addEventListener('click', async e => {
-  const bt = e.target.closest('[data-importar]'); if (!bt || !VIVO.adm || VIVO.enviando) return;
-  bt.disabled = true; VIVO.enviando = true; const sair = ev => { ev.preventDefault(); ev.returnValue = ''; }; addEventListener('beforeunload', sair);
-  let ok = 0, falhas = 0, feitas = 0;
-  try {
-    status('Lendo a lista de faixas…');
-    const lista = await fetch(IMP + 'pend.json', { cache: 'no-store' }).then(r => r.json());
-    const doc = JSON.parse(JSON.stringify(VIVO.albuns || {})); doc.faixas = doc.faixas || {};
-    const faltam = lista.filter(x => !(doc.faixas[x.s] && doc.faixas[x.s][x.n]));
-    feitas = lista.length - faltam.length;
-    for (let i = 0; i < faltam.length; i++) {
-      const x = faltam[i], t = TR[x.s + ':' + x.n];
-      status(`Importando ${feitas + i + 1} de ${lista.length} · ${t ? t.title : x.f}`);
-      try {
-        const b = await fetch(IMP + x.f).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); });
-        const A = await VIVO.assets.upload(new Blob([b], { type: 'audio/mpeg' }));
-        doc.faixas[x.s] = doc.faixas[x.s] || {}; doc.faixas[x.s][x.n] = { audio: '/_blob/' + A.id, seg: x.seg };
-        ok++;
-        if (ok % 10 === 0) { await VIVO.db.doc('site/albuns').set(doc); VIVO.albuns = JSON.parse(JSON.stringify(doc)); }
-      } catch (err) { falhas++; }
-    }
-    await VIVO.db.doc('site/albuns').set(doc); VIVO.albuns = doc; aplicaFaixas(doc);
-    status(`Pronto: ${ok} faixas importadas${feitas ? `, ${feitas} já estavam` : ''}${falhas ? `, ${falhas} com erro (clique de novo para tentar só essas)` : ''}.`);
-  } catch (err) { status('Não foi possível importar agora. Tente de novo.'); }
-  removeEventListener('beforeunload', sair); VIVO.enviando = false; bt.disabled = false;
 });
 
 /* Edição dos singles: capa e MP3 */
