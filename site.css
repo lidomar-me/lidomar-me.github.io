@@ -858,5 +858,22 @@ html.trava{overflow:hidden}
 .creditos{margin-top:22px;font-size:13px;opacity:.6}
 .creditos a{color:inherit;text-decoration:underline}
 
-.adm-novo input{flex:1;min-width:220px;height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px}
+.adm-novo input{flex:1;min-width:220px;height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-size:16px}
 .adm-novo .adm-status{flex-basis:100%;font-size:14px;opacity:.8}
+
+.adm-ns{flex-direction:column;align-items:stretch}
+.ns-form{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px}
+@media(max-width:640px){.ns-form{grid-template-columns:minmax(0,1fr)}}
+.ns-capa{display:flex;flex-direction:column;gap:10px}
+.ns-capa img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:rgba(255,255,255,.06)}
+.ns-campos{display:flex;flex-direction:column;gap:10px}
+.ns-campos label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.ns-campos input,.ns-campos textarea{padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-size:16px}
+.ns-campos progress{width:100%;height:10px;accent-color:var(--destaque)}
+.ord-painel{flex-direction:column;align-items:stretch}
+.ord-sec h3{margin:6px 0 8px;font-size:16px}
+.ord-lista{list-style:none;padding:0;margin:0 0 12px;max-height:300px;overflow:auto}
+.ord-lista li{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.ord-lista li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-lista .ic-btn{width:36px;height:36px;font-size:18px}
+.ord-acoes{display:flex;gap:10px}

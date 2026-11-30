@@ -47,6 +47,17 @@ function letraParaLy(txt) {
 const SGINFO = () => (VIVO_REF.singles) || D.singlesInfo || {};
 const VIVO_REF = {};
 SG.forEach((a, i) => singleSet(i, (D.singlesInfo || {})[a.titulo]));
+/* Ordem de coletâneas, álbuns e singles (config.ordem, definida no painel) */
+const ORDEM = { sg: null };
+function aplicaOrdem(o) {
+  if (!o) return;
+  const pos = (lista, k) => { const i = (lista || []).indexOf(k); return i < 0 ? 1e6 : i; };
+  if (Array.isArray(o.col)) D.coletaneas.sort((a, b) => pos(o.col, a.slug) - pos(o.col, b.slug));
+  if (Array.isArray(o.alb)) { const sem = ALB.map((a, i) => [a, i]); sem.sort((x, y) => (pos(o.alb, x[0].slug) - pos(o.alb, y[0].slug)) || (x[1] - y[1])); ALB.splice(0, ALB.length, ...sem.map(x => x[0])); }
+  if (Array.isArray(o.sg)) ORDEM.sg = o.sg;
+}
+const sgIdx = () => { const ix = D.singles.map((s, i) => i); if (!ORDEM.sg) return ix; const pos = t => { const i = ORDEM.sg.indexOf(t); return i < 0 ? 1e6 : i; }; return ix.sort((a, b) => (pos(D.singles[a][0]) - pos(D.singles[b][0])) || (a - b)); };
+const singlesHTML = () => sgIdx().map(i => singleCard(D.singles[i], i)).join('');
 /* Singles novos criados pelo painel: entram no fim da lista */
 function garanteSingle(titulo) {
   let i = D.singles.findIndex(s => s[0] === titulo); if (i >= 0) return i;
@@ -550,7 +561,7 @@ function home() {
 
   <section class="band home-sec"><div class="wrap">
    <div class="secao-tit"><h2>Singles</h2><a href="https://music.apple.com/br/artist/lidomar/1875302492" target="_blank" rel="noopener">Ver na Apple Music</a></div>
-   <div class="fileira">${D.singles.map(singleCard).join('')}</div>
+   <div class="fileira">${singlesHTML()}</div>
   </div></section>
 
   <section class="band home-sec" id="sec-ouvir"><div class="wrap">
@@ -579,12 +590,13 @@ function discografia() {
   const linha = (id, tit, itens, extra = '') => `<div class="disco-sec"><div class="secao-tit"><h2>${tit}</h2><button class="lnk-tudo" data-tudo="${id}" aria-expanded="false">Mostrar tudo</button></div><div class="fileira disco-fil" id="${id}">${itens}</div>${extra}</div>`;
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Discografia</span><h1 class="pg-tit">Música</h1>
+   ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a></div><div id="ordPainel"></div>` : ''}
    <label class="busca"><svg><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Buscar faixa ou álbum" autocomplete="off" aria-label="Buscar faixa ou álbum"></label>
    <div id="buscaRes"></div>
    <div id="discoCorpo">
    ${linha('filCol', 'Coletâneas', D.coletaneas.map(c => colCard(c, true)).join(''), '<div class="col-exp" id="colExp" hidden></div>')}
    ${linha('filAlb', 'Álbuns', avulsos.map(a => albCard(a)).join(''))}
-   ${linha('filSing', 'Singles', D.singles.map(singleCard).join(''), VIVO.adm && CF ? `<div class="adm-barra adm-novo"><span class="rot">Novo single</span><input id="novoSg" type="text" maxlength="120" placeholder="Título do single, ex.: Minhas Mãos em Você"><button class="btn cheio" data-sg-novo>${icon('plus')}Criar single</button><span class="adm-status" id="admStatus" role="status">Depois de criar, envie a capa e o MP3 na página do single.</span></div>` : '')}
+   ${linha('filSing', 'Singles', singlesHTML(), VIVO.adm && CF ? admNovoSingle() : '')}
    </div>
   </div></section>`;
 }
@@ -1053,7 +1065,7 @@ function salvaGal(g) {
 }
 function salvaCfg(c) {
   VIVO.config = c; reHero();
-  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/config').set(c)).then(() => toast('Destaque atualizado'), () => toast('Não foi possível salvar o destaque.'));
+  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/config').set(c)).then(() => toast(c._msg || 'Destaque atualizado'), () => toast('Não foi possível salvar.'));
 }
 async function reduz(file, max = 1800) {
   try {
@@ -1145,7 +1157,7 @@ async function lerID3(file) {
   const cab = new Uint8Array(await file.slice(0, 10).arrayBuffer());
   if (cab[0] !== 0x49 || cab[1] !== 0x44 || cab[2] !== 0x33) return {};
   const ver = cab[3], tam = (cab[6] << 21) | (cab[7] << 14) | (cab[8] << 7) | cab[9];
-  const b = new Uint8Array(await file.slice(10, 10 + Math.min(tam, 2_000_000)).arrayBuffer());
+  const b = new Uint8Array(await file.slice(10, 10 + Math.min(tam, 12_000_000)).arrayBuffer());
   const dec = (enc, u8) => {
     try {
       if (enc === 0) return new TextDecoder('latin1').decode(u8);
@@ -1162,6 +1174,11 @@ async function lerID3(file) {
     const d = b.subarray(p + 10, p + 10 + n); p += 10 + n; if (!n) continue;
     const enc = d[0];
     if (id === 'TIT2') r.titulo = dec(enc, d.subarray(1)).replace(/\0+$/, '');
+    else if (id === 'APIC' && !r.capa) {
+      let i = 1; while (i < d.length && d[i]) i++; const mime = new TextDecoder('latin1').decode(d.subarray(1, i)) || 'image/jpeg';
+      const z = fimTexto(d, i + 2, enc), ini = z + (enc === 1 || enc === 2 ? 2 : 1);
+      if (ini < d.length) r.capa = new Blob([d.slice(ini)], { type: /png/i.test(mime) ? 'image/png' : 'image/jpeg' });
+    }
     else if (id === 'TYER' || id === 'TDRC') r.ano = dec(enc, d.subarray(1)).slice(0, 4);
     else if (id === 'COMM' || id === 'USLT') {
       const z = fimTexto(d, 4, enc), ini = z + (enc === 1 || enc === 2 ? 2 : 1);
@@ -1173,7 +1190,7 @@ async function lerID3(file) {
 }
 function limpaComentario(s) {
   // tira a linha "Álbum | Artista | Data" e o aviso de direitos, deixando a descrição
-  return String(s).split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !/\|\s*Artista:/i.test(x) && !/todos os direitos/i.test(x)).join('\n\n').slice(0, 1200);
+  return String(s).replace(/©[^.\n]*\.?\s*(all rights reserved|todos os direitos reservados)\.?/gi, '').split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !/\|\s*Artista:/i.test(x) && !/todos os direitos|all rights reserved/i.test(x)).join('\n\n').slice(0, 1200);
 }
 
 /* Área do dono: o db só liga quando ele entra (o visitante não vê pedido de login) */
@@ -1187,7 +1204,7 @@ const CFDB = { doc: p => cfDoc(String(p).split('/').pop()) };
 const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': b.type || 'application/octet-stream' }, body: b }); if (!r.ok) throw new Error('upload ' + r.status); return r.json(); } };
 function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
-  db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; reHero(); }, () => {});
+  db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; aplicaOrdem(VIVO.config && VIVO.config.ordem); reHero(); reAlbum(); }, () => {});
   db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaFaixas(v); reAlbum(); } }, () => {});
   db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; if (VIVO.singles) Object.keys(VIVO.singles).forEach(k => { if (VIVO.singles[k] && VIVO.singles[k].novo) garanteSingle(k); }); SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reAlbum(); }, () => {});
 }
@@ -1312,6 +1329,82 @@ main.addEventListener('click', e => {
   VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/singles').set({ lista: mp })).then(() => { location.hash = '#discografia'; location.reload(); }, () => status('Não foi possível excluir.'));
 });
 
+/* Novo single numa tela só: escolhe o MP3, o resto vem das meta tags */
+function admNovoSingle() {
+  return `<div class="adm-barra adm-ns" id="novo-single"><span class="rot">Novo single</span>
+   <label class="btn cheio">${icon('plus')}Escolher o MP3<input type="file" accept="audio/mpeg,audio/mp3,.mp3" hidden data-ns-mp3></label>
+   <div class="ns-form" id="nsForm" hidden>
+    <div class="ns-capa"><img id="nsCapa" alt=""><label class="btn contorno">${icon('art')}Trocar capa<input type="file" accept="image/*" hidden data-ns-capa></label></div>
+    <div class="ns-campos">
+     <label>Título<input id="nsTit" type="text" maxlength="120"></label>
+     <label>Ano<input id="nsAno" type="number" min="1950" max="2100"></label>
+     <label>Descrição<textarea id="nsDesc" rows="3" maxlength="1200"></textarea></label>
+     <label>Letra<textarea id="nsLetra" rows="6" maxlength="12000"></textarea></label>
+     <button class="btn cheio" data-ns-pub>${icon('plus')}Publicar single</button>
+     <progress id="nsProg" max="100" value="0" hidden></progress>
+    </div>
+   </div>
+   <span class="adm-status" id="admStatus" role="status">Escolha o MP3: título, ano, descrição, letra e capa vêm do próprio arquivo. Confira e clique em Publicar.</span></div>`;
+}
+main.addEventListener('click', e => { if (e.target.closest('[data-ns-ir]')) { e.preventDefault(); const el = $('#novo-single'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+main.addEventListener('change', async e => {
+  const m = e.target.closest('[data-ns-mp3]'), c = e.target.closest('[data-ns-capa]'); if ((!m && !c) || !VIVO.adm) return;
+  const f = (m || c).files[0]; if (!f) return;
+  if (c) { VIVO.ns = VIVO.ns || {}; VIVO.ns.capa = f; $('#nsCapa').src = URL.createObjectURL(f); return; }
+  status('Lendo o MP3…');
+  const tg = await lerID3(f).catch(() => ({})), seg = await duracao(f);
+  VIVO.ns = { mp3: f, seg, capa: tg.capa || null };
+  $('#nsForm').hidden = false;
+  $('#nsTit').value = (tg.titulo || f.name.replace(/\.[^.]+$/, '')).trim();
+  $('#nsAno').value = +tg.ano || new Date().getFullYear();
+  $('#nsDesc').value = tg.comentario ? limpaComentario(tg.comentario) : '';
+  $('#nsLetra').value = (tg.letra || '').slice(0, 12000);
+  $('#nsCapa').src = tg.capa ? URL.createObjectURL(tg.capa) : '';
+  status(`${fmt(seg)} de música${tg.capa ? ', capa encontrada no arquivo' : ', sem capa no arquivo (use Trocar capa)'}. Confira e publique.`);
+});
+main.addEventListener('click', async e => {
+  if (!e.target.closest('[data-ns-pub]') || !VIVO.adm || !VIVO.ns || !VIVO.ns.mp3 || VIVO.enviando) return;
+  const tit = $('#nsTit').value.replace(/\s+/g, ' ').trim(); if (tit.length < 2) { status('Escreva o título.'); return; }
+  const bt = e.target.closest('[data-ns-pub]'), pr = $('#nsProg'), passo = (v, m) => { pr.hidden = false; pr.value = v; status(m); };
+  bt.disabled = true; VIVO.enviando = true;
+  try {
+    const x = { novo: true, ano: +$('#nsAno').value || undefined, desc: $('#nsDesc').value.trim(), letra: $('#nsLetra').value.trim() };
+    if (VIVO.ns.capa) { passo(10, 'Preparando a capa…'); const big = await reduz(VIVO.ns.capa, 1200), small = await reduz(VIVO.ns.capa, 400); passo(20, 'Enviando a capa…'); const A = await VIVO.assets.upload(big), B = await VIVO.assets.upload(small); x.capa = '/_blob/' + A.id; x.capaThumb = '/_blob/' + B.id; }
+    passo(30, 'Convertendo o MP3…'); const leve = await mp3Leve(VIVO.ns.mp3, VIVO.ns.seg, m => passo(50, m));
+    passo(70, 'Enviando o MP3…'); const M = await VIVO.assets.upload(leve); x.audio = '/_blob/' + M.id; x.seg = Math.round(VIVO.ns.seg);
+    passo(90, 'Salvando…');
+    const mp = copiaSg(); mp[tit] = Object.assign(mp[tit] || {}, x);
+    const i = garanteSingle(tit); VIVO.singles = mp; singleSet(i, mp[tit]);
+    await VIVO.db.doc('site/singles').set({ lista: mp });
+    passo(100, 'Publicado!'); VIVO.enviando = false; VIVO.ns = null; location.hash = '#a-single-' + i;
+  } catch (err) { status('Não foi possível publicar: ' + ((err && err.message) || err) + '. Tente de novo.'); bt.disabled = false; VIVO.enviando = false; }
+});
+
+/* Organizar a ordem de coletâneas, álbuns e singles */
+function ordLista(id, titulo, itens) {
+  return `<div class="ord-sec"><h3>${titulo}</h3><ol class="ord-lista" data-ord="${id}">${itens.map(([k, nome]) => `<li data-k="${esc(k)}"><span>${esc(nome)}</span><button class="ic-btn" data-ord-sobe aria-label="Subir">↑</button><button class="ic-btn" data-ord-desce aria-label="Descer">↓</button></li>`).join('')}</ol></div>`;
+}
+main.addEventListener('click', e => {
+  if (!VIVO.adm) return;
+  if (e.target.closest('[data-ord-abre]')) {
+    const box = $('#ordPainel'); if (box.innerHTML) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="adm-barra ord-painel">
+      ${ordLista('col', 'Coletâneas', D.coletaneas.map(c => [c.slug, c.titulo]))}
+      ${ordLista('alb', 'Álbuns', ALB.filter(a => !a.coletanea).map(a => [a.slug, nomeA(a)]))}
+      ${ordLista('sg', 'Singles', sgIdx().map(i => [D.singles[i][0], D.singles[i][0]]))}
+      <div class="ord-acoes"><button class="btn cheio" data-ord-salva>Salvar a ordem</button><button class="btn contorno" data-ord-abre>Fechar</button></div></div>`;
+    return;
+  }
+  const up = e.target.closest('[data-ord-sobe]'), dn = e.target.closest('[data-ord-desce]');
+  if (up || dn) { const li = (up || dn).closest('li'); if (up && li.previousElementSibling) li.parentNode.insertBefore(li, li.previousElementSibling); if (dn && li.nextElementSibling) li.parentNode.insertBefore(li.nextElementSibling, li); return; }
+  if (e.target.closest('[data-ord-salva]')) {
+    const ler = id => [...document.querySelectorAll(`[data-ord="${id}"] li`)].map(li => li.dataset.k);
+    const o = { col: ler('col'), alb: ler('alb'), sg: ler('sg') };
+    const c = Object.assign({}, VIVO.config || {}, { ordem: o }); if (!c.tipo) Object.assign(c, D.destaque);
+    aplicaOrdem(o); c._msg = 'Ordem salva'; salvaCfg(c); delete c._msg; $('#ordPainel').innerHTML = ''; reAlbum();
+  }
+});
+
 /* Edição dos singles: capa e MP3 */
 function admSingle(a) {
   const t = a.faixas[0];
@@ -1335,6 +1428,10 @@ function salvaSg(m) {
 }
 /* MP3 acima de 128 kbps é convertido para 96 kbps antes de subir, para o site continuar leve */
 async function mp3Leve(f, seg, aviso) {
+  try { return await mp3LeveX(f, seg, aviso); }
+  catch (e) { if (f.size <= 25 * 1024 * 1024) { aviso && aviso('A conversão não funcionou neste navegador; enviando o MP3 original…'); return f; } throw new Error('O MP3 passa de 25 MB e não deu para converter (' + ((e && e.message) || e) + ').'); }
+}
+async function mp3LeveX(f, seg, aviso) {
   const kbps = seg ? f.size * 8 / seg / 1000 : 999;
   if (kbps <= 130 && f.size <= 12 * 1024 * 1024) return f;
   aviso && aviso('Convertendo para 96 kbps…');
