@@ -36,17 +36,16 @@ export async function onRequestGet({ request, env, next }) {
     let slug = url.searchParams.get('a'), alb = null;
     try { const o = await env.MEDIA.get('docs/albuns.json'); alb = o ? await o.json() : null; } catch (e) {}
     if (!slug) {
-      let cfg = null;
-      try { const o = await env.MEDIA.get('docs/config.json'); cfg = o ? await o.json() : null; } catch (e) {}
-      if (cfg && cfg.modo === 'fixo' && cfg.tipo === 'album' && cfg.album) slug = cfg.album;
-      else {
-        // mesmo sorteio do site: um álbum por dia, trocando às 9h (Brasília)
-        const oc = (alb && alb.edit) || {};
-        const L = (D.albuns || []).filter(a => a.status === 'publicado' && !(oc[a.slug] && oc[a.slug].oculto)).sort((x, y) => x.slug < y.slug ? -1 : 1);
-        const d = Math.floor((Date.now() - 3 * 3600e3 - 9 * 3600e3) / 864e5), r = rng(d * 131 + 17);
-        const ord = L.map(a => [r(), a]).sort((x, y) => x[0] - y[0]);
-        slug = ord.length ? ord[0][1].slug : (D.destaque && D.destaque.album);
-      }
+      // página inicial: prévia fixa do site (capa de TRAVEL · Open Road), sem depender do álbum do dia
+      const titulo = 'Lidomar · Música', desc = 'Álbuns-conceito e as coletâneas TRAVEL, Modern Western e MOTION, com faixas completas para ouvir no site.';
+      const img = `${url.origin}/img/og/travel-22-openroad.jpg`;
+      const tags = `<meta property="og:type" content="website"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${url.origin}/"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
+      return new HTMLRewriter()
+        .on('meta[property="og:title"]', { element: e => e.setAttribute('content', titulo) })
+        .on('meta[property="og:image"]', { element: e => e.setAttribute('content', img) })
+        .on('meta[name="description"]', { element: e => e.setAttribute('content', desc) })
+        .on('head', { element: e => e.append(tags, { html: true }) })
+        .transform(res);
     }
     const a = (D.albuns || []).find(x => x.slug === slug && x.status === 'publicado');
     if (!a) return res;
