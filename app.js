@@ -1,6 +1,6 @@
 {
 'use strict';
-const SITE_URL = /(^|\.)lidomar\.me$/.test(location.hostname) ? 'https://lidomar.me/' : 'https://lidomar-me.github.io/';   // endereço público do site
+const SITE_URL = 'https://lidomar.me/';   // endereço público do site (sempre o domínio próprio)   // endereço público do site
 const D = window.LIDO;
 try { if (window.top !== window.self) document.documentElement.classList.add('emb'); } catch (e) { document.documentElement.classList.add('emb'); }
 const ALB = D.albuns, BY = Object.fromEntries(ALB.map(a => [a.slug, a]));
@@ -297,7 +297,7 @@ const baseURL = () => (SITE_URL || location.href.split('#')[0]);
 function abreShare(x) {
   const t = tid(x), a = t ? t.a : BY[x];
   const tt = t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
-  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + (CF || /lidomar\.me/.test(baseURL()) ? '?a=' + (t ? t.a : a).slug : '') + (t ? linkT(t) : linkA(a)), faixa: tt };
+  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt };
   $('#shArt').src = shObj.img || ''; $('#shNome').textContent = shObj.titulo;
   $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
   $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(`Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`);
