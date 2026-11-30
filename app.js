@@ -100,17 +100,64 @@ function dataHoje() { return new Date(Date.now() - 9 * 3600e3).toLocaleDateStrin
 
 /* ---------------- Curtidas (no aparelho) ---------------- */
 let curtidas = new Set(store.get('curtidas', []).map(x => typeof x === 'number' ? 'parabolas:' + x : x).filter(tid));
+/* ---- Conta Google: guarda as curtidas para usar em qualquer aparelho ---- */
+const G_CLIENT = '870341453826-bk5klphjodqme43mfissmnma604sl7pk.apps.googleusercontent.com';
+const CONTA = { on: false, pronta: false };
+let sincT = null;
+function sincCur() {
+  if (!CONTA.on) return; clearTimeout(sincT);
+  sincT = setTimeout(() => fetch('/api/conta', { method: 'PUT', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ curtidas: [...curtidas] }) }).then(r => { if (r.status === 401) { CONTA.on = false; contaUI(); } }).catch(() => {}), 800);
+}
+function aplicaConta(d) {
+  CONTA.on = !!(d && d.conectado); CONTA.pronta = true;
+  if (CONTA.on) { curtidas = new Set((d.curtidas || []).filter(tid)); store.set('curtidas', [...curtidas]); }
+  contaUI();
+}
+function contaUI() {
+  curN(); ui();
+  if (location.hash === '#curtidas') { const y = scrollY; rota(); scrollTo(0, y); }
+}
+async function contaInicia() {
+  if (!/^https:|localhost/.test(location.protocol + location.hostname) || location.hostname.endsWith('github.io')) return;
+  try { const r = await fetch('/api/conta', { credentials: 'same-origin' }); if (r.ok) aplicaConta(await r.json()); } catch (e) {}
+}
+let gisP = null;
+const carregaGis = () => gisP || (gisP = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true; sc.onload = ok; sc.onerror = () => { gisP = null; no(); }; document.head.appendChild(sc); }));
+async function botaoGoogle() {
+  const el = $('#gBtn'); if (!el || CONTA.on) return;
+  try { await carregaGis(); } catch (e) { el.textContent = 'Não foi possível carregar o botão do Google. Verifique a conexão.'; return; }
+  google.accounts.id.initialize({ client_id: G_CLIENT, callback: entrouGoogle, ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true });
+  google.accounts.id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'pt-BR', width: Math.min(320, el.clientWidth || 300) });
+}
+async function entrouGoogle(resp) {
+  try {
+    const r = await fetch('/api/conta/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential, curtidas: [...curtidas] }) });
+    const d = await r.json(); if (!r.ok) throw new Error(d.erro || 'erro');
+    aplicaConta(d); toast('Curtidas guardadas na sua conta Google');
+  } catch (e) { toast('Não foi possível entrar com o Google'); }
+}
+async function sairConta() {
+  try { await fetch('/api/conta/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  CONTA.on = false; toast('Você saiu. As curtidas continuam neste aparelho.'); contaUI();
+}
+function contaBox() {
+  if (!CONTA.pronta && !CF) return '';
+  return CONTA.on
+    ? `<div class="conta-box on"><p>${icon('heart-on')} Suas curtidas estão guardadas na sua conta Google e aparecem em qualquer aparelho em que você entrar.</p><button class="btn contorno" data-sair-conta>Sair</button></div>`
+    : `<div class="conta-box"><p><b>Ouça suas curtidas em qualquer aparelho.</b> Entre com o Google e elas ficam guardadas na sua conta. Só guardamos as curtidas, nada mais. <a href="/privacidade">Privacidade</a></p><div id="gBtn" class="g-btn"></div></div>`;
+}
 function curtirPl(slug) {
   const pl = plBy(slug), ids = pl ? plIds(pl) : []; if (!ids.length) return;
   const todas = ids.every(id => curtidas.has(id));
   if (todas) ids.forEach(id => curtidas.delete(id)); else ids.forEach(id => curtidas.add(id));
-  store.set('curtidas', [...curtidas]);
+  store.set('curtidas', [...curtidas]); sincCur();
   toast(todas ? `${ids.length} faixas tiradas de Suas curtidas` : `${ids.length} faixas guardadas em Suas curtidas`);
   ui(); curN();
 }
 function curtir(id) {
   curtidas.has(id) ? curtidas.delete(id) : curtidas.add(id);
-  store.set('curtidas', [...curtidas]);
+  store.set('curtidas', [...curtidas]); sincCur();
   toast(curtidas.has(id) ? 'Guardada em Suas curtidas' : 'Removida de Suas curtidas');
   ui();
   const c = $('#curtidasBox'); if (c) c.innerHTML = curtidasHTML(); curN(); if (location.hash === '#curtidas') { const y = scrollY; rota(); scrollTo(0, y); }
@@ -605,11 +652,12 @@ function curtidasPg() {
   const ids = [...curtidas].filter(id => tocavel(tid(id))), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
   return `<div class="alb-topo plist-topo"><div class="alb-cab">
     <span class="alb-capa capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>
-    <a class="alb-col" href="#inicio">Neste aparelho</a><h1 id="albTit">Suas curtidas</h1>
+    <a class="alb-col" href="#inicio">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
     <p class="alb-linha">${ids.length} faixa${ids.length === 1 ? '' : 's'}${ids.length ? ' · ' + min(seg) : ''}</p>
     ${ids.length ? `<div class="alb-acoes"><button class="ic-btn" data-shuf-cur aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>Suas curtidas</b>${metal(44, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
+   <div class="wrap">${contaBox()}</div>
    <ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>
    ${ids.length ? '' : '<p class="alb-desc" style="text-align:center">Toque no coração de uma faixa para guardá-la aqui.</p>'}`;
 }
@@ -918,6 +966,7 @@ function rota() {
   const ti = $('#albTit');
   if (ti) { obs = new IntersectionObserver(([e]) => { const c = $('#compacto'); if (c) c.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 100); }, { rootMargin: '-120px 0px 0px 0px' }); obs.observe(ti); }
   const b = $('#busca'); if (b) b.addEventListener('input', () => buscar(b.value));
+  if (h === 'curtidas') botaoGoogle();
   ui();
 }
 addEventListener('hashchange', rota);
@@ -931,6 +980,7 @@ main.addEventListener('click', e => {
   if ((b = q('[data-play-cur]')) || (b = q('[data-shuf-cur]'))) { let ids = [...curtidas].filter(id => tocavel(tid(id))); if (!ids.length) return; if (b.dataset.shufCur != null) ids = embaralha(ids); else if (P.origem === 'cur' && P.iniciou) return alterna(); tocaLista(ids, ids[0], 'cur'); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-sorte]'))) { const id = b.dataset.playSorte; if (P.origem === 's:' + id && P.iniciou) return alterna(); tocaLista([id], id, 's:' + id); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-sortear]'))) { sorteia(); reHero(); return; }
+  if ((b = q('[data-sair-conta]'))) return sairConta();
   if ((b = q('[data-cur-pl]'))) return curtirPl(b.dataset.curPl);
   if ((b = q('[data-share-pl]'))) return abreShare({ pl: b.dataset.sharePl });
   if ((b = q('[data-play-pl]'))) { const s = b.dataset.playPl, pl = plBy(s); if (!pl) return; if (P.origem === 'p:' + s && P.iniciou) return alterna(); const ids = plIds(pl); if (!ids.length) return; tocaLista(ids, ids[0], 'p:' + s); if (!mqWide.matches) abrePlayer(); return; }
@@ -1819,7 +1869,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300949');
+    const w = new Worker('mp3w.js?v=202611300953');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -1949,4 +1999,5 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
 }
 curN();
 rota();
+contaInicia();
 }
