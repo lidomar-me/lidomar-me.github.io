@@ -960,3 +960,7 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .vit-novo{flex-basis:180px}
 @media(max-width:1000px){.vit-card{flex-basis:calc(55% - 8px)}.vit-dest{flex-basis:calc(75% - 8px)}}
 @media(max-width:640px){.vit-card{flex-basis:80%}.vit-dest{flex-basis:86%;grid-template-columns:120px minmax(0,1fr);align-items:start}.vit-dest .vit-capa{max-width:none}.vit-dia,.vit-pl{grid-template-columns:84px minmax(0,1fr)}.vit-dest .hero-acoes{gap:8px}}
+/* Descrições inteiras e cartões na altura do próprio conteúdo */
+.vit-trilho{align-items:flex-start}
+.vit-dest .lead,.vit-pl .pl-desc{display:block;-webkit-line-clamp:unset;overflow:visible}
+@media(max-width:640px){.vit-pl,.vit-dia{grid-template-columns:84px minmax(0,1fr);align-items:start}}
