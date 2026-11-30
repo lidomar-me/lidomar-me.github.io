@@ -100,6 +100,14 @@ function dataHoje() { return new Date(Date.now() - 9 * 3600e3).toLocaleDateStrin
 
 /* ---------------- Curtidas (no aparelho) ---------------- */
 let curtidas = new Set(store.get('curtidas', []).map(x => typeof x === 'number' ? 'parabolas:' + x : x).filter(tid));
+function curtirPl(slug) {
+  const pl = plBy(slug), ids = pl ? plIds(pl) : []; if (!ids.length) return;
+  const todas = ids.every(id => curtidas.has(id));
+  if (todas) ids.forEach(id => curtidas.delete(id)); else ids.forEach(id => curtidas.add(id));
+  store.set('curtidas', [...curtidas]);
+  toast(todas ? `${ids.length} faixas tiradas de Suas curtidas` : `${ids.length} faixas guardadas em Suas curtidas`);
+  ui(); curN();
+}
 function curtir(id) {
   curtidas.has(id) ? curtidas.delete(id) : curtidas.add(id);
   store.set('curtidas', [...curtidas]);
@@ -206,6 +214,7 @@ function ui() {
   $$('.linha[data-id]').forEach(l => l.classList.toggle('atual', l.dataset.id === id && P.iniciou));
   $$('.aba[data-id]').forEach(l => l.classList.toggle('toca', l.dataset.id === id && P.iniciou));
   $$('[data-like]').forEach(b => marcaLike(b, b.dataset.like));
+  $$('[data-cur-pl]').forEach(b => { const pl = plBy(b.dataset.curPl), ids = pl ? plIds(pl) : [], c = ids.length && ids.every(id => curtidas.has(id)); b.setAttribute('aria-pressed', !!c); b.querySelector('use').setAttribute('href', c ? '#i-heart-on' : '#i-heart'); b.setAttribute('aria-label', c ? 'Tirar todas das curtidas' : 'Curtir todas as faixas'); });
   $('#janArt').src = art(t, 540); $('#janNome').textContent = t.title; $('#janAlb').textContent = nomeA(t.a);
   $('#janRot').textContent = !P.iniciou ? 'FAIXA DO DIA' : on ? ('TOCANDO AGORA' + (id === faixaDoDia() ? ' · FAIXA DO DIA' : '')) : 'EM PAUSA';
   $('#plArt').src = art(t, 540); $('#plArt').alt = 'Arte de ' + t.title;
@@ -333,10 +342,12 @@ const FUNDOS = [['#E6C089', '#FBF8F2', 0, 'Âmbar'], ['#3A342C', '#6B4A2A', 1, '
 let shObj = null, shF = 0;
 const baseURL = () => (SITE_URL || location.href.split('#')[0]);
 function abreShare(x) {
-  const t = tid(x), a = t ? t.a : BY[x];
-  const tt = t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
-  shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt, desc: (t ? t.desc : '') || (t ? (t.a.desc || '') : (a.desc || '')) };
-  $('#shTxtOp').hidden = !shObj.desc; $('#shTxtDesc').checked = !!store.get('shDesc', false);
+  const pl = x && x.pl ? plBy(x.pl) : null;
+  const t = pl ? null : tid(x), a = pl ? null : t ? t.a : BY[x];
+  const tt = pl ? (tid(plIds(pl)[0]) || null) : t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
+  if (pl) shObj = { titulo: pl.titulo, img: pl.img || (tt ? art(tt, 540) : ''), link: baseURL() + '?p=' + encodeURIComponent(pl.slug) + '#p-' + encodeURIComponent(pl.slug), faixa: tt, desc: pl.desc || '', pl: true };
+  else shObj = { titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaA(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt, desc: (t ? t.desc : '') || (t ? (t.a.desc || '') : (a.desc || '')) };
+  $('#shTxtOp').hidden = !shObj.desc; $('#shTxtRot').textContent = `Usar a descrição ${shObj.pl ? 'da playlist' : 'da faixa'} como texto do post`; $('#shTxtDesc').checked = !!store.get('shDesc', false);
   $('#shArt').src = shObj.img || ''; $('#shNome').textContent = shObj.titulo;
   $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
   atualizaWa();
@@ -344,7 +355,7 @@ function abreShare(x) {
   $('#shVid').hidden = !shObj.faixa;
   pintaFundos(); abre(folha, shVeu);
 }
-const textoShare = () => { const base = `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
+const textoShare = () => { const base = shObj.pl ? `Ouça a playlist "${shObj.titulo}", com músicas de Lidomar: ${shObj.link}` : `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
 function atualizaWa() { $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(textoShare()); }
 $('#shTxtDesc').addEventListener('change', () => { store.set('shDesc', $('#shTxtDesc').checked); atualizaWa(); });
 function pintaFundos() {
@@ -920,6 +931,8 @@ main.addEventListener('click', e => {
   if ((b = q('[data-play-cur]')) || (b = q('[data-shuf-cur]'))) { let ids = [...curtidas].filter(id => tocavel(tid(id))); if (!ids.length) return; if (b.dataset.shufCur != null) ids = embaralha(ids); else if (P.origem === 'cur' && P.iniciou) return alterna(); tocaLista(ids, ids[0], 'cur'); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-sorte]'))) { const id = b.dataset.playSorte; if (P.origem === 's:' + id && P.iniciou) return alterna(); tocaLista([id], id, 's:' + id); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-sortear]'))) { sorteia(); reHero(); return; }
+  if ((b = q('[data-cur-pl]'))) return curtirPl(b.dataset.curPl);
+  if ((b = q('[data-share-pl]'))) return abreShare({ pl: b.dataset.sharePl });
   if ((b = q('[data-play-pl]'))) { const s = b.dataset.playPl, pl = plBy(s); if (!pl) return; if (P.origem === 'p:' + s && P.iniciou) return alterna(); const ids = plIds(pl); if (!ids.length) return; tocaLista(ids, ids[0], 'p:' + s); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-shuf-pl]'))) { const pl = plBy(b.dataset.shufPl); if (!pl) return; const ids = embaralha(plIds(pl)); if (!ids.length) return; tocaLista(ids, ids[0], 'p:' + pl.slug); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-col]'))) { const s = b.dataset.playCol; if (P.origem === 'c:' + s && P.iniciou) return alterna(); const ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); return tocaLista(ids, ids[0], 'c:' + s); }
@@ -1095,7 +1108,7 @@ function playlistPg(slug) {
     <a class="alb-col" href="#inicio">Playlist</a>
     <h1 id="albTit">${esc(pl.titulo)}</h1>
     <p class="alb-linha">${ids.length} faixas · ${min(seg)}</p>
-    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn" data-shuf-pl="${esc(slug)}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
+    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn like" data-cur-pl="${esc(slug)}" aria-pressed="false" aria-label="Curtir todas as faixas">${icon('heart')}</button><button class="ic-btn" data-share-pl="${esc(slug)}" aria-label="Compartilhar a playlist">${icon('share')}</button><button class="ic-btn" data-shuf-pl="${esc(slug)}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>${esc(pl.titulo)}</b>${metal(44, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
    ${pl.desc ? `<p class="alb-desc">${esc(pl.desc)}</p>` : ''}
@@ -1806,7 +1819,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300841');
+    const w = new Worker('mp3w.js?v=202611300949');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

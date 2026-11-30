@@ -13,6 +13,26 @@ export async function onRequestGet({ request, env, next }) {
   if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
   try {
     const url = new URL(request.url), D = await catalogo(env, url);
+    const ps = url.searchParams.get('p');
+    if (ps) {
+      let L = null;
+      try { const o = await env.MEDIA.get('docs/playlists.json'); const j = o ? await o.json() : null; L = j && (j.lista || (Array.isArray(j) ? j : null)); } catch (e) {}
+      const pl = (L || D.playlists || []).find(x => x && x.slug === ps);
+      if (pl) {
+        const n = (pl.faixas || []).length, titulo = `${pl.titulo} · Lidomar`, desc = ((pl.desc || 'Playlist com músicas de Lidomar').slice(0, 150)) + ` · ${n} faixas para ouvir no site.`;
+        let im = /^\/_blob\/[\w.-]+$/.test(pl.img || '') ? url.origin + pl.img : null;
+        if (!im) try { const h = await env.ASSETS.fetch(new URL(`/img/og/p-${pl.slug}.jpg`, url)); if (h.ok && (h.headers.get('content-type') || '').includes('image')) im = `${url.origin}/img/og/p-${pl.slug}.jpg`; } catch (e) {}
+        if (!im) im = pl.img ? (/^https:\/\//.test(pl.img) ? pl.img : url.origin + '/' + pl.img.replace(/^\//, '')) : `${url.origin}/img/og/parabolas.jpg`;
+        const link = `${url.origin}/?p=${encodeURIComponent(pl.slug)}`;
+        const tags = `<meta property="og:type" content="music.playlist"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${esc(link)}"><meta property="og:description" content="${esc(desc)}"><meta name="twitter:card" content="summary_large_image">`;
+        return new HTMLRewriter()
+          .on('meta[property="og:title"]', { element: e => e.setAttribute('content', titulo) })
+          .on('meta[property="og:image"]', { element: e => e.setAttribute('content', im) })
+          .on('meta[name="description"]', { element: e => e.setAttribute('content', desc) })
+          .on('head', { element: e => e.append(tags, { html: true }) })
+          .transform(res);
+      }
+    }
     let slug = url.searchParams.get('a'), alb = null;
     try { const o = await env.MEDIA.get('docs/albuns.json'); alb = o ? await o.json() : null; } catch (e) {}
     if (!slug) {
