@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301954'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301956'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1353,7 +1353,7 @@ function cxCapa(C) {
 function cxSecao(C, id) {
   const todas = C.secoes.concat(C.finais), x = todas.find(s => s.id === id), num = nn(todas.indexOf(x) + 1);
   let c = capCab(num, x.tit, x.sub || '');
-  if (x.atos) c += C.atos.map(([nome, desc, ns]) => `<div class="cartao cx-ato"><h3>${esc(nome)}</h3><p>${esc(desc)}</p><ol>${ns.map(n => `<li><a href="#${C.base}-${nn(n)}"><b>${nn(n)}</b> ${esc(C.faixas[n].titulo)}</a> <small>${esc(C.faixas[n].dur)}</small></li>`).join('')}</ol></div>`).join('');
+  if (x.atos) c += C.atos.map(([nome, desc, ns]) => `<div class="cartao cx-ato"><h3>${esc(nome)}</h3><p>${esc(desc)}</p><ol>${ns.map(n => `<li><a href="#${C.base}-${nn(n)}" data-cx-id="${C.slug}:${n}"><b>${nn(n)}</b> ${esc(C.faixas[n].titulo)}</a> <small>${esc(C.faixas[n].dur)}</small></li>`).join('')}</ol></div>`).join('');
   c += cxBlocos(x.blocos);
   if (x.creditos) c += `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${x.creditos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
   return cadShell(C.base + '-' + id, x.tit, `<article class="cap">${c}</article>`);
@@ -1439,6 +1439,7 @@ main.addEventListener('click', e => {
   if ((b = q('[data-shuf-pl]'))) { const pl = plBy(b.dataset.shufPl); if (!pl) return; const ids = embaralha(plIds(pl)); if (!ids.length) return; tocaLista(ids, ids[0], 'p:' + pl.slug); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-col]'))) { const s = b.dataset.playCol; if (P.origem === 'c:' + s && P.iniciou) return alterna(); const ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); return tocaLista(ids, ids[0], 'c:' + s); }
   if ((b = q('[data-shuf-col]'))) { const s = b.dataset.shufCol, ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); P.shuffleManual = true; store.set('shuf', true); montaFila(ids, ids[Math.floor(Math.random() * ids.length)], true); P.origem = 'c:' + s; return carrega(atual()); }
+  if ((b = q('a.aba[data-id], a[data-cx-id]'))) { const id = b.dataset.id || b.dataset.cxId; if (tocavel(tid(id))) { if (atual() !== id || !P.iniciou) tocaOuAlterna(id); else if (au.paused) alterna(); } return; }
   if ((b = q('[data-play-id]'))) return tocaOuAlterna(b.dataset.playId);
   if ((b = q('[data-play-card]'))) return tocaOuAlterna(b.dataset.playCard);
   if ((b = q('[data-shuf-album]'))) { P.shuffleManual = true; store.set('shuf', true); return tocaAlbum(b.dataset.shufAlbum, null, true); }
@@ -2329,7 +2330,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301954');
+    const w = new Worker('mp3w.js?v=202611301956');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
