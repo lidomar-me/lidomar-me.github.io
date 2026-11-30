@@ -1412,7 +1412,7 @@ main.addEventListener('click', async e => {
     const i = garanteSingle(tit); VIVO.singles = mp; singleSet(i, mp[tit]);
     await VIVO.db.doc('site/singles').set({ lista: mp });
     passo(100, 'Publicado!'); VIVO.enviando = false; VIVO.ns = null; location.hash = '#a-single-' + i;
-  } catch (err) { status('Não foi possível publicar: ' + ((err && err.message) || err) + '. Tente de novo.'); bt.disabled = false; VIVO.enviando = false; }
+  } catch (err) { erroPainel('novo single', err); status('Não foi possível publicar: ' + ((err && err.message) || err) + '. Tente de novo.'); bt.disabled = false; VIVO.enviando = false; }
 });
 
 /* Organizar a ordem de coletâneas, álbuns e singles */
@@ -1544,6 +1544,14 @@ main.addEventListener('change', async e => {
   }
 });
 
+main.addEventListener('input', e => { const t = e.target.closest('[data-sg-desc],[data-sg-letra]'); if (!t) return; const i = t.dataset.sgDesc ?? t.dataset.sgLetra, b = main.querySelector(`[data-sg-textos="${i}"]`); if (b) { b.disabled = false; b.textContent = 'Salvar textos'; } });
+/* Registro de erros do painel: fica em docs/erros no servidor, para diagnóstico */
+function erroPainel(onde, err) {
+  try { fetch('/api/admin/erro', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ onde, msg: String((err && (err.stack || err.message)) || err).slice(0, 2000), nav: navigator.userAgent, quando: new Date().toISOString() }) }); } catch (e) {}
+}
+addEventListener('error', ev => { if (VIVO.adm && CF) erroPainel('janela', ev.error || ev.message); });
+addEventListener('unhandledrejection', ev => { if (VIVO.adm && CF) erroPainel('promessa', ev.reason); });
+
 /* Edição dos singles: capa e MP3 */
 function admSingle(a) {
   const t = a.faixas[0];
@@ -1557,13 +1565,13 @@ function admSingle(a) {
    <div class="adm-textos">
     <label>Descrição<textarea rows="3" maxlength="1200" data-sg-desc="${a.single}" placeholder="Vem do comentário das meta tags do MP3; pode editar">${esc(a.desc || '')}</textarea></label>
     <label>Letra<textarea rows="8" maxlength="12000" data-sg-letra="${a.single}" placeholder="Vem da letra (USLT) das meta tags do MP3; pode editar">${esc(((copiaSg()[a.titulo] || {}).letra) || '')}</textarea></label>
-    <button class="btn cheio" data-sg-textos="${a.single}">Salvar textos</button>
+    <button class="btn cheio" data-sg-textos="${a.single}" disabled>Salvar textos</button>
    </div></div>`;
 }
 const copiaSg = () => JSON.parse(JSON.stringify(VIVO.singles || D.singlesInfo || {}));
-function salvaSg(m) {
-  VIVO.singles = m; SG.forEach((a, i) => singleSet(i, m[a.titulo])); reSingle(); status('Salvando…');
-  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/singles').set({ lista: m })).then(() => status('Salvo'), () => status('Não foi possível salvar. Tente de novo.'));
+function salvaSg(m, fim) {
+  VIVO.singles = m; SG.forEach((a, i) => singleSet(i, m[a.titulo])); if (!fim) reSingle(); status('Salvando…');
+  VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/singles').set({ lista: m })).then(() => { status('Salvo'); fim && fim(true); }, err => { erroPainel('salvar single', err); status('Não foi possível salvar: ' + ((err && err.message) || err)); fim && fim(false); });
 }
 /* MP3 acima de 128 kbps é convertido para 96 kbps antes de subir, para o site continuar leve */
 async function mp3Leve(f, seg, aviso) {
@@ -1577,7 +1585,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300015');
+    const w = new Worker('mp3w.js?v=202611300021');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 96 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 96 });
@@ -1602,12 +1610,12 @@ main.addEventListener('change', async e => {
       const seg = await duracao(f); const leve = await mp3Leve(f, seg, status); status('Enviando o MP3…'); const A = await VIVO.assets.upload(leve); x.audio = '/_blob/' + A.id; x.seg = Math.round(seg);
     }
     salvaSg(mp);
-  } catch (err) { status('Falha no envio: ' + ((err && err.message) || err) + '. Tente de novo.'); }
+  } catch (err) { erroPainel('MP3/capa do single', err); status('Falha no envio: ' + ((err && err.message) || err) + '. Tente de novo.'); }
 });
 main.addEventListener('click', e => {
   if (!VIVO.adm) return;
   const sv = e.target.closest('[data-sg-textos]');
-  if (sv) { const i = +sv.dataset.sgTextos, a = SG[i], mp = copiaSg(), x = mp[a.titulo] = mp[a.titulo] || {}; x.desc = main.querySelector(`[data-sg-desc="${i}"]`).value.trim(); x.letra = main.querySelector(`[data-sg-letra="${i}"]`).value.trim(); salvaSg(mp); return; }
+  if (sv) { const i = +sv.dataset.sgTextos, a = SG[i], mp = copiaSg(), x = mp[a.titulo] = mp[a.titulo] || {}; x.desc = main.querySelector(`[data-sg-desc="${i}"]`).value.trim(); x.letra = main.querySelector(`[data-sg-letra="${i}"]`).value.trim(); sv.disabled = true; sv.textContent = 'Salvando…'; salvaSg(mp, ok => { sv.textContent = ok ? 'Textos salvos' : 'Salvar textos'; sv.disabled = ok; }); return; }
   const t = e.target.closest('[data-sg-tira],[data-sg-tiracapa]'); if (!t) return;
   const i = +(t.dataset.sgTira ?? t.dataset.sgTiracapa), a = SG[i], mp = copiaSg(), x = mp[a.titulo] || {};
   if (t.dataset.sgTira != null) { if (!confirm('Tirar o MP3 deste single? Ele volta a aparecer como "em breve".')) return; delete x.audio; delete x.seg; }
