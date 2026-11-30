@@ -230,7 +230,17 @@ function proxima(auto = false) {
   if (auto && P.rep === 'um') { fimGuard = false; au.currentTime = OF(tid(atual())); au.play(); return; }
   if (P.i < P.fila.length - 1) P.i++;
   else if (P.rep === 'album' || !auto) { if (P.shuffle) P.fila = embaralha(P.fila); P.i = 0; }
-  else { au.pause(); au.currentTime = OF(tid(atual())); fimGuard = false; ui(); return; }
+  else {
+    // fim do álbum ou da playlist: continua com músicas aleatórias (de preferência faixas completas ainda não tocadas)
+    const ja = new Set(P.fila), todas = PLAY.filter(id => { const t = tid(id); return t && tocavel(t); });
+    const comp = todas.filter(id => tid(id).completa);
+    let pool = comp.filter(id => !ja.has(id)); if (!pool.length) pool = (comp.length ? comp : todas).filter(id => id !== atual());
+    if (!pool.length) { au.pause(); au.currentTime = OF(tid(atual())); fimGuard = false; ui(); return; }
+    const novas = embaralha(pool).slice(0, 20);
+    if (P.origem !== 'aleatorio') toast('Continuando com músicas aleatórias');
+    P.fila = P.fila.concat(novas); P.base = P.fila.slice(); P.origem = 'aleatorio'; P.i++;
+    filaRender(); janRender();
+  }
   carrega(atual());
 }
 function anterior() {
@@ -1890,7 +1900,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301115');
+    const w = new Worker('mp3w.js?v=202611301326');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
