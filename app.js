@@ -201,7 +201,7 @@ function carrega(id, auto = true) {
     if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
   }
   P.iniciou = true; if (auto) P.miniOff = false;
-  if (auto) { const p = au.play(); if (p) p.catch(() => ui()); }
+  if (auto) { const p = au.play(); if (p) p.catch(() => { if (document.hidden) pendPlay = true; ui(); }); }
   sessao(t); ui(); janRender(); filaRender();
   segueCaderno(antes, id);
 }
@@ -260,10 +260,12 @@ function cicloRep() { P.rep = { off: 'album', album: 'um', um: 'off' }[P.rep]; u
 au.addEventListener('ended', () => { if (!fimGuard) { fimGuard = true; proxima(true); } });
 ['play', 'pause', 'loadedmetadata'].forEach(e => au.addEventListener(e, ui));
 au.addEventListener('timeupdate', () => { lyrTempo(); const t = tid(atual()); if (t && !fimGuard && au.currentTime >= OF(t) + PV(t) - 0.12) { fimGuard = true; proxima(true); } tempo(); });
-// Recuperação: se a faixa falhar ou travar na rede (comum com a tela bloqueada), recarrega do ponto onde parou
-let falhas = 0, ultRec = 0;
+// Recuperação de falha de carregamento. Com o app em segundo plano (iPhone e Android) não recarrega nada:
+// recarregar o áudio ali faz o sistema bloquear a volta do som. Espera o usuário voltar ao app.
+let falhas = 0, ultRec = 0, pendRec = false, pendPlay = false;
 function recupera(motivo) {
   const id = atual(), t = tid(id); if (!t || !au.src) return;
+  if (document.hidden) { pendRec = true; return; }
   if (Date.now() - ultRec < 4000 || falhas >= 3) { if (motivo === 'error') toast('Não foi possível carregar esta faixa.'); return; }
   falhas++; ultRec = Date.now();
   const pos = au.currentTime, src = au.getAttribute('src');
@@ -271,8 +273,12 @@ function recupera(motivo) {
   const pr = au.play(); if (pr) pr.catch(() => {});
 }
 au.addEventListener('error', () => recupera('error'));
-au.addEventListener('stalled', () => { if (!au.paused) setTimeout(() => { if (!au.paused && au.readyState < 3) recupera('stalled'); }, 5000); });
-au.addEventListener('playing', () => { falhas = 0; });
+au.addEventListener('playing', () => { falhas = 0; pendPlay = false; });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (pendRec) { pendRec = false; recupera('error'); }
+  else if (pendPlay && au.paused) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => ui()); }
+});
 // Mantém o controle de mídia do celular (tela bloqueada e notificação) em dia
 ['play', 'playing', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, () => { try { navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; } catch (e) {} }));
 let posT = 0;
@@ -1921,7 +1927,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301349');
+    const w = new Worker('mp3w.js?v=202611301402');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
