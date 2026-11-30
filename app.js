@@ -181,6 +181,20 @@ function curtir(id) {
 
 /* ---------------- Player ---------------- */
 const au = $('#audio');
+// Diagnóstico: registra quem manda o player de volta ao início (posição ou arquivo trocado durante a reprodução)
+(() => {
+  try {
+    const H = HTMLMediaElement.prototype, dt = Object.getOwnPropertyDescriptor(H, 'currentTime'), ds = Object.getOwnPropertyDescriptor(H, 'src');
+    let ult = 0; setInterval(() => {
+      if (au.paused) return; const c = au.currentTime;
+      if (ult > 2 && c < ult - 2 && c < 2) { let b = ''; try { for (let i = 0; i < au.buffered.length; i++) b += au.buffered.start(i).toFixed(1) + '-' + au.buffered.end(i).toFixed(1) + ' '; } catch (e) {} diag('volta-sozinho', 'de ' + ult.toFixed(1) + ' para ' + c.toFixed(1) + ' id=' + au.dataset.id + ' cont=' + CONT.on + ' buf=' + b + ' src=' + String(au.getAttribute('src')).slice(0, 30)); }
+      ult = c;
+    }, 500);
+    Object.defineProperty(au, 'currentTime', { get() { return dt.get.call(this); }, set(v) { if (ult > 2 && v < ult - 2 && v < 2) { const e = new Error('currentTime ' + (+ult).toFixed(1) + ' -> ' + v + ' id=' + au.dataset.id); setTimeout(() => diag('volta-tempo', e), 0); } dt.set.call(this, v); } });
+    Object.defineProperty(au, 'src', { get() { return ds.get.call(this); }, set(v) { if (ult > 2 && !au.paused) { const e = new Error('src -> ' + String(v).slice(0, 60) + ' em ' + (+ult).toFixed(1) + ' id=' + au.dataset.id); setTimeout(() => diag('volta-src', e), 0); } ds.set.call(this, v); } });
+    au.addEventListener('emptied', () => { if (ult > 2) diag('volta-emptied', 'emptied em ' + ult.toFixed(1) + ' id=' + au.dataset.id); });
+  } catch (e) {}
+})();
 const P = { fila: [], i: -1, shuffle: false, shuffleManual: store.get('shuf', null), rep: 'off', iniciou: false, origem: '' };
 const atual = () => P.i >= 0 ? P.fila[P.i] : null;
 /* Modo contínuo: no iPhone (ManagedMediaSource) as faixas completas da fila tocam num único fluxo de áudio,
@@ -310,7 +324,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301651'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301723'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -338,20 +352,21 @@ async function contProdutor(ger, t0) {
   let amostras = 0, primeiro = true;
   const vivo = () => { if (ger !== CONT.ger) throw new Error('fim'); };
   const T = s => s / RATE + ENC_ATRASO;
-  let resto = new Uint8Array(0);
+  let resto = new Uint8Array(0), quadros = 0;
   const poe = async (L, R) => {
     const n = L.length;   // (o bloco é transferido ao codificador e fica vazio aqui)
     const b = await encoda(L, R, primeiro); primeiro = false; vivo();
     // o Safari só aceita quadros MP3 inteiros em cada envio: manda até o último quadro completo e guarda o resto
     const u = new Uint8Array(resto.length + b.length); u.set(resto); u.set(b, resto.length);
     const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
-    let i = 0;
+    let i = 0, nq = 0;
     while (i + 4 <= u.length && u[i] === 255 && (u[i + 1] & 0xFE) === 0xFA) {
       const br = BR[u[i + 2] >> 4], len = Math.floor(144000 * br / 44100) + ((u[i + 2] >> 1) & 1);
-      if (!br || i + len > u.length) break; i += len;
+      if (!br || i + len > u.length) break; i += len; nq++;
     }
     resto = u.slice(i);
-    if (i) await sbFaz(sb, () => sb.appendBuffer(u.subarray(0, i)));
+    // posição explícita de cada envio no fluxo (o Safari não avança sozinho no modo "sequence" com MP3)
+    if (i) { const pos = quadros * 1152 / RATE; await sbFaz(sb, () => { sb.timestampOffset = pos; sb.appendBuffer(u.subarray(0, i)); }); quadros += nq; }
     amostras += n;
   };
   const espera = async () => {   // produz no máximo ~7 min à frente e libera o que já passou
@@ -2207,7 +2222,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301651');
+    const w = new Worker('mp3w.js?v=202611301723');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
