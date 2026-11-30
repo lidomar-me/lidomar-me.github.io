@@ -182,8 +182,15 @@ function curtir(id) {
 const au = $('#audio');
 const P = { fila: [], i: -1, shuffle: false, shuffleManual: store.get('shuf', null), rep: 'off', iniciou: false, origem: '' };
 const atual = () => P.i >= 0 ? P.fila[P.i] : null;
-const OF = t => (t && t.of) || 0, PV = t => (t && t.pv) || 30;
-let fimGuard = false;
+/* Modo contínuo: no iPhone (ManagedMediaSource) as faixas completas da fila tocam num único fluxo de áudio,
+   para o iOS não cortar o som na troca de faixa com o app em segundo plano. Teste em outro navegador: ?continuo=1 */
+const MSX = window.ManagedMediaSource || (/[?&]continuo=1/.test(location.search) ? window.MediaSource : null);
+const CONT = { on: false, ms: null, sb: null, segs: new Map(), url: '', ger: 0, fila: Promise.resolve(), bytes: new Map() };
+const contSeg = t => { const g = t && CONT.on ? CONT.segs.get(t.id) : null; return g && !g.pend ? g : null; };
+const OF = t => { const g = contSeg(t); return g ? g.ini : (t && t.of) || 0; };
+const PV = t => { const g = contSeg(t); return g && g.fim > g.ini ? g.fim - g.ini : (t && t.pv) || 30; };
+let fimGuard = false, userPause = false;
+function pausa() { userPause = true; au.pause(); }
 const tocando = () => !au.paused && !au.ended;
 function embaralha(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function montaFila(base, primeira, shuf) {
@@ -195,15 +202,85 @@ function carrega(id, auto = true) {
   const t = tid(id); if (!tocavel(t)) return;
   const antes = au.dataset.id;
   if (antes !== id) {
-    if (au.getAttribute('src') !== t.audio) au.src = t.audio;
     au.dataset.id = id; fimGuard = false;
-    const vai = () => { try { au.currentTime = OF(t); } catch (e) {} };
-    if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
+    const g = CONT.on && CONT.segs.get(t.id);
+    if (g) { if (!g.pend && Math.abs(au.currentTime - g.ini) > 0.6) { try { au.currentTime = g.ini; } catch (e) {} } }
+    else if (contPode(t) && !(CONT.on && document.hidden && CONT.segs.size)) contInicia(t);
+    else if (CONT.on && document.hidden) contAnexa(t, true);   // em segundo plano: emenda no fluxo atual
+    else {
+      contFecha();
+      if (au.getAttribute('src') !== t.audio) au.src = t.audio;
+      const vai = () => { try { au.currentTime = OF(t); } catch (e) {} };
+      if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
+    }
+    contAdianta();
   }
   P.iniciou = true; if (auto) P.miniOff = false;
   if (auto) { const p = au.play(); if (p) p.catch(() => { if (document.hidden) pendPlay = true; ui(); }); }
   sessao(t); ui(); janRender(); filaRender();
   segueCaderno(antes, id);
+}
+function contPode(t) {
+  try { return !!MSX && t && t.completa && !t.of && /\.mp3(\?|$)/i.test(t.audio) && MSX.isTypeSupported('audio/mpeg'); } catch (e) { return false; }
+}
+function contFecha() {
+  if (!CONT.on) return;
+  CONT.on = false; CONT.ger++; CONT.segs.clear(); CONT.sb = null; CONT.ms = null;
+  try { URL.revokeObjectURL(CONT.url); } catch (e) {}
+  au.removeAttribute('src'); CONT.url = '';
+}
+function contInicia(t) {
+  contFecha();
+  const ms = new MSX(), ger = ++CONT.ger;
+  Object.assign(CONT, { on: true, ms, sb: null, url: URL.createObjectURL(ms), fila: Promise.resolve() });
+  try { au.disableRemotePlayback = true; } catch (e) {}
+  CONT.pronto = new Promise(ok => ms.addEventListener('sourceopen', () => {
+    if (ger !== CONT.ger) return;
+    try { CONT.sb = ms.addSourceBuffer('audio/mpeg'); CONT.sb.mode = 'sequence'; } catch (e) { contDesiste(t); }
+    ok();
+  }, { once: true }));
+  au.src = CONT.url;
+  contAnexa(t, true);
+  if (!store.get('contAviso', 0)) { store.set('contAviso', 1); setTimeout(() => toast('Reprodução contínua ativada: a música segue com o app em segundo plano'), 1500); }
+}
+function contDesiste(t) {   // se o navegador recusar o fluxo contínuo, volta ao modo normal
+  contFecha(); window.__semContinuo = true;
+  if (t && au.dataset.id === t.id) { au.src = t.audio; const pr = au.play(); if (pr) pr.catch(() => ui()); }
+}
+const semId3 = buf => {
+  let u = new Uint8Array(buf), a = 0, b = u.length;
+  while (b - a > 10 && u[a] === 73 && u[a + 1] === 68 && u[a + 2] === 51) a += 10 + ((u[a + 6] & 127) << 21 | (u[a + 7] & 127) << 14 | (u[a + 8] & 127) << 7 | (u[a + 9] & 127)) + (u[a + 5] & 16 ? 10 : 0);
+  if (b - a > 128 && u[b - 128] === 84 && u[b - 127] === 65 && u[b - 126] === 71) b -= 128;
+  return u.subarray(a, b);
+};
+async function contBytes(t) {
+  if (!CONT.bytes.has(t.id)) CONT.bytes.set(t.id, fetch(t.audio).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(semId3));
+  return CONT.bytes.get(t.id);
+}
+function contAnexa(t, atualAgora) {
+  if (!CONT.on || CONT.segs.has(t.id) || !contPode(t)) return;
+  const ger = CONT.ger;
+  CONT.segs.set(t.id, { ini: NaN, fim: NaN, pend: true });
+  CONT.fila = CONT.fila.then(async () => {
+    await CONT.pronto; if (ger !== CONT.ger || !CONT.sb) return;
+    let dados; try { dados = await contBytes(t); } catch (e) { CONT.segs.delete(t.id); return; }
+    if (ger !== CONT.ger) return;
+    const sb = CONT.sb, ini = sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0;
+    await new Promise((ok, no) => { sb.addEventListener('updateend', ok, { once: true }); sb.addEventListener('error', no, { once: true }); try { sb.appendBuffer(dados); } catch (e) { no(e); } })
+      .catch(() => { if (ger === CONT.ger) contDesiste(tid(atual())); });
+    if (ger !== CONT.ger || !CONT.sb) return;
+    const fim = sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : ini;
+    CONT.segs.set(t.id, { ini, fim });
+    CONT.bytes.delete(t.id);
+    if (au.dataset.id === t.id && (atualAgora || au.currentTime < ini - 0.6 || au.currentTime > fim)) { try { au.currentTime = ini; } catch (e) {} }
+    // libera da memória o que já passou
+    const cur = contSeg(tid(atual())); if (cur && cur.ini > 30 && !sb.updating) { try { sb.remove(0, cur.ini - 5); } catch (e) {} }
+    tempo(); contAdianta();
+  });
+}
+function contAdianta() {   // deixa a próxima faixa da fila já emendada no fluxo
+  if (!CONT.on) return;
+  const nx = tid(P.fila[P.i + 1]); if (nx && contPode(nx)) contAnexa(nx);
 }
 function tocaAlbum(slug, id, shuf = false) {
   const base = faixasDe(BY[slug]); if (!base.length) return;
@@ -217,7 +294,7 @@ function tocaDia() {
 }
 function alterna() {
   if (!P.iniciou) return tocaDia();
-  if (au.paused) { const p = au.play(); if (p) p.catch(() => {}); } else au.pause();
+  if (au.paused) { const p = au.play(); if (p) p.catch(() => {}); } else pausa();
 }
 function tocaOuAlterna(id) {
   const t = tid(id); if (!tocavel(t)) return;
@@ -235,7 +312,7 @@ function proxima(auto = false) {
     const ja = new Set(P.fila), todas = PLAY.filter(id => { const t = tid(id); return t && tocavel(t); });
     const comp = todas.filter(id => tid(id).completa);
     let pool = comp.filter(id => !ja.has(id)); if (!pool.length) pool = (comp.length ? comp : todas).filter(id => id !== atual());
-    if (!pool.length) { au.pause(); au.currentTime = OF(tid(atual())); fimGuard = false; ui(); return; }
+    if (!pool.length) { pausa(); au.currentTime = OF(tid(atual())); fimGuard = false; ui(); return; }
     const novas = embaralha(pool).slice(0, 20);
     if (P.origem !== 'aleatorio') toast('Continuando com músicas aleatórias');
     P.fila = P.fila.concat(novas); P.base = P.fila.slice(); P.origem = 'aleatorio'; P.i++;
@@ -266,6 +343,7 @@ let falhas = 0, ultRec = 0, pendRec = false, pendPlay = false;
 function recupera(motivo) {
   const id = atual(), t = tid(id); if (!t || !au.src) return;
   if (document.hidden) { pendRec = true; return; }
+  if (CONT.on) { if (falhas++ < 2) { contInicia(t); const pr = au.play(); if (pr) pr.catch(() => {}); } return; }
   if (Date.now() - ultRec < 4000 || falhas >= 3) { if (motivo === 'error') toast('Não foi possível carregar esta faixa.'); return; }
   falhas++; ultRec = Date.now();
   const pos = au.currentTime, src = au.getAttribute('src');
@@ -274,10 +352,15 @@ function recupera(motivo) {
 }
 au.addEventListener('error', () => recupera('error'));
 au.addEventListener('playing', () => { falhas = 0; pendPlay = false; });
+au.addEventListener('play', () => { userPause = false; });
+// Pausa que não veio do ouvinte (ditado por voz, ligação, outro app tocando): retoma quando ele voltar ao app
+au.addEventListener('pause', () => { if (!userPause && !au.ended && P.iniciou) pendPlay = true; });
+const retoma = () => { if (pendPlay && au.paused && !document.hidden) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => ui()); } };
+window.addEventListener('focus', retoma); window.addEventListener('pageshow', retoma);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (pendRec) { pendRec = false; recupera('error'); }
-  else if (pendPlay && au.paused) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => ui()); }
+  else retoma();
 });
 // Mantém o controle de mídia do celular (tela bloqueada e notificação) em dia
 ['play', 'playing', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, () => { try { navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; } catch (e) {} }));
@@ -285,7 +368,7 @@ let posT = 0;
 au.addEventListener('timeupdate', () => {
   if (Date.now() - posT < 1000 || !('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return; posT = Date.now();
   const t = tid(atual()); if (!t) return;
-  const ini = OF(t), dur = t.completa ? (isFinite(au.duration) ? au.duration - ini : 0) : PV(t), pos = au.currentTime - ini;
+  const ini = OF(t), dur = CONT.on ? PV(t) : t.completa ? (isFinite(au.duration) ? au.duration - ini : 0) : PV(t), pos = au.currentTime - ini;
   if (dur > 0 && pos >= 0 && pos <= dur) { try { navigator.mediaSession.setPositionState({ duration: dur, position: pos, playbackRate: au.playbackRate || 1 }); } catch (e) {} }
 });
 
@@ -295,7 +378,7 @@ function sessao(t) {
     const abs = u => new URL(u, location.href).href;
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Lidomar', album: nomeA(t.a),
       artwork: (src => [{ src, sizes: '540x540', type: /\.jpe?g/.test(src) ? 'image/jpeg' : /^data:image\/svg/.test(src) ? 'image/svg+xml' : 'image/webp' }])(abs(art(t, 540))) });
-    const h = { play: () => { const pr = au.play(); if (pr) pr.catch(() => {}); }, pause: () => au.pause(), stop: () => au.pause(), previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
+    const h = { play: () => { const pr = au.play(); if (pr) pr.catch(() => {}); }, pause: () => pausa(), stop: () => pausa(), previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
     for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} }
   } catch (e) {}
 }
@@ -562,7 +645,7 @@ $('#shVid').onclick = async () => {
   const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
   try { ctx.resume(); } catch (e) {}
   const DUR = Math.min(15, t.completa ? 15 : Math.max(5, (PV(t) || 15) - .5));
-  const btn = $('#shVid'); btn.disabled = true; au.pause();
+  const btn = $('#shVid'); btn.disabled = true; pausa();
   $('#shAviso').textContent = 'Preparando o vídeo…';
   let el = null;
   try {
@@ -1107,7 +1190,7 @@ document.addEventListener('click', e => {
 });
 
 /* ---- Mini player: fechar ---- */
-$('#miniX').onclick = () => { au.pause(); P.miniOff = true; ui(); };
+$('#miniX').onclick = () => { pausa(); P.miniOff = true; ui(); };
 
 /* ---- Estado vivo (db do artefato) com retorno estático ---- */
 const VIVO = { galeria: null, config: null, adm: false, db: null, assets: null, salvando: Promise.resolve() };
@@ -1927,7 +2010,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301402');
+    const w = new Worker('mp3w.js?v=202611301408');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
