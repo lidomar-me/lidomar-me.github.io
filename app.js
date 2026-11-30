@@ -206,7 +206,7 @@ function carrega(id, auto = true) {
   if (antes !== id) {
     au.dataset.id = id; fimGuard = false;
     const g = CONT.on && CONT.segs.get(t.id);
-    if (g) { if (!g.pend && Math.abs(au.currentTime - g.ini) > 0.6) { try { au.currentTime = g.ini; } catch (e) {} } }
+    if (g) { if (!g.pend && (au.currentTime < g.ini - 0.3 || au.currentTime > g.fim)) { try { au.currentTime = g.ent; } catch (e) {} } }
     else if (contPode(t) && !(CONT.on && document.hidden && CONT.segs.size)) contInicia(t);
     else if (CONT.on && document.hidden) contAnexa(t, true);   // em segundo plano: emenda no fluxo atual
     else {
@@ -228,7 +228,7 @@ function contPode(t) {
 }
 function contFecha() {
   if (!CONT.on) return;
-  CONT.on = false; CONT.ger++; CONT.segs.clear(); CONT.sb = null; CONT.ms = null;
+  CONT.on = false; CONT.ger++; CONT.segs.clear(); CONT.sb = null; CONT.ms = null; CONT.ult = null;
   try { URL.revokeObjectURL(CONT.url); } catch (e) {}
   au.removeAttribute('src'); CONT.url = '';
 }
@@ -260,24 +260,108 @@ async function contBytes(t) {
   if (!CONT.bytes.has(t.id)) CONT.bytes.set(t.id, fetch(t.audio).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(semId3));
   return CONT.bytes.get(t.id);
 }
+// Quadros MP3: posição em bytes e tempo de cada quadro (para recortar trechos exatos)
+function mp3Quadros(u) {
+  const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], SR = [44100, 48000, 32000];
+  const offs = []; let i = 0, sr = 44100;
+  while (i + 4 < u.length) {
+    if (u[i] === 255 && (u[i + 1] & 0xFE) === 0xFA) {      // MPEG-1 Layer III
+      const br = BR[u[i + 2] >> 4], s2 = SR[(u[i + 2] >> 2) & 3], pad = (u[i + 2] >> 1) & 1;
+      if (br && s2) { sr = s2; const len = Math.floor(144000 * br / s2) + pad; offs.push(i); i += len; continue; }
+    }
+    i++;
+  }
+  return { offs, sr, dur: offs.length * 1152 / sr };
+}
+let decCtx = null;
+async function mp3Trecho(u, Q, t0, t1) {   // decodifica só o trecho [t0, t1] da faixa
+  const f0 = Math.max(0, Math.floor(t0 * Q.sr / 1152) - 2), f1 = Math.min(Q.offs.length - 1, Math.ceil(t1 * Q.sr / 1152) + 3);
+  const fatia = u.slice(Q.offs[f0], f1 + 1 < Q.offs.length ? Q.offs[f1 + 1] : u.length);
+  decCtx = decCtx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 44100);
+  const buf = await decCtx.decodeAudioData(fatia.buffer.slice(fatia.byteOffset, fatia.byteOffset + fatia.byteLength));
+  return { buf, ini: f0 * 1152 / Q.sr };
+}
+function mp3Codifica(L, R) {
+  return new Promise((ok, no) => {
+    const w = new Worker('mp3w.js?v=202611301553');
+    w.onmessage = e => { if (e.data.fim) { w.terminate(); e.data.fim.arrayBuffer().then(x => ok(new Uint8Array(x))); } };
+    w.onerror = er => { w.terminate(); no(er); };
+    w.postMessage({ L, R, rate: 44100, kbps: 128 });
+  });
+}
+const ENC_ATRASO = 1105 / 44100;   // silêncio inicial que o codificador MP3 acrescenta
+// Mistura a saída de A com a entrada de B (D segundos) e devolve o trecho já codificado em MP3
+async function contMixa(A, B, mA, aB, D) {
+  const PRE = 0.12, POS = 0.12;
+  const ta = await mp3Trecho(A.u, A.Q, mA - PRE, mA + D + 0.05), tb = await mp3Trecho(B.u, B.Q, aB, aB + D + POS + 0.05);
+  const n = Math.ceil((PRE + D + POS) * 44100), ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, n, 44100);
+  const sa = ctx.createBufferSource(), ga = ctx.createGain(), sb2 = ctx.createBufferSource(), gb = ctx.createGain();
+  sa.buffer = ta.buf; sb2.buffer = tb.buf;
+  sa.connect(ga).connect(ctx.destination); sb2.connect(gb).connect(ctx.destination);
+  const K = 64, cos = new Float32Array(K), sin = new Float32Array(K);
+  for (let k = 0; k < K; k++) { const x = k / (K - 1); cos[k] = Math.cos(x * Math.PI / 2); sin[k] = Math.sin(x * Math.PI / 2); }
+  ga.gain.setValueAtTime(1, 0); ga.gain.setValueCurveAtTime(cos, PRE, D);
+  gb.gain.setValueAtTime(0, 0); gb.gain.setValueCurveAtTime(sin, PRE, D);
+  sa.start(0, Math.max(0, mA - PRE - ta.ini)); sb2.start(PRE, Math.max(0, aB - tb.ini));
+  const out = await ctx.startRendering();
+  const L = out.getChannelData(0), R = out.numberOfChannels > 1 ? out.getChannelData(1) : null;
+  return { bytes: await mp3Codifica(L, R), PRE };
+}
+function sbFaz(sb, fn) {
+  return new Promise((ok, no) => {
+    const fim = () => { sb.removeEventListener('updateend', fim); sb.removeEventListener('error', erro); ok(); };
+    const erro = () => { sb.removeEventListener('updateend', fim); sb.removeEventListener('error', erro); no(new Error('sb')); };
+    sb.addEventListener('updateend', fim); sb.addEventListener('error', erro);
+    try { fn(); } catch (e) { sb.removeEventListener('updateend', fim); sb.removeEventListener('error', erro); no(e); }
+  });
+}
+async function sbPoe(sb, bytes, desloc, j0, j1) {   // anexa bytes com o tempo 0 em "desloc", cortando fora de [j0, j1]
+  sb.appendWindowEnd = Infinity; sb.appendWindowStart = Math.max(0, j0);
+  if (isFinite(j1)) sb.appendWindowEnd = j1;
+  sb.timestampOffset = desloc;
+  await sbFaz(sb, () => sb.appendBuffer(bytes));
+}
 function contAnexa(t, atualAgora) {
   if (!CONT.on || CONT.segs.has(t.id) || !contPode(t)) return;
   const ger = CONT.ger;
   CONT.segs.set(t.id, { ini: NaN, fim: NaN, pend: true });
   CONT.fila = CONT.fila.then(async () => {
     await CONT.pronto; if (ger !== CONT.ger || !CONT.sb) return;
-    let dados; try { dados = await contBytes(t); } catch (e) { CONT.segs.delete(t.id); return; }
+    let u; try { u = await contBytes(t); } catch (e) { CONT.segs.delete(t.id); return; }
     if (ger !== CONT.ger) return;
-    const sb = CONT.sb, ini = sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : 0;
-    await new Promise((ok, no) => { sb.addEventListener('updateend', ok, { once: true }); sb.addEventListener('error', no, { once: true }); try { sb.appendBuffer(dados); } catch (e) { no(e); } })
-      .catch(() => { if (ger === CONT.ger) contDesiste(tid(atual())); });
+    const sb = CONT.sb, Q = mp3Quadros(u), dur = Q.dur || t.pv || 0, A = CONT.ult;
+    let seg;
+    try {
+      const mixar = A && /^p:/.test(P.origem || '') && !atualAgora && dur > 30 && A.dur > 30;
+      if (mixar) {
+        // ponto de mixagem: a batida medida na saída de A; B entra na primeira batida
+        const mA = A.t.mb && A.t.mb < A.dur - 2 ? A.t.mb : A.dur - MIX, D = Math.min(8, Math.max(3, (A.t.fs && A.t.mb ? A.t.fs - A.t.mb : MIX)));
+        const aB = Math.min(4, t.bi || 0), ent = A.S + mA;
+        let mx = null; try { mx = await contMixa(A, { u, Q }, mA, aB, D); } catch (e) { mx = null; }
+        if (ger !== CONT.ger) return;
+        if (mx) {
+          await sbPoe(sb, mx.bytes, ent - mx.PRE - ENC_ATRASO, ent, ent + D);
+          const S = ent - aB;
+          await sbPoe(sb, u, S, ent + D, Infinity);
+          const sa = CONT.segs.get(A.t.id); if (sa) sa.fim = ent;
+          seg = { ini: S, ent, fim: S + dur };
+        }
+      }
+      if (!seg) {   // sem mixagem: emenda logo depois do fim de A
+        const ent = A ? A.S + A.dur : 0, ini = A ? (CONT.segs.get(A.t.id) || {}).fim || ent : 0;
+        const S = A ? ini : 0;
+        await sbPoe(sb, u, S, S, Infinity);
+        seg = { ini: S, ent: S, fim: S + dur };
+      }
+    } catch (e) { if (ger === CONT.ger) contDesiste(tid(atual())); return; }
     if (ger !== CONT.ger || !CONT.sb) return;
-    const fim = sb.buffered.length ? sb.buffered.end(sb.buffered.length - 1) : ini;
-    CONT.segs.set(t.id, { ini, fim });
+    CONT.segs.set(t.id, seg);
+    CONT.ult = { t, u, Q, S: seg.ini, dur };
     CONT.bytes.delete(t.id);
-    if (au.dataset.id === t.id && (atualAgora || au.currentTime < ini - 0.6 || au.currentTime > fim)) { try { au.currentTime = ini; } catch (e) {} }
+    if (au.dataset.id === t.id && (atualAgora || au.currentTime < seg.ini - 0.6 || au.currentTime > seg.fim)) { try { au.currentTime = seg.ent; } catch (e) {} }
     // libera da memória o que já passou
-    const cur = contSeg(tid(atual())); if (cur && cur.ini > 30 && !sb.updating) { try { sb.remove(0, cur.ini - 5); } catch (e) {} }
+    const cur = contSeg(tid(atual()));
+    if (cur && cur.ini > 60) { try { await sbFaz(sb, () => sb.remove(0, cur.ini - 30)); } catch (e) {} }
     tempo(); contAdianta();
   });
 }
@@ -2069,7 +2153,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301458');
+    const w = new Worker('mp3w.js?v=202611301553');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
