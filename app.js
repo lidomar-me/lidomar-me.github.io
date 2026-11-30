@@ -1006,13 +1006,13 @@ function vitDestaque() {
   if (sg) { const [s0, i] = sg, A = SG[i];
     return `<article class="vit-card vit-dest" style="--h:${[32, 18, 205, 140, 350, 260][i % 6]}"><a class="vit-capa" href="#a-${A.slug}">${A.capaUrl ? `<img src="${esc(A.capaUrl)}" alt="Capa de ${esc(s0[0])}">` : `<span class="capa capa-tipo capa-single" aria-hidden="true"><span>${esc(s0[0])}</span></span>`}</a>
      <div class="vit-txt"><span class="rot">Destaque · Single</span><h1>${esc(txt(cfg.titulo) || s0[0])}</h1><p class="lead">${esc(txt(cfg.texto) || 'Novo single de Lidomar.')}</p>
-     <div class="hero-acoes">${A.status === 'publicado' ? `<span class="metal-lbl">${metal(62, `data-play-album="${A.slug}"`, 'Ouvir o single')}Ouvir</span>` : '<span class="selo-grande">Em breve</span>'}<a class="btn contorno" href="#a-${A.slug}">${icon('disc')}Ver o single</a></div>
+     <div class="hero-acoes">${A.status === 'publicado' ? `<span class="metal-lbl">${metal(48, `data-play-album="${A.slug}"`, 'Ouvir o single')}Ouvir</span>` : '<span class="selo-grande">Em breve</span>'}<a class="btn contorno" href="#a-${A.slug}">${icon('disc')}Ver o single</a></div>
      ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`; }
   const a = DEST(), ehPA = a.slug === 'parabolas';
   const lead = txt(cfg.texto) || (ehPA ? 'Doze canções inspiradas nas histórias contadas por Jesus. Ouça e leia o Caderno da Obra, faixa a faixa.' : (a.desc || a.sub || (a.coletanea && COL[a.coletanea] ? COL[a.coletanea].desc : 'Um álbum de Lidomar.')));
   return `<article class="vit-card vit-dest" style="${cores(a)}"><a class="vit-capa" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}"><img src="${capaA(a, 720)}" alt="Capa de ${esc(nomeA(a))}"></a>
    <div class="vit-txt"><span class="rot">Destaque${a.coletanea ? ' · ' + esc(COL[a.coletanea].titulo) : ''}</span><h1>${esc(txt(cfg.titulo) || a.titulo)}</h1><p class="lead">${esc(lead)}</p>
-    <div class="hero-acoes"><span class="metal-lbl">${metal(62, `data-play-album="${a.slug}"`, 'Ouvir o álbum')}Ouvir</span>${ehPA ? `<a class="btn contorno" href="#parabolas-apresentacao">${icon('book')}Caderno</a>` : `<a class="btn contorno" href="${linkA(a)}">${icon('disc')}Ver o álbum</a>`}</div>
+    <div class="hero-acoes"><span class="metal-lbl">${metal(48, `data-play-album="${a.slug}"`, 'Ouvir o álbum')}Ouvir</span>${ehPA ? `<a class="btn contorno" href="#parabolas-apresentacao">${icon('book')}Caderno</a>` : `<a class="btn contorno" href="${linkA(a)}">${icon('disc')}Ver o álbum</a>`}</div>
     <p class="hero-meta">Lidomar · ${a.ano || ''} · ${a.faixas.length} faixas · ${min(totalSeg(a))}</p>
     ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`;
 }
@@ -1020,13 +1020,13 @@ function vitDia() {
   const d = tid(faixaDoDia());
   return `<article class="vit-card vit-dia"><a class="vit-capa" href="${linkT(d)}"><img src="${art(d, 540)}" alt="Arte de ${esc(d.title)}"></a>
    <div class="vit-txt"><span class="rot">Faixa do dia · ${esc(dataHoje())}</span><h2>${esc(d.title)}</h2><p class="orig">do álbum <a href="${linkA(d.a)}">${esc(nomeA(d.a))}</a></p>
-    <div class="fdia-acoes">${metal(54, 'data-play="dia"', 'Tocar a faixa do dia')}${likeBtn(d.id)}${shareBtn(d.id)}</div><p class="aviso">Nova faixa amanhã às 9h</p></div></article>`;
+    <div class="fdia-acoes">${metal(44, 'data-play="dia"', 'Tocar a faixa do dia')}${likeBtn(d.id)}${shareBtn(d.id)}</div><p class="aviso">Nova faixa amanhã às 9h</p></div></article>`;
 }
 function vitPlaylist(pl) {
   const ids = plIds(pl), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
   return `<article class="vit-card vit-pl"><a class="vit-capa" href="#p-${esc(pl.slug)}" aria-label="Abrir a playlist ${esc(pl.titulo)}">${pl.img ? `<img src="${esc(pl.img)}" alt="">` : '<span class="capa capa-tipo"></span>'}</a>
    <div class="vit-txt"><span class="rot">Playlist · ${ids.length} faixas · ${min(seg)}</span><h2><a href="#p-${esc(pl.slug)}">${esc(pl.titulo)}</a></h2><p class="pl-desc">${esc(pl.desc || '')}</p>
-    <div class="fdia-acoes">${ids.length ? metal(54, `data-play-pl="${esc(pl.slug)}"`, 'Tocar a playlist ' + pl.titulo) : ''}<a class="btn contorno" href="#p-${esc(pl.slug)}">Abrir</a></div></div></article>`;
+    <div class="fdia-acoes">${ids.length ? metal(44, `data-play-pl="${esc(pl.slug)}"`, 'Tocar a playlist ' + pl.titulo) : ''}<a class="btn contorno" href="#p-${esc(pl.slug)}">Abrir</a></div></div></article>`;
 }
 function vitrine() {
   const pls = PLS();
@@ -1049,15 +1049,18 @@ const plBy = slug => PLS().find(p => p.slug === slug);
 function playlistPg(slug) {
   const pl = plBy(slug); if (!pl) return home();
   const ids = plIds(pl), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0), adm = VIVO.adm && CF;
-  return `<section class="alb-topo pl-topo"><div class="alb-in">
-    <div class="alb-capa-box">${pl.img ? `<img class="alb-capa" src="${esc(pl.img)}" alt="">` : '<span class="alb-capa capa capa-tipo"></span>'}</div>
-    <div class="alb-cab"><span class="rot">Playlist · Lidomar</span><h1 id="albTit">${esc(pl.titulo)}</h1><p class="alb-linha">${ids.length} faixas · ${min(seg)}</p>
-     ${pl.desc ? `<p class="alb-desc">${esc(pl.desc)}</p>` : ''}
-     ${ids.length ? `<div class="alb-acoes esq"><span class="metal-lbl">${metal(68, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}Tocar a playlist</span><button class="ic-btn" data-shuf-pl="${esc(slug)}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button></div>` : ''}
-    </div></div></section>
+  return `<div class="alb-topo plist-topo"><div class="alb-cab">
+    ${pl.img ? `<img class="alb-capa" src="${esc(pl.img)}" alt="" width="236" height="236">` : '<span class="alb-capa capa capa-tipo"></span>'}
+    <a class="alb-col" href="#inicio">Playlist</a>
+    <h1 id="albTit">${esc(pl.titulo)}</h1>
+    <p class="alb-linha">${ids.length} faixas · ${min(seg)}</p>
+    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn" data-shuf-pl="${esc(slug)}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
+   </div></div>
+   ${ids.length ? `<div class="compacto" id="compacto"><b>${esc(pl.titulo)}</b>${metal(44, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
+   ${pl.desc ? `<p class="alb-desc">${esc(pl.desc)}</p>` : ''}
    ${adm ? `<div class="wrap adm-zona">${admPlaylist(pl)}</div>` : ''}
-   <section class="band"><div class="wrap"><ol class="lista">${(adm ? pl.faixas.map(tid).filter(Boolean) : ids.map(tid)).map((t, k) => linhaT(t, { sub: nomeA(t.a) }).replace('</span></li>', adm ? `<button class="ic-btn" data-pl-mov="${k}:-1" aria-label="Subir">↑</button><button class="ic-btn" data-pl-mov="${k}:1" aria-label="Descer">↓</button><button class="ic-btn" data-pl-tira="${k}" aria-label="Tirar da playlist">${icon('x')}</button></span></li>` : '</span></li>')).join('')}</ol>
-   ${!ids.length ? '<p class="fx-info">Esta playlist ainda não tem faixas.</p>' : ''}</div></section>`;
+   <ol class="lista">${(adm ? pl.faixas.map(tid).filter(Boolean) : ids.map(tid)).map((t, k) => linhaT(t, { sub: nomeA(t.a) }).replace('</span></li>', adm ? `<button class="ic-btn" data-pl-mov="${k}:-1" aria-label="Subir">↑</button><button class="ic-btn" data-pl-mov="${k}:1" aria-label="Descer">↓</button><button class="ic-btn" data-pl-tira="${k}" aria-label="Tirar da playlist">${icon('x')}</button></span></li>` : '</span></li>')).join('')}</ol>
+   ${!ids.length ? '<p class="fx-info" style="text-align:center">Esta playlist ainda não tem faixas.</p>' : ''}`;
 }
 function admPlaylist(pl) {
   return `<div class="adm-barra adm-ns"><span class="rot">Editar playlist</span>
@@ -1762,7 +1765,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300746');
+    const w = new Worker('mp3w.js?v=202611300754');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

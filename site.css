@@ -755,7 +755,7 @@ html.trava{overflow:hidden}
 .menu-topo svg{width:20px;height:20px;color:var(--texto2);flex:none}
 
 /* ---------- Celular: página do álbum e barra ---------- */
-.linha small{overflow:visible;line-height:1.5}
+.linha small{overflow:hidden;text-overflow:ellipsis;line-height:1.5;padding:1px 0}
 @media (max-width:700px){
  .alb-topo{padding-left:20px;padding-right:20px}
  .alb-capa{width:min(74vw,320px);height:auto;aspect-ratio:1;margin:8px auto 22px}
@@ -939,6 +939,24 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .vit-pontos span.on{opacity:.75;width:20px;border-radius:4px}
 @media(max-width:1000px){.vit-card{flex-basis:calc(70% - 8px)}.vit-dest{flex-basis:calc(85% - 8px)}}
 @media(max-width:640px){.vit-card,.vit-dest{flex-basis:88%}.vit-dest{grid-template-columns:minmax(0,1fr)}.vit-dest .vit-capa{max-width:260px}.vit-dia,.vit-pl{grid-template-columns:110px minmax(0,1fr)}.vit-card h2{font-size:19px}}
-.pl-topo .alb-capa{object-fit:cover}
+.plist-topo .alb-capa{object-fit:cover}
 #plRes li{display:flex;align-items:center;gap:8px}
 .alb-card>span.info-btn.sobre-capa.sobre-capa{display:grid;place-items:center;width:28px;height:28px;font:italic 700 15px/1 Georgia,serif;color:#fff;background:rgba(20,14,8,.55);border:1.5px solid rgba(255,255,255,.85);opacity:.95;padding:0;margin:0}
+/* Vitrine mais compacta */
+.vit-trilho{gap:14px}
+.vit-card{flex-basis:calc(32% - 10px);padding:14px;gap:12px;border-radius:18px}
+.vit-dest{flex-basis:calc(46% - 8px);grid-template-columns:170px minmax(0,1fr)}
+.vit-dia,.vit-pl{grid-template-columns:96px minmax(0,1fr)}
+.vit-capa img,.vit-capa .capa{border-radius:12px}
+.vit-dest h1{font-size:clamp(24px,2.4vw,32px);margin:4px 0 6px}
+.vit-dest .lead{font-size:14.5px;margin:0 0 10px;-webkit-line-clamp:2}
+.vit-dest .hero-meta{margin-top:8px;font-size:12.5px}
+.vit-card h2{font-size:18px;margin:4px 0 4px}
+.vit-card .rot{font-size:11px}
+.vit-card .orig,.vit-pl .pl-desc{font-size:13.5px;margin-bottom:8px}
+.vit-pl .pl-desc{-webkit-line-clamp:2}
+.vit-card .aviso{font-size:12px;margin-top:6px}
+.vit-card .btn{padding:7px 14px;font-size:14px;min-height:38px}
+.vit-novo{flex-basis:180px}
+@media(max-width:1000px){.vit-card{flex-basis:calc(55% - 8px)}.vit-dest{flex-basis:calc(75% - 8px)}}
+@media(max-width:640px){.vit-card{flex-basis:80%}.vit-dest{flex-basis:86%;grid-template-columns:120px minmax(0,1fr);align-items:start}.vit-dest .vit-capa{max-width:none}.vit-dia,.vit-pl{grid-template-columns:84px minmax(0,1fr)}.vit-dest .hero-acoes{gap:8px}}
