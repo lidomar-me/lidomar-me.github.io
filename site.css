@@ -964,3 +964,9 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .vit-trilho{align-items:flex-start}
 .vit-dest .lead,.vit-pl .pl-desc{display:block;-webkit-line-clamp:unset;overflow:visible}
 @media(max-width:640px){.vit-pl,.vit-dia{grid-template-columns:84px minmax(0,1fr);align-items:start}}
+
+/* Cartões de playlist do mesmo tamanho do destaque */
+.vit-pl{flex-basis:calc(46% - 8px);grid-template-columns:170px minmax(0,1fr);align-items:center}
+.vit-pl h2{font:italic 700 clamp(22px,2.2vw,30px)/1.05 var(--corpo)}
+@media(max-width:1000px){.vit-pl{flex-basis:calc(75% - 8px)}}
+@media(max-width:640px){.vit-pl{flex-basis:86%;grid-template-columns:120px minmax(0,1fr);align-items:start}}

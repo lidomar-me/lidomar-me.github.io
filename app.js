@@ -887,6 +887,8 @@ main.addEventListener('click', e => {
   let b;
   if ((b = q('[data-play=dia]'))) { const d = faixaDoDia(); return atual() === d && P.iniciou ? alterna() : tocaDia(); }
   if ((b = q('[data-play-album]'))) { const s = b.dataset.playAlbum; if (P.origem === 'a:' + s && P.iniciou) return alterna(); tocaAlbum(s); if (!mqWide.matches) abrePlayer(); return; }
+  if ((b = q('[data-play-sorte]'))) { const id = b.dataset.playSorte; if (P.origem === 's:' + id && P.iniciou) return alterna(); tocaLista([id], id, 's:' + id); if (!mqWide.matches) abrePlayer(); return; }
+  if ((b = q('[data-sortear]'))) { sorteia(); reHero(); return; }
   if ((b = q('[data-play-pl]'))) { const s = b.dataset.playPl, pl = plBy(s); if (!pl) return; if (P.origem === 'p:' + s && P.iniciou) return alterna(); const ids = plIds(pl); if (!ids.length) return; tocaLista(ids, ids[0], 'p:' + s); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-shuf-pl]'))) { const pl = plBy(b.dataset.shufPl); if (!pl) return; const ids = embaralha(plIds(pl)); if (!ids.length) return; tocaLista(ids, ids[0], 'p:' + pl.slug); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-col]'))) { const s = b.dataset.playCol; if (P.origem === 'c:' + s && P.iniciou) return alterna(); const ids = COL[s].albuns.flatMap(x => faixasDe(BY[x])); return tocaLista(ids, ids[0], 'c:' + s); }
@@ -958,8 +960,14 @@ $('#miniX').onclick = () => { au.pause(); P.miniOff = true; ui(); };
 /* ---- Estado vivo (db do artefato) com retorno estático ---- */
 const VIVO = { galeria: null, config: null, adm: false, db: null, assets: null, salvando: Promise.resolve() };
 const GAL = () => VIVO.galeria || D.galeria;
-const DEST = () => { const s = (VIVO.config && VIVO.config.album) || D.destaque.album; return BY[s] && BY[s].status === 'publicado' ? BY[s] : PA; };
-const DEST_SINGLE = () => { const c = VIVO.config || D.destaque; if (!c || c.tipo !== 'single') return null; const i = D.singles.findIndex(s => s[0] === c.single); return i >= 0 ? [D.singles[i], i] : null; };
+const destFixo = () => { const c = VIVO.config; return c && c.modo === 'fixo' ? c : null; };
+const DEST = () => {
+  const c = destFixo(); if (c && c.tipo === 'album' && BY[c.album] && BY[c.album].status === 'publicado') return BY[c.album];
+  const L = ALB.filter(a => a.status === 'publicado' && a.single == null && !a.oculto); if (!L.length) return PA;
+  const d = diaIdx(), r = rng(d * 131 + 17), ord = L.map(a => [r(), a]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  return ord[0];
+};
+const DEST_SINGLE = () => { const c = destFixo(); if (!c || c.tipo !== 'single') return null; const i = D.singles.findIndex(s => s[0] === c.single); return i >= 0 ? [D.singles[i], i] : null; };
 const txt = v => typeof v === 'string' ? v : '';
 const srcOk = s => typeof s === 'string' && (/^img\//.test(s) || /^\/_blob\/[\w.-]+$/.test(s) || /^https:\/\//.test(s));
 
@@ -1002,7 +1010,7 @@ function heroHTML() {
 function reHero() { const b = $('#heroBox'); if (b) { const x = b.querySelector('.vit-trilho'), sl = x ? x.scrollLeft : 0; b.innerHTML = vitrine(); ui(); const y = b.querySelector('.vit-trilho'); if (y) y.scrollLeft = sl; vitPontos(); } }
 /* ---------------- Vitrine: destaque + faixa do dia + playlists (fileira deslizante) ---------------- */
 function vitDestaque() {
-  const sg = DEST_SINGLE(), cfg = VIVO.config || {};
+  const sg = DEST_SINGLE(), cfg = destFixo() || {};
   if (sg) { const [s0, i] = sg, A = SG[i];
     return `<article class="vit-card vit-dest" style="--h:${[32, 18, 205, 140, 350, 260][i % 6]}"><a class="vit-capa" href="#a-${A.slug}">${A.capaUrl ? `<img src="${esc(A.capaUrl)}" alt="Capa de ${esc(s0[0])}">` : `<span class="capa capa-tipo capa-single" aria-hidden="true"><span>${esc(s0[0])}</span></span>`}</a>
      <div class="vit-txt"><span class="rot">Destaque · Single</span><h1>${esc(txt(cfg.titulo) || s0[0])}</h1><p class="lead">${esc(txt(cfg.texto) || 'Novo single de Lidomar.')}</p>
@@ -1016,11 +1024,13 @@ function vitDestaque() {
     <p class="hero-meta">Lidomar · ${a.ano || ''} · ${a.faixas.length} faixas · ${min(totalSeg(a))}</p>
     ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`;
 }
+let SORTE = null;
+const sorteia = () => { const L = PLAY.filter(id => tocavel(tid(id))); SORTE = L[Math.floor(Math.random() * L.length)]; return SORTE; };
 function vitDia() {
-  const d = tid(faixaDoDia());
+  const d = tid(SORTE || sorteia());
   return `<article class="vit-card vit-dia"><a class="vit-capa" href="${linkT(d)}"><img src="${art(d, 540)}" alt="Arte de ${esc(d.title)}"></a>
-   <div class="vit-txt"><span class="rot">Faixa do dia · ${esc(dataHoje())}</span><h2>${esc(d.title)}</h2><p class="orig">do álbum <a href="${linkA(d.a)}">${esc(nomeA(d.a))}</a></p>
-    <div class="fdia-acoes">${metal(44, 'data-play="dia"', 'Tocar a faixa do dia')}${likeBtn(d.id)}${shareBtn(d.id)}</div><p class="aviso">Nova faixa amanhã às 9h</p></div></article>`;
+   <div class="vit-txt"><span class="rot">Música sorteada para você</span><h2>${esc(d.title)}</h2><p class="orig">do álbum <a href="${linkA(d.a)}">${esc(nomeA(d.a))}</a></p>
+    <div class="fdia-acoes">${metal(44, `data-play-sorte="${esc(d.id)}"`, 'Tocar a música sorteada')}${likeBtn(d.id)}<button class="ic-btn" data-sortear aria-label="Sortear outra música">${icon('shuffle')}</button></div><p class="aviso">Uma nova música a cada vez que você abre o site</p></div></article>`;
 }
 function vitPlaylist(pl) {
   const ids = plIds(pl), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
@@ -1252,8 +1262,8 @@ function editaEstilos() {
   });
 }
 function editaDestaque() {
-  const c = Object.assign({}, VIVO.config || {}), atual = c.tipo === 'single' ? 's:' + c.single : 'a:' + DEST().slug;
-  const itens = [...ALB.filter(x => x.status === 'publicado').map(x => ['a:' + x.slug, nomeA(x), x.coletanea ? 'Álbum · ' + COL[x.coletanea].titulo : 'Álbum', capaA(x, 320)]),
+  const c = Object.assign({}, VIVO.config || {}), atual = c.modo !== 'fixo' ? 'auto' : c.tipo === 'single' ? 's:' + c.single : 'a:' + DEST().slug;
+  const itens = [['auto', 'Aleatório do dia', 'Um álbum diferente a cada dia, às 9h', ''], ...ALB.filter(x => x.status === 'publicado').map(x => ['a:' + x.slug, nomeA(x), x.coletanea ? 'Álbum · ' + COL[x.coletanea].titulo : 'Álbum', capaA(x, 320)]),
     ...D.singles.map(s => ['s:' + s[0], s[0], 'Single', ''])];
   dialogo('Destaque da capa', `<label>Buscar álbum ou single<input type="search" name="busca" placeholder="Digite parte do nome" autocomplete="off" enterkeyhint="search"></label>
    <input type="hidden" name="escolha" value="${esc(atual)}">
@@ -1262,14 +1272,14 @@ function editaDestaque() {
    <label>Texto (opcional)<textarea name="texto" rows="3" maxlength="400" placeholder="Usa a descrição">${esc(txt(c.texto))}</textarea></label>`, d => {
     const f = d.querySelector('form'), v = f.escolha.value;
     const base = { titulo: f.titulo.value.trim(), texto: f.texto.value.trim() };
-    salvaCfg(v.startsWith('s:') ? Object.assign(base, { tipo: 'single', single: v.slice(2), album: '' }) : Object.assign(base, { tipo: 'album', album: v.slice(2) }));
+    salvaCfg(v === 'auto' ? Object.assign(c, { modo: 'auto', titulo: '', texto: '' }) : v.startsWith('s:') ? Object.assign(c, base, { modo: 'fixo', tipo: 'single', single: v.slice(2), album: '' }) : Object.assign(c, base, { modo: 'fixo', tipo: 'album', album: v.slice(2) }));
   });
   const dlg = $('#admDlg'), f = dlg.querySelector('form'), lista = dlg.querySelector('.dest-lista');
   const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const desenha = () => {
     const q = norm(f.busca.value.trim());
     const r = itens.filter(x => !q || norm(x[1] + ' ' + x[2]).includes(q)).slice(0, 40);
-    lista.innerHTML = r.map(x => `<button type="button" role="option" class="dest-it" data-v="${esc(x[0])}" aria-selected="${x[0] === f.escolha.value}">${x[3] ? `<img src="${esc(x[3])}" alt="">` : '<span class="dest-sg">♪</span>'}<span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('') || '<p class="adm-nota">Nada encontrado.</p>';
+    lista.innerHTML = r.map(x => `<button type="button" role="option" class="dest-it" data-v="${esc(x[0])}" aria-selected="${x[0] === f.escolha.value}">${x[3] ? `<img src="${esc(x[3])}" alt="">` : `<span class="dest-sg">${x[0] === 'auto' ? '⚄' : '♪'}</span>`}<span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></span></button>`).join('') || '<p class="adm-nota">Nada encontrado.</p>';
   };
   lista.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; f.escolha.value = b.dataset.v; lista.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-selected', x === b)); });
   f.busca.addEventListener('input', desenha);
@@ -1765,7 +1775,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300756');
+    const w = new Worker('mp3w.js?v=202611300804');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
