@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301948'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301954'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1361,7 +1361,7 @@ function cxSecao(C, id) {
 function cxFaixa(C, n) {
   const f = C.faixas[n], t = cxT(C, n), id = C.slug + ':' + n, A = BY[C.slug];
   const cont = {}; f.letra.forEach(v => { const k = v[0]; cont[k] = (cont[k] || 0) + 1; });
-  const letra = f.letra.length ? f.letra.map(v => `<p class="estrofe ${cont[v[0]] > 1 ? 'refrao' : ''}">${v.map(esc).join('<br>')}</p>`).join('') : '<p class="estrofe"><em>Faixa instrumental.</em></p>';
+  const letra = f.letra.length ? f.letra.map(v => `<p class="estrofe ${cont[v[0]] > 1 ? 'refrao' : ''}">${v.map(esc).join('<br>')}</p>`).join('') : `<p class="estrofe"><em>${esc(C.semLetra || 'Faixa instrumental.')}</em></p>`;
   return cadShell(C.base + '-' + nn(n), nn(n) + ' · ' + f.titulo, `<article class="cap">
    <header class="fx-cab"><div>
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
@@ -2329,7 +2329,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301948');
+    const w = new Worker('mp3w.js?v=202611301954');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
