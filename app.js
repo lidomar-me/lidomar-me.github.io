@@ -193,6 +193,14 @@ const au = $('#audio');
     Object.defineProperty(au, 'currentTime', { get() { return dt.get.call(this); }, set(v) { if (ult > 2 && v < ult - 2 && v < 2) { const e = new Error('currentTime ' + (+ult).toFixed(1) + ' -> ' + v + ' id=' + au.dataset.id); setTimeout(() => diag('volta-tempo', e), 0); } dt.set.call(this, v); } });
     Object.defineProperty(au, 'src', { get() { return ds.get.call(this); }, set(v) { if (ult > 2 && !au.paused) { const e = new Error('src -> ' + String(v).slice(0, 60) + ' em ' + (+ult).toFixed(1) + ' id=' + au.dataset.id); setTimeout(() => diag('volta-src', e), 0); } ds.set.call(this, v); } });
     au.addEventListener('emptied', () => { if (ult > 2) diag('volta-emptied', 'emptied em ' + ult.toFixed(1) + ' id=' + au.dataset.id); });
+    // linha do tempo dos primeiros 25 s de reprodução após abrir o app (uma vez por sessão)
+    let t0 = 0, log = [];
+    const reg = ev => { if (!t0) return; const dt = ((performance.now() - t0) / 1000).toFixed(1); let b = ''; try { const B = au.buffered; if (B.length) b = B.start(0).toFixed(1) + '-' + B.end(B.length - 1).toFixed(1) + (B.length > 1 ? '(' + B.length + ')' : ''); } catch (e) {} log.push(dt + ' ' + ev + ' t=' + (+dt_ct()).toFixed(1) + ' b=' + b + (CONT.on ? ' C' : '') + (au.paused ? ' P' : '')); };
+    const dt_ct = () => dt.get.call(au);
+    ['play', 'playing', 'pause', 'waiting', 'stalled', 'seeking', 'seeked', 'emptied', 'loadstart', 'loadedmetadata', 'canplay', 'ended', 'error', 'durationchange'].forEach(e => au.addEventListener(e, () => reg(e)));
+    au.addEventListener('play', () => { if (t0 || store.get('trilhaFeita', '') === new Date().toISOString().slice(0, 13)) return; t0 = performance.now(); reg('inicio src=' + String(au.getAttribute('src')).slice(0, 20) + ' MSX=' + !!MSX);
+      const iv = setInterval(() => reg('tick'), 1000);
+      setTimeout(() => { clearInterval(iv); diag('trilha', log.join('\n')); }, 25000); });
   } catch (e) {}
 })();
 const P = { fila: [], i: -1, shuffle: false, shuffleManual: store.get('shuf', null), rep: 'off', iniciou: false, origem: '' };
@@ -203,7 +211,7 @@ const MSX = window.ManagedMediaSource || (/[?&]continuo=1/.test(location.search)
 const CONT = { on: false, ms: null, sb: null, segs: new Map(), url: '', ger: 0, fila: Promise.resolve(), bytes: new Map() };
 const diagJa = new Set();
 function diag(onde, err) {   // envia o erro técnico (sem dados pessoais) para diagnóstico
-  const msg = (err && (err.name || err.message) ? (err.name || '') + ': ' + (err.message || '') + ' | ' : '') + String((err && err.stack) || err).slice(0, 700) + (au.error ? ' | media ' + au.error.code + ' ' + (au.error.message || '') : '') + (CONT.ms ? ' | ms ' + CONT.ms.readyState : ''), k = onde + msg;
+  const msg = typeof err === 'string' ? err.slice(0, 3800) : (err && (err.name || err.message) ? (err.name || '') + ': ' + (err.message || '') + ' | ' : '') + String((err && err.stack) || err).slice(0, 700) + (au.error ? ' | media ' + au.error.code + ' ' + (au.error.message || '') : '') + (CONT.ms ? ' | ms ' + CONT.ms.readyState : ''), k = onde + msg;
   if (diagJa.has(k) || diagJa.size > 8) return; diagJa.add(k);
   try { fetch('/api/diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ onde, msg }) }); } catch (e) {}
 }
@@ -324,7 +332,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301723'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301744'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2222,7 +2230,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301723');
+    const w = new Worker('mp3w.js?v=202611301744');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
