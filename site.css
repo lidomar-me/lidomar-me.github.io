@@ -979,3 +979,11 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .vit-novo{flex-basis:180px}
 @media(max-width:1000px){.vit-card,.vit-dest,.vit-dia,.vit-pl{flex-basis:calc(75% - 8px)}}
 @media(max-width:640px){.vit-card,.vit-dest,.vit-dia,.vit-pl{flex-basis:86%;grid-template-columns:120px minmax(0,1fr);align-items:start}.vit-dia h2,.vit-pl h2{font-size:22px}}
+
+.cur-top{position:relative;color:#C0392B;width:40px;height:40px}
+.cur-top svg{width:26px;height:26px}
+.cur-n{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C0392B;color:#fff;font:700 11px/18px var(--ui);text-align:center}
+.cur-capa{display:grid;place-items:center;background:linear-gradient(160deg,#F2C6C0,#C0392B);color:#fff}
+.cur-capa svg{width:42%;height:42%}
+.alb-capa.cur-capa{display:grid!important;place-items:center;padding:0}
+.alb-capa.cur-capa svg{position:static!important;inset:auto!important;width:40%;height:40%;margin:0;transform:none}

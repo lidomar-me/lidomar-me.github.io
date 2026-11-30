@@ -6,6 +6,7 @@ async function catalogo(env, url) {
   const t = await (await env.ASSETS.fetch(new URL('/data.js', url))).text();
   CAT = JSON.parse(t.slice(t.indexOf('{')).trim().replace(/;$/, '')); CAT_AT = Date.now(); return CAT;
 }
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export async function onRequestGet({ request, env, next }) {
   const res = await next();
@@ -14,8 +15,18 @@ export async function onRequestGet({ request, env, next }) {
     const url = new URL(request.url), D = await catalogo(env, url);
     let slug = url.searchParams.get('a');
     if (!slug) {
-      let cfg = null; try { const o = await env.MEDIA.get('docs/config.json'); cfg = o ? await o.json() : null; } catch (e) {}
-      slug = (cfg && cfg.tipo !== 'single' && cfg.album) || (D.destaque && D.destaque.album);
+      let cfg = null, alb = null;
+      try { const o = await env.MEDIA.get('docs/config.json'); cfg = o ? await o.json() : null; } catch (e) {}
+      try { const o = await env.MEDIA.get('docs/albuns.json'); alb = o ? await o.json() : null; } catch (e) {}
+      if (cfg && cfg.modo === 'fixo' && cfg.tipo === 'album' && cfg.album) slug = cfg.album;
+      else {
+        // mesmo sorteio do site: um álbum por dia, trocando às 9h (Brasília)
+        const oc = (alb && alb.edit) || {};
+        const L = (D.albuns || []).filter(a => a.status === 'publicado' && !(oc[a.slug] && oc[a.slug].oculto)).sort((x, y) => x.slug < y.slug ? -1 : 1);
+        const d = Math.floor((Date.now() - 3 * 3600e3 - 9 * 3600e3) / 864e5), r = rng(d * 131 + 17);
+        const ord = L.map(a => [r(), a]).sort((x, y) => x[0] - y[0]);
+        slug = ord.length ? ord[0][1].slug : (D.destaque && D.destaque.album);
+      }
     }
     const a = (D.albuns || []).find(x => x.slug === slug && x.status === 'publicado');
     if (!a) return res;
