@@ -1048,3 +1048,5 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .vit-dest .hero-meta,.vit-card .aviso{margin:0}
 .vit-novo{display:grid;grid-template-columns:1fr}
 @media(max-width:640px){.vit-card,.vit-dest,.vit-dia,.vit-pl{grid-template-columns:104px minmax(0,1fr);column-gap:14px;padding:14px}.vit-dest .vit-capa{max-width:none}.vit-dest h1{font-size:28px}.vit-dia h2,.vit-pl h2{font-size:22px}}
+.col-sobre .cap{max-width:760px}
+.col-sobre .cap{padding-top:0;margin-top:0}.col-sobre .secao-tit{margin-bottom:8px}
