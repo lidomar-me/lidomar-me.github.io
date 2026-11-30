@@ -645,10 +645,11 @@ function albumPg(slug) {
     ${a.sub ? `<p class="alb-sub">${esc(a.sub)}</p>` : ''}
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
-    ${a.single != null && VIVO.adm ? admSingle(a) : ''}
-    ${a.single == null && VIVO.adm && CF ? admAlbum(a) + (a.faixas.length || a.novo ? admFaixas(a) : '') : ''}
+
     ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
    </div></div>
+   ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
+   ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
    ${a.desc ? `<p class="alb-desc">${esc(a.desc)}</p>` : ''}
    ${ok && a.single == null ? avisoPrevia(a) : ''}
@@ -1209,7 +1210,7 @@ function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; aplicaOrdem(VIVO.config && VIVO.config.ordem); reHero(); reAlbum(); }, () => {});
   db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaAlbuns(v); reAlbum(); } }, () => {});
-  db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; if (VIVO.singles) Object.keys(VIVO.singles).forEach(k => { if (VIVO.singles[k] && VIVO.singles[k].novo) garanteSingle(k); }); SG.forEach((a, i) => singleSet(i, (VIVO.singles || D.singlesInfo || {})[a.titulo])); reAlbum(); }, () => {});
+  db.doc('site/singles').onSnapshot(s => { const v = s.exists ? s.data() : null; VIVO.singles = v && typeof v.lista === 'object' ? v.lista : null; if (VIVO.singles) Object.keys(VIVO.singles).forEach(k => { if (VIVO.singles[k] && VIVO.singles[k].novo) garanteSingle(k); }); const inf = infoSg(); SG.forEach((a, i) => singleSet(i, inf[a.titulo])); reAlbum(); }, () => {});
 }
 async function ligaAdminCF(pedido) {
   try {
@@ -1564,13 +1565,14 @@ function admSingle(a) {
    <span class="adm-status" id="admStatus" role="status"></span>
    <div class="adm-textos">
     <label>Descrição<textarea rows="3" maxlength="1200" data-sg-desc="${a.single}" placeholder="Vem do comentário das meta tags do MP3; pode editar">${esc(a.desc || '')}</textarea></label>
-    <label>Letra<textarea rows="8" maxlength="12000" data-sg-letra="${a.single}" placeholder="Vem da letra (USLT) das meta tags do MP3; pode editar">${esc(((copiaSg()[a.titulo] || {}).letra) || '')}</textarea></label>
+    <label>Letra<textarea rows="8" maxlength="12000" data-sg-letra="${a.single}" placeholder="Vem da letra (USLT) das meta tags do MP3; pode editar">${esc(((infoSg()[a.titulo] || {}).letra) || '')}</textarea></label>
     <button class="btn cheio" data-sg-textos="${a.single}" disabled>Salvar textos</button>
    </div></div>`;
 }
-const copiaSg = () => JSON.parse(JSON.stringify(VIVO.singles || D.singlesInfo || {}));
+const infoSg = () => { const base = D.singlesInfo || {}, doc = VIVO.singles || {}, m = {}; for (const k in base) m[k] = Object.assign({}, base[k]); for (const k in doc) { const x = doc[k] || {}; if (base[k] && x.novo) continue; m[k] = Object.assign({}, base[k] || {}, x); } return m; };
+const copiaSg = () => { const m = JSON.parse(JSON.stringify(VIVO.singles || {})); for (const k in m) if ((D.singlesInfo || {})[k] && m[k].novo) delete m[k]; return m; };
 function salvaSg(m, fim) {
-  VIVO.singles = m; SG.forEach((a, i) => singleSet(i, m[a.titulo])); if (!fim) reSingle(); status('Salvando…');
+  VIVO.singles = m; const inf = infoSg(); SG.forEach((a, i) => singleSet(i, inf[a.titulo])); if (!fim) reSingle(); status('Salvando…');
   VIVO.salvando = VIVO.salvando.then(() => VIVO.db.doc('site/singles').set({ lista: m })).then(() => { status('Salvo'); fim && fim(true); }, err => { erroPainel('salvar single', err); status('Não foi possível salvar: ' + ((err && err.message) || err)); fim && fim(false); });
 }
 /* MP3 acima de 128 kbps é convertido para 96 kbps antes de subir, para o site continuar leve */
@@ -1581,14 +1583,14 @@ async function mp3Leve(f, seg, aviso) {
 async function mp3LeveX(f, seg, aviso) {
   const kbps = seg ? f.size * 8 / seg / 1000 : 999;
   if (kbps <= 130 && f.size <= 12 * 1024 * 1024) return f;
-  aviso && aviso('Convertendo para 96 kbps…');
+  aviso && aviso('Convertendo para 128 kbps…');
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611300021');
-    w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 96 kbps… ' + Math.round(e.data.p * 100) + '%'); };
+    const w = new Worker('mp3w.js?v=202611300033');
+    w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
-    w.postMessage({ L, R, rate: ab.sampleRate, kbps: 96 });
+    w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
   });
 }
 const duracao = f => new Promise(r => { const x = new Audio(); x.preload = 'metadata'; x.onloadedmetadata = () => { r(x.duration || 0); URL.revokeObjectURL(x.src); }; x.onerror = () => r(0); x.src = URL.createObjectURL(f); });

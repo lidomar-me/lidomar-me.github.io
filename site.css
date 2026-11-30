@@ -885,3 +885,13 @@ html.trava{overflow:hidden}
 .na-tit{flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-size:15px}
 #naLista li{display:flex;align-items:center;gap:8px}
 .ns-campos select{padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-size:16px}
+
+.adm-zona{max-width:1000px;margin:18px auto 8px;padding:0 max(4vw,16px);display:flex;flex-direction:column;gap:14px}
+.adm-zona .adm-barra{margin:0;width:100%}
+.adm-zona .adm-alb{gap:12px}
+.adm-zona .ns-form{margin-top:6px}
+.adm-textos{display:flex;flex-direction:column;gap:10px;width:100%}
+.adm-textos label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.adm-textos textarea{padding:10px 12px;border-radius:10px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-size:16px}
+.adm-textos .btn{align-self:flex-start}
+@media(max-width:640px){.ns-capa{flex-direction:row;align-items:center}.ns-capa img{width:110px;flex:none}.adm-zona{padding:0 12px}}
