@@ -190,7 +190,10 @@ const au = $('#audio');
       if (ult > 2 && c < ult - 2 && c < 2) { let b = ''; try { for (let i = 0; i < au.buffered.length; i++) b += au.buffered.start(i).toFixed(1) + '-' + au.buffered.end(i).toFixed(1) + ' '; } catch (e) {} diag('volta-sozinho', 'de ' + ult.toFixed(1) + ' para ' + c.toFixed(1) + ' id=' + au.dataset.id + ' cont=' + CONT.on + ' buf=' + b + ' src=' + String(au.getAttribute('src')).slice(0, 30)); }
       ult = c;
     }, 500);
-    Object.defineProperty(au, 'currentTime', { get() { return dt.get.call(this); }, set(v) { if (ult > 2 && v < ult - 2 && v < 2) { const e = new Error('currentTime ' + (+ult).toFixed(1) + ' -> ' + v + ' id=' + au.dataset.id); setTimeout(() => diag('volta-tempo', e), 0); } dt.set.call(this, v); } });
+    Object.defineProperty(au, 'currentTime', { get() { return dt.get.call(this); }, set(v) {
+      // fluxo contínuo: pular para um ponto ainda não preparado recomeça o preparo a partir dali
+      if (CONT.on && !CONT.saltando) { let fim = 0; try { const B = this.buffered; fim = B.length ? B.end(B.length - 1) : 0; } catch (e) {} const t = tid(atual()), g = contSeg(t);
+        if (t && g && v > fim + 0.5 && v < g.fim) { CONT.saltando = true; const tocava = !this.paused; contInicia(t, v - g.ini); CONT.saltando = false; if (tocava) { const pr = this.play(); if (pr) pr.catch(() => {}); } return; } } if (ult > 2 && v < ult - 2 && v < 2) { const e = new Error('currentTime ' + (+ult).toFixed(1) + ' -> ' + v + ' id=' + au.dataset.id); setTimeout(() => diag('volta-tempo', e), 0); } dt.set.call(this, v); } });
     Object.defineProperty(au, 'src', { get() { return ds.get.call(this); }, set(v) { if (ult > 2 && !au.paused) { const e = new Error('src -> ' + String(v).slice(0, 60) + ' em ' + (+ult).toFixed(1) + ' id=' + au.dataset.id); setTimeout(() => diag('volta-src', e), 0); } ds.set.call(this, v); } });
     au.addEventListener('emptied', () => { if (ult > 2) diag('volta-emptied', 'emptied em ' + ult.toFixed(1) + ' id=' + au.dataset.id); });
     // linha do tempo dos primeiros 25 s de reprodução após abrir o app (uma vez por sessão)
@@ -269,7 +272,7 @@ function contFecha() {
   try { URL.revokeObjectURL(CONT.url); } catch (e) {}
   au.removeAttribute('src'); CONT.url = '';
 }
-function contInicia(t) {
+function contInicia(t, desde = 0) {
   contFecha();
   const ms = new MSX(), ger = ++CONT.ger;
   Object.assign(CONT, { on: true, ms, sb: null, url: URL.createObjectURL(ms), fila: Promise.resolve() });
@@ -280,7 +283,7 @@ function contInicia(t) {
     ok();
   }, { once: true }));
   au.src = CONT.url;
-  CONT.forca = null; contProdutor(ger, t);
+  CONT.forca = null; contProdutor(ger, t, desde);
   if (!store.get('contAviso', 0)) { store.set('contAviso', 1); setTimeout(() => toast('Reprodução contínua ativada: a música segue com o app em segundo plano'), 1500); }
 }
 function contDesiste(t, motivo) {   // se o navegador recusar o fluxo contínuo, volta ao modo normal no mesmo ponto
@@ -332,7 +335,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301751'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301753'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -355,7 +358,7 @@ async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadro
   L.set(cl.subarray(i0, Math.min(cl.length, i0 + n))); R.set(cr.subarray(i0, Math.min(cr.length, i0 + n)));
   return [L, R];
 }
-async function contProdutor(ger, t0) {
+async function contProdutor(ger, t0, desde = 0) {
   await CONT.pronto; const sb = CONT.sb; if (ger !== CONT.ger || !sb) return;
   let amostras = 0, primeiro = true;
   const vivo = () => { if (ger !== CONT.ger) throw new Error('fim'); };
@@ -412,8 +415,9 @@ async function contProdutor(ger, t0) {
     return k1;
   };
   try {
-    let X = await prep(t0), k = 0;
-    marca(t0, { ini: T(0), ent: T(0), fim: T(0) + X.Q.dur });
+    let X = await prep(t0), k = Math.max(0, Math.min(X.Q.offs.length - 10, Math.round(desde * X.Q.sr / 1152)));
+    const d0 = k * 1152 / X.Q.sr;   // começa no meio da faixa quando o ouvinte pulou para um ponto ainda não preparado
+    marca(t0, { ini: T(0) - d0, ent: T(0), fim: T(0) - d0 + X.Q.dur });
     for (;;) {
       vivo();
       if (CONT.forca) {   // o ouvinte (ou a fila) pediu outra faixa: começa ela logo depois do que já foi gerado
@@ -2242,7 +2246,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301751');
+    const w = new Worker('mp3w.js?v=202611301753');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
