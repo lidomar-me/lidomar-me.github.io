@@ -332,7 +332,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301744'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202611301751'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -360,7 +360,7 @@ async function contProdutor(ger, t0) {
   let amostras = 0, primeiro = true;
   const vivo = () => { if (ger !== CONT.ger) throw new Error('fim'); };
   const T = s => s / RATE + ENC_ATRASO;
-  let resto = new Uint8Array(0), quadros = 0;
+  let resto = new Uint8Array(0), quadros = 0, ADIANTE = 100;   // segundos produzidos à frente (o iPhone tem pouca memória para isso)
   const poe = async (L, R) => {
     const n = L.length;   // (o bloco é transferido ao codificador e fica vazio aqui)
     const b = await encoda(L, R, primeiro); primeiro = false; vivo();
@@ -374,14 +374,26 @@ async function contProdutor(ger, t0) {
     }
     resto = u.slice(i);
     // posição explícita de cada envio no fluxo (o Safari não avança sozinho no modo "sequence" com MP3)
-    if (i) { const pos = quadros * 1152 / RATE; await sbFaz(sb, () => { sb.timestampOffset = pos; sb.appendBuffer(u.subarray(0, i)); }); quadros += nq; }
+    if (i) {
+      const pos = quadros * 1152 / RATE, pedaco = u.subarray(0, i);
+      for (let tent = 0; ; tent++) {
+        try { await sbFaz(sb, () => { sb.timestampOffset = pos; sb.appendBuffer(pedaco); }); break; }
+        catch (e) {   // memória do iPhone cheia: libera o que já tocou, produz menos à frente e tenta de novo
+          if (!(e && e.name === 'QuotaExceededError') || tent > 30) throw e;
+          ADIANTE = Math.max(25, ADIANTE - 15); vivo();
+          if (au.currentTime > 8 && !sb.updating) { try { await sbFaz(sb, () => sb.remove(0, au.currentTime - 5)); } catch (e2) {} }
+          await new Promise(r => setTimeout(r, 2000)); vivo();
+        }
+      }
+      quadros += nq;
+    }
     amostras += n;
   };
   const espera = async () => {   // produz no máximo ~7 min à frente e libera o que já passou
     for (;;) {
       vivo(); const bf = sb.buffered, fim = bf.length ? bf.end(bf.length - 1) : 0, ini = bf.length ? bf.start(0) : 0;
-      if (au.currentTime - ini > 90 && !sb.updating) { try { await sbFaz(sb, () => sb.remove(0, au.currentTime - 60)); } catch (e) {} }
-      if (fim - au.currentTime < 420 || CONT.forca) return;
+      if (au.currentTime - ini > 40 && !sb.updating) { try { await sbFaz(sb, () => sb.remove(0, au.currentTime - 20)); } catch (e) {} }
+      if (fim - au.currentTime < ADIANTE || CONT.forca) return;
       await new Promise(r => setTimeout(r, 1500));
     }
   };
@@ -2230,7 +2242,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202611301744');
+    const w = new Worker('mp3w.js?v=202611301751');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
