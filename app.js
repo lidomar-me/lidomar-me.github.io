@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011524'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011536'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -610,18 +610,29 @@ au.addEventListener('pause', () => { if (!userPause && !au.ended && P.iniciou) p
 const retoma = () => { if (pendPlay && au.paused && !document.hidden) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => ui()); } };
 // Ligação pelo app Telefone (iPhone): o sistema interrompe o áudio sem avisar a pausa, e o player fica "tocando" parado.
 // 1) a API de sessão de áudio do Safari avisa quando a interrupção começa e termina; 2) ao voltar ao app, confere se o tempo anda.
-let interrompido = false, destravaT = null;
+let interrompido = false, destravaT = null, vigiaT0 = -1, vigiaDesde = 0, vigiaUlt = 0;
+function relanca(motivo) {   // o mesmo que o ouvinte apertar pausa e play
+  if (userPause || !P.iniciou) return;
+  vigiaUlt = Date.now();
+  let info = motivo;
+  try { info += ' rs' + au.readyState + ' ns' + au.networkState + (CONT.on ? ' cont' : '') + (document.hidden ? ' oculto' : '') + (navigator.audioSession ? ' sess-' + navigator.audioSession.state : ''); } catch (e) {}
+  diag('volta-travada', info);
+  try { au.pause(); } catch (e) {} userPause = false; pendPlay = true;
+  const pr = au.play(); if (pr) pr.then(() => { pendPlay = false; }).catch(() => ui());
+}
 function destrava(motivo) {
   if (userPause || !P.iniciou) return;
   if (au.paused) { if (pendPlay || interrompido) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => { pendPlay = true; ui(); }); } return; }
   const t0 = au.currentTime; clearTimeout(destravaT);
-  destravaT = setTimeout(() => {
-    if (userPause || au.paused || au.currentTime !== t0 || au.readyState < 2) return;
-    diag('volta-travada', motivo);
-    try { au.pause(); } catch (e) {} userPause = false;
-    const pr = au.play(); if (pr) pr.catch(() => { pendPlay = true; ui(); });
-  }, 1500);
+  destravaT = setTimeout(() => { if (!userPause && !au.paused && Math.abs(au.currentTime - t0) < 0.05) relanca(motivo); }, 2000);
 }
+// vigia: tocando para o player, mas o tempo parado há 4 s (ex.: depois de uma ligação pelo app Telefone) -> relança
+setInterval(() => {
+  if (userPause || au.paused || !P.iniciou || au.ended || au.seeking) { vigiaT0 = -1; return; }
+  const t = au.currentTime;
+  if (Math.abs(t - vigiaT0) > 0.05) { vigiaT0 = t; vigiaDesde = Date.now(); return; }
+  if (Date.now() - vigiaDesde > 4000 && Date.now() - vigiaUlt > 10000) relanca('vigia');
+}, 1000);
 try {
   const sess = navigator.audioSession;
   if (sess && sess.addEventListener) sess.addEventListener('statechange', () => {
@@ -2390,7 +2401,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612011524');
+    const w = new Worker('mp3w.js?v=202612011536');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
