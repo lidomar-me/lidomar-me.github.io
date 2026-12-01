@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011536'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011602'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -618,8 +618,16 @@ function relanca(motivo) {   // o mesmo que o ouvinte apertar pausa e play
   try { info += ' rs' + au.readyState + ' ns' + au.networkState + (CONT.on ? ' cont' : '') + (document.hidden ? ' oculto' : '') + (navigator.audioSession ? ' sess-' + navigator.audioSession.state : ''); } catch (e) {}
   diag('volta-travada', info);
   try { au.pause(); } catch (e) {} userPause = false; pendPlay = true;
-  const pr = au.play(); if (pr) pr.then(() => { pendPlay = false; }).catch(() => ui());
+  const recusou = err => {   // o iPhone só deixa voltar com um toque do ouvinte: o player fica em pausa de verdade, pronto para um toque
+    diag('volta-recusada', motivo + ' ' + ((err && err.name) || ''));
+    ui(); try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
+    if (!document.hidden) avisaVolta(); else avisoPend = true;
+  };
+  const pr = au.play(); if (pr) pr.then(() => { pendPlay = false; diag('volta-ok', motivo); }).catch(recusou);
 }
+let avisoPend = false;
+function avisaVolta() { avisoPend = false; if (au.paused && !userPause) toast('A música parou com a ligação.', { rot: 'Continuar', fn: alterna }); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && avisoPend) setTimeout(avisaVolta, 600); });
 function destrava(motivo) {
   if (userPause || !P.iniciou) return;
   if (au.paused) { if (pendPlay || interrompido) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => { pendPlay = true; ui(); }); } return; }
@@ -2401,7 +2409,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612011536');
+    const w = new Worker('mp3w.js?v=202612011602');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
