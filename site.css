@@ -1054,3 +1054,10 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .pl-sobre summary{cursor:pointer;font:700 15px/1.3 var(--ui);color:var(--tinta);opacity:.85;padding:8px 0;list-style:none}
 .pl-sobre summary::before{content:'＋ ';opacity:.7}.pl-sobre[open] summary::before{content:'－ '}
 .pl-sobre .cap{padding-top:0;margin-top:0}
+.pl-acoes{display:flex;align-items:center;gap:12px;flex:none}
+.pl-info-btn{width:44px;height:44px;font-size:20px;border-width:2px;opacity:.8}
+.mini-info{width:28px;height:28px;font-size:14px;margin-right:2px}
+.lin-acoes .info-btn{margin-right:2px}
+.fdia-acoes .info-btn,.fx-acoes .info-btn{width:34px;height:34px;font-size:16px}
+#infoLink{margin-top:14px;display:inline-flex}#infoLink[hidden]{display:none}
+.info-card #infoTxt{white-space:pre-line}

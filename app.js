@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011006'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011023'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -432,8 +432,8 @@ async function contProdutor(ger, t0, desde = 0) {
         const Y = await prep(nt);
         if (Y.Q.sr === RATE && Y.Q.dur > 30) {
           // 6 s finais de X sobre os 6 s iniciais de Y; a primeira batida de Y cai sobre a batida medida de X
-          const bA = X.t.mb && X.t.mb < X.Q.dur - 2 && X.t.mb > 20 ? X.t.mb : X.Q.dur - MIX, mA = Math.max(20, bA - Math.min(3, nt.bi || 0));
-          const D = Math.min(MIX, X.Q.dur - mA - 0.1);
+          const pl = mixPlano(X.t.mb && X.t.mb < X.Q.dur - 2 && X.t.mb > 20 ? X.t : Object.assign({}, X.t, { mb: 0 }), nt, X.Q.dur), mA = pl.ponto;
+          const D = Math.min(pl.D, X.Q.dur - mA - 0.1);
           const kA = Math.round(mA * RATE / 1152), kD = Math.round(D * RATE / 1152), kB = 0;
           k = await bloco(X, k, kA); if (CONT.forca) continue;
           await espera(); vivo();
@@ -521,8 +521,27 @@ const mixPode = t => MIXON && volOk && !CONT.on && /^p:/.test(P.origem || '') &&
 // ponto de entrada da mixagem: a batida da saída medida na análise, ou 6 s antes do fim
 // 6 s finais da que sai sobre os 6 s iniciais da que entra; a primeira batida da que entra cai numa batida da que sai
 const mixProx = () => tid(P.fila[P.i + 1]);
-const mixPonto = t => { const n = mixProx(), bi = n && n.completa && !n.of ? Math.min(3, n.bi || 0) : 0; return (t.completa && t.mb && !t.of ? t.mb : OF(t) + PV(t) - MIX) - bi; };
-const mixDur = () => MIX;
+// Transição dinâmica de 3 a 15 s, em compassos: andamentos que casam ganham 8 compassos, próximos 4, distantes 2.
+// O fim da transição cai no último som da faixa que sai (fs), para não deixar vazio entre as músicas.
+function mixPlano(t, n, dur) {
+  const o = t.bpf || t.bpm, i = n && (n.bpi || n.bpm), cheia = t.completa && !t.of && t.mb;
+  const fimSom = cheia ? Math.min(dur - 0.1, t.fs && t.fs > t.mb ? t.fs : t.mb + MIX) : dur - 0.3;
+  let D = MIX;
+  if (o && i) {
+    const r = [o / i, 2 * o / i, o / (2 * i)].reduce((a, b) => Math.abs(Math.log(b)) < Math.abs(Math.log(a)) ? b : a), d = Math.abs(Math.log(r));
+    const bar = 240 / o; let c = d < 0.02 ? 8 : d <= 0.06 ? 4 : 2; D = c * bar;
+    while (D > 15 && c > 1) { c /= 2; D = c * bar; }
+  }
+  D = Math.max(3, Math.min(15, D));
+  let ponto = fimSom - D;
+  if (cheia && o) { const bp = 60 / o; ponto = t.mb + Math.ceil((ponto - t.mb) / bp - 0.01) * bp; }   // fica na grade de batidas
+  const bi = n && n.completa && !n.of ? Math.min(3, n.bi || 0) : 0;
+  ponto = Math.max(20, ponto - bi);
+  D = Math.max(3, Math.min(15, fimSom - ponto, dur - ponto - 0.1));
+  return { ponto, D };
+}
+const mixPonto = t => mixPlano(t, mixProx(), OF(t) + PV(t)).ponto;
+const mixDur = t => mixPlano(t, mixProx(), OF(t) + PV(t)).D;
 // casamento de BPM: a próxima entra no andamento da que sai (sem mudar o tom) e volta ao natural depois
 function mixTaxa(t, n) {
   const o = t.bpf || t.bpm, i = n.bpi || n.bpm; if (!o || !i) return 1;
@@ -634,7 +653,7 @@ function ui() {
   $('#janRot').textContent = !P.iniciou ? 'FAIXA DO DIA' : on ? ('TOCANDO AGORA' + (id === faixaDoDia() ? ' · FAIXA DO DIA' : '')) : 'EM PAUSA';
   $('#plArt').src = art(t, 540); $('#plArt').alt = 'Arte de ' + t.title;
   $('#plTit').textContent = t.title; $('#plAlbum').textContent = nomeA(t.a);
-  const lk = $('#plLike'), ml = $('#miniLike'); lk.dataset.like = t.id; ml.dataset.like = t.id; marcaLike(lk, t.id); marcaLike(ml, t.id);
+  const lk = $('#plLike'), ml = $('#miniLike'); lk.dataset.like = t.id; ml.dataset.like = t.id; $('#plInfo').dataset.infoT = t.id; $('#miniInfo').dataset.infoT = t.id; marcaLike(lk, t.id); marcaLike(ml, t.id);
   $('#plShuf').setAttribute('aria-pressed', P.shuffle);
   const r = $('#plRep'); r.dataset.mode = P.rep; r.setAttribute('aria-pressed', P.rep !== 'off'); r.setAttribute('aria-label', 'Repetir: ' + { off: 'desligado', album: 'lista', um: 'esta faixa' }[P.rep]);
   $('#plDl').hidden = !t.download;
@@ -739,13 +758,31 @@ document.addEventListener('keydown', e => {
 }
 
 /* ---------------- Informações (meta tag da faixa, descritivo do álbum e da coletânea) ---------------- */
-function mostraInfo(tit, sub, txt) {
+function mostraInfo(tit, sub, txt, link) {
   let d = $('#infoDlg');
-  if (!d) { d = document.createElement('div'); d.id = 'infoDlg'; d.className = 'info-dlg'; d.innerHTML = '<div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTit"><button class="ic-btn info-x" aria-label="Fechar">' + icon('x') + '</button><span class="rot" id="infoSub"></span><h3 id="infoTit"></h3><p id="infoTxt"></p></div>'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('.info-x')) d.hidden = true; }); addEventListener('keydown', e => { if (e.key === 'Escape') d.hidden = true; }); }
-  $('#infoTit').textContent = tit; $('#infoSub').textContent = sub; $('#infoTxt').textContent = txt; d.hidden = false; d.querySelector('.info-x').focus();
+  if (!d) { d = document.createElement('div'); d.id = 'infoDlg'; d.className = 'info-dlg'; d.innerHTML = '<div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTit"><button class="ic-btn info-x" aria-label="Fechar">' + icon('x') + '</button><span class="rot" id="infoSub"></span><h3 id="infoTit"></h3><p id="infoTxt"></p><a class="btn contorno" id="infoLink" hidden></a></div>'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('.info-x')) d.hidden = true; }); addEventListener('keydown', e => { if (e.key === 'Escape') d.hidden = true; }); }
+  $('#infoTit').textContent = tit; $('#infoSub').textContent = sub; $('#infoTxt').textContent = txt;
+  const l = $('#infoLink'); if (link) { l.href = link[0]; l.textContent = link[1]; l.hidden = false; l.onclick = () => { d.hidden = true; try { fechaJanela(); } catch (e) {} }; } else l.hidden = true;
+  d.hidden = false; d.querySelector('.info-x').focus();
 }
+// Informação de uma faixa: a ficha do Caderno da Obra, quando existe; senão a meta tag da faixa e o descritivo do álbum
+function infoFaixa(t) {
+  const a = t.a, b = cadBase(a), C = b && b !== 'parabolas' ? CADS[b] : null, f = C && C.faixas && C.faixas[t.n];
+  const partes = [];
+  if (f) {
+    if (f.genero) partes.push(f.genero + (f.ato && f.ato !== f.titulo ? ' · ' + f.ato : ''));
+    if (f.tema) partes.push(f.tema);
+    if (f.direcao) partes.push(f.direcao);
+    if (f.funcao) partes.push(f.funcao);
+  }
+  if (!partes.length && t.desc) partes.push(t.desc);
+  if (!partes.length) partes.push([a.sub, a.desc].filter(Boolean).join('\n\n') || 'Faixa de ' + nomeA(a) + '.');
+  const link = b ? ['#' + b + (b === 'parabolas' ? '' : '-' + String(t.n).padStart(2, '0')), 'Ver no Caderno da Obra'] : [linkA(a), 'Ir para o ' + (a.single != null ? 'single' : 'álbum')];
+  mostraInfo(t.title, nomeA(a) + (a.single == null ? ' · faixa ' + t.n : ''), partes.join('\n\n'), link);
+}
+const infoBtn = id => `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(id)}" aria-label="Sobre esta faixa">i</span>`;
 function abreInfo(el) {
-  if (el.dataset.infoT) { const t = tid(el.dataset.infoT); if (t) mostraInfo(t.title, nomeA(t.a) + (t.a.single == null ? ' · faixa ' + t.n : ''), t.desc || ''); }
+  if (el.dataset.infoT) { const t = tid(el.dataset.infoT); if (t) infoFaixa(t); }
   else if (el.dataset.infoA) { const a = BY[el.dataset.infoA]; if (a) mostraInfo(a.titulo, a.coletanea ? 'Álbum · ' + COL[a.coletanea].titulo : (a.single != null ? 'Single' : 'Álbum'), [a.sub, a.desc].filter(Boolean).join('\n\n')); }
   else if (el.dataset.infoC) { const c = COL[el.dataset.infoC]; if (c) mostraInfo(c.titulo, 'Coletânea', [c.sub, c.desc].filter(Boolean).join('\n\n')); }
 }
@@ -965,7 +1002,7 @@ function linhaT(t, opts = {}) {
     ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
     <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.completa ? ' <i class="tag-comp">completa</i>' : ''}${t.sync ? ' <i class="tag-comp">letra</i>' : ''}</small></span>
     <span class="dur">${ok ? (t.dur || '') : ''}</span>
-    <span class="lin-acoes">${t.desc ? `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(t.id)}" aria-label="Sobre ${esc(t.title)}">i</span>` : ''}${ok ? likeBtn(t.id) + `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : ''}</span></li>`;
+    <span class="lin-acoes">${ok ? infoBtn(t.id) + likeBtn(t.id) + `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : ''}</span></li>`;
 }
 
 /* ---------------- Início ---------------- */
@@ -1017,7 +1054,7 @@ function home() {
 }
 function singleCard(s, i) {
   const a = SG[i];
-  const t = a.faixas && a.faixas[0], lk = t && tocavel(t) ? `<span class="ic-btn like sg-like" role="button" tabindex="0" data-like="${esc(t.id)}" aria-pressed="false" aria-label="Curtir">${icon('heart')}</span>` : '';
+  const t = a.faixas && a.faixas[0], lk = t && tocavel(t) ? infoBtn(t.id) + `<span class="ic-btn like sg-like" role="button" tabindex="0" data-like="${esc(t.id)}" aria-pressed="false" aria-label="Curtir">${icon('heart')}</span>` : '';
   return `<a class="alb-card" href="#a-${a.slug}">${capaImg(a, 320)}${lk}<b>${esc(a.titulo)}</b><span>Single · ${a.status === 'publicado' ? a.ano : 'em breve'}</span>${selo(a)}</a>`;
 }
 function curN() { const n = $('#curN'); if (n) { n.textContent = curtidas.size || ''; n.hidden = !curtidas.size; } }
@@ -1231,7 +1268,7 @@ function faixa(n) {
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
      <h1>${esc(t.title)}</h1>
      <p class="fx-meta"><b>${esc(t.parabola)}</b> · ${esc(t.estilo)} · ${t.dur}</p>
-     <div class="fx-acoes">${metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(t.title))}${likeBtn(id)}${shareBtn(id)}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
+     <div class="fx-acoes">${metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(t.title))}${infoBtn(id)}${likeBtn(id)}${shareBtn(id)}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
     </div>${t.imgBase ? `<img class="fx-ilu" src="${pImg(t, 540)}" alt="Ilustração de ${esc(t.title)}" width="220" height="220">` : `<span class="ph fx-ilu" aria-hidden="true">${WAVE}</span>`}</header>
    <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}>
@@ -1368,7 +1405,7 @@ function cxFaixa(C, n) {
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
      <h1>${esc(f.titulo)}</h1>
      <p class="fx-meta">${[f.ato && `<b>${esc(f.ato)}</b>`, f.genero && esc(f.genero), f.dur && esc(f.dur)].filter(Boolean).join(' · ')}</p>
-     <div class="fx-acoes">${t ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
+     <div class="fx-acoes">${t ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + infoBtn(id) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
     </div><img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220"></header>
    <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
@@ -1585,7 +1622,7 @@ function vitDia() {
   const d = tid(SORTE || sorteia());
   return `<article class="vit-card vit-dia"><a class="vit-capa" href="${linkT(d)}"><img src="${art(d, 540)}" alt="Arte de ${esc(d.title)}"></a>
    <div class="vit-txt"><div class="vit-cab"><span class="rot">Música sorteada para você</span><h2>${esc(d.title)}</h2></div><p class="orig">do álbum <a href="${linkA(d.a)}">${esc(nomeA(d.a))}</a></p>
-    <div class="fdia-acoes">${metal(44, `data-play-sorte="${esc(d.id)}"`, 'Tocar a música sorteada')}${likeBtn(d.id)}<button class="ic-btn" data-sortear aria-label="Sortear outra música">${icon('shuffle')}</button></div><p class="aviso">Uma nova música a cada vez que você abre o site</p></div></article>`;
+    <div class="fdia-acoes">${metal(44, `data-play-sorte="${esc(d.id)}"`, 'Tocar a música sorteada')}${infoBtn(d.id)}${likeBtn(d.id)}<button class="ic-btn" data-sortear aria-label="Sortear outra música">${icon('shuffle')}</button></div><p class="aviso">Uma nova música a cada vez que você abre o site</p></div></article>`;
 }
 function vitPlaylist(pl) {
   const ids = plIds(pl), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
@@ -2332,7 +2369,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612011006');
+    const w = new Worker('mp3w.js?v=202612011023');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

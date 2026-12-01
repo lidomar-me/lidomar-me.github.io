@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caladea:ital@0;1&family=Cinzel:wght@500;600&family=Inter:wght@400;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=202612011006">
+<link rel="stylesheet" href="site.css?v=202612011023">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/app-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -115,6 +115,7 @@
   <img id="miniArt" alt="" width="48" height="48">
   <span class="mini-txt"><b id="miniTit"></b><span id="miniArt2">Lidomar</span></span>
  </button>
+ <span class="info-btn mini-info" id="miniInfo" role="button" tabindex="0" aria-label="Sobre esta faixa">i</span>
  <button class="ic-btn" id="miniLike" aria-label="Curtir"><svg><use href="#i-heart"/></svg></button>
  <button class="ic-btn mini-pp" id="miniPP" aria-label="Tocar"><svg class="ico-play"><use href="#i-play"/></svg><svg class="ico-pause"><use href="#i-pause"/></svg></button>
  <button class="ic-btn mini-x" id="miniX" aria-label="Fechar o mini player" title="Fechar"><svg><use href="#i-x"/></svg></button>
@@ -153,7 +154,8 @@
   <div class="pl-capa"><img id="plArt" alt=""></div>
   <div class="pl-info">
    <div><h2 id="plTit"></h2><p id="plArtista">Lidomar</p></div>
-   <button class="ic-btn c44 like" id="plLike" aria-label="Curtir"><svg><use href="#i-heart"/></svg></button>
+   <span class="pl-acoes"><span class="info-btn pl-info-btn" id="plInfo" role="button" tabindex="0" aria-label="Sobre esta faixa">i</span>
+   <button class="ic-btn c44 like" id="plLike" aria-label="Curtir"><svg><use href="#i-heart"/></svg></button></span>
   </div>
   <div class="pl-barra">
    <input type="range" id="plSeek" min="0" max="1000" value="0" aria-label="Posição da faixa">
@@ -201,7 +203,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <audio id="audio" preload="none"></audio>
-<script src="data.js?v=202612011006"></script>
-<script src="app.js?v=202612011006"></script>
+<script src="data.js?v=202612011023"></script>
+<script src="app.js?v=202612011023"></script>
 </body>
 </html>
