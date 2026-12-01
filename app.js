@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011023'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011524'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -608,11 +608,32 @@ au.addEventListener('play', () => { userPause = false; });
 // Pausa que não veio do ouvinte (ditado por voz, ligação, outro app tocando): retoma quando ele voltar ao app
 au.addEventListener('pause', () => { if (!userPause && !au.ended && P.iniciou) pendPlay = true; });
 const retoma = () => { if (pendPlay && au.paused && !document.hidden) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => ui()); } };
-window.addEventListener('focus', retoma); window.addEventListener('pageshow', retoma);
+// Ligação pelo app Telefone (iPhone): o sistema interrompe o áudio sem avisar a pausa, e o player fica "tocando" parado.
+// 1) a API de sessão de áudio do Safari avisa quando a interrupção começa e termina; 2) ao voltar ao app, confere se o tempo anda.
+let interrompido = false, destravaT = null;
+function destrava(motivo) {
+  if (userPause || !P.iniciou) return;
+  if (au.paused) { if (pendPlay || interrompido) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => { pendPlay = true; ui(); }); } return; }
+  const t0 = au.currentTime; clearTimeout(destravaT);
+  destravaT = setTimeout(() => {
+    if (userPause || au.paused || au.currentTime !== t0 || au.readyState < 2) return;
+    diag('volta-travada', motivo);
+    try { au.pause(); } catch (e) {} userPause = false;
+    const pr = au.play(); if (pr) pr.catch(() => { pendPlay = true; ui(); });
+  }, 1500);
+}
+try {
+  const sess = navigator.audioSession;
+  if (sess && sess.addEventListener) sess.addEventListener('statechange', () => {
+    if (sess.state === 'interrupted') { if (!userPause && P.iniciou) { interrompido = true; pendPlay = true; } }
+    else if (interrompido) { interrompido = false; destrava('sessao-' + sess.state); }
+  });
+} catch (e) {}
+window.addEventListener('focus', () => { retoma(); destrava('foco'); }); window.addEventListener('pageshow', () => { retoma(); destrava('pageshow'); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (pendRec) { pendRec = false; recupera('error'); }
-  else retoma();
+  else { retoma(); destrava('visivel'); }
 });
 // Mantém o controle de mídia do celular (tela bloqueada e notificação) em dia
 ['play', 'playing', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, () => { try { navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; } catch (e) {} }));
@@ -2369,7 +2390,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612011023');
+    const w = new Worker('mp3w.js?v=202612011524');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
