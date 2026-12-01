@@ -337,7 +337,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612010922'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612011006'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1595,7 +1595,7 @@ function vitPlaylist(pl) {
 }
 function vitrine() {
   const pls = PLS();
-  return `<section class="vitrine"><div class="vit-trilho" tabindex="0" aria-label="Destaques e playlists">${vitDestaque()}${(() => { const v = pls.map(vitPlaylist), m = Math.min(v.length, Math.max(1, Math.floor(v.length / 2))); v.splice(m, 0, vitDia()); return v.join(''); })()}${VIVO.adm && CF ? `<article class="vit-card vit-novo"><button class="btn contorno" data-pl-novo>${icon('plus')}Nova playlist</button></article>` : ''}</div>
+  return `<section class="vitrine"><div class="vit-trilho" tabindex="0" aria-label="Destaques e playlists">${vitDestaque()}${(() => { const v = pls.map(vitPlaylist), m = Math.min(v.length, 2); v.splice(m, 0, vitDia()); return v.join(''); })()}${VIVO.adm && CF ? `<article class="vit-card vit-novo"><button class="btn contorno" data-pl-novo>${icon('plus')}Nova playlist</button></article>` : ''}</div>
    <div class="vit-nav"><button class="ic-btn" data-vit="-1" aria-label="Anterior">‹</button><div class="vit-pontos" id="vitPontos"></div><button class="ic-btn" data-vit="1" aria-label="Próximo">›</button></div></section>`;
 }
 function vitPontos() {
@@ -2332,7 +2332,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612010922');
+    const w = new Worker('mp3w.js?v=202612011006');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
