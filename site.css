@@ -1061,3 +1061,7 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .fdia-acoes .info-btn,.fx-acoes .info-btn{width:34px;height:34px;font-size:16px}
 #infoLink{margin-top:14px;display:inline-flex}#infoLink[hidden]{display:none}
 .info-card #infoTxt{white-space:pre-line}
+.cx-pill{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid currentColor;color:var(--tinta);font:700 15px/1 var(--ui);text-decoration:none;white-space:nowrap;margin:0 4px}
+.cx-pill svg{width:20px;height:20px}
+.alb-acoes .metal{margin-left:auto}
+@media(max-width:400px){.cx-pill{padding:0 12px;font-size:14px}}
