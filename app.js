@@ -339,7 +339,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612031119'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612031137'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1372,6 +1372,7 @@ function lyrRender(t) {
   box.dataset.id = t.id; lyrI = -2;
   const temTempo = L.some(x => x[0] != null);
   $('#lyrSinc').textContent = !temTempo ? '' : t.completa ? 'sincronizada' : 'sincronizada na prévia';
+  $('#plDica').hidden = !temTempo;
   const cad = $('#lyrCad'), cb = cadBase(t.a); cad.hidden = !cb; cad.href = cb ? '#' + cb + '-' + nn(t.n) : '#';
   box.innerHTML = jb.innerHTML = lyrHTML(L);
   box.scrollTop = jb.scrollTop = 0;
@@ -1395,6 +1396,8 @@ function lyrTempo() {
 });
 $('#lyrCorpo').addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; au.currentTime = OF(t) + +p.dataset.lt; lyrUser = 0; if (au.paused) au.play(); });
 ['wheel', 'touchmove'].forEach(ev => $('#lyrCorpo').addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
+$('#plDica').addEventListener('click', () => { $('#plLyr').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => $('#plDica').classList.toggle('some', e.isIntersecting)), { threshold: 0.25 }).observe($('#plLyr'));
 $('#lyrCad').addEventListener('click', e => { e.preventDefault(); const t = tid(atual()); const cb = t && cadBase(t.a); if (!cb) return; aba = 'letra'; fechaPlayer(); location.hash = cb + '-' + nn(t.n); });
 pl.addEventListener('click', e => {
   if (e.target.closest('[data-ver-fila]')) { if (mqWide.matches) pl.classList.add('ver-fila'); else pl.classList.add('fila-on'); filaRender(); }
@@ -2420,7 +2423,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612031119');
+    const w = new Worker('mp3w.js?v=202612031137');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

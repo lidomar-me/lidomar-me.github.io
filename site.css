@@ -1075,3 +1075,10 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .mt-c:hover{background:color-mix(in srgb,var(--tinta) 11%,transparent)}
 @media(max-width:360px){.mt-contato{grid-template-columns:1fr}}
 .menu-topo .mt-ic svg{color:#fff!important;opacity:1!important;stroke:none}
+/* Dica para a letra sincronizada (celular) */
+.pl-dica{display:none;margin:12px auto 0;flex-direction:column;align-items:center;gap:0;font:700 13px var(--ui);letter-spacing:.02em;color:var(--texto2);background:none;border:0;padding:6px 14px;transition:opacity .3s}
+.pl-dica svg{width:30px;height:30px;color:var(--destaque);animation:dicaPula 1.6s ease-in-out infinite}
+.pl-dica.some{opacity:0;pointer-events:none}
+@keyframes dicaPula{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@media (max-width:999px){.player.tem-lyr:not(.fila-on) .pl-dica:not([hidden]){display:flex}}
+@media (prefers-reduced-motion:reduce){.pl-dica svg{animation:none}}
