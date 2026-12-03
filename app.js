@@ -339,7 +339,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612030108'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612030817'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -608,8 +608,16 @@ au.addEventListener('error', () => recupera('error'));
 au.addEventListener('playing', () => { falhas = 0; pendPlay = false; });
 au.addEventListener('play', () => { userPause = false; });
 // Pausa que não veio do ouvinte (ditado por voz, ligação, outro app tocando): retoma quando ele voltar ao app
-au.addEventListener('pause', () => { if (!userPause && !au.ended && P.iniciou) pendPlay = true; });
-const retoma = () => { if (pendPlay && au.paused && !document.hidden) { pendPlay = false; const pr = au.play(); if (pr) pr.catch(() => ui()); } };
+au.addEventListener('pause', () => { if (!userPause && !au.ended && P.iniciou) { pendPlay = true; intIni('pausa-sistema'); } });
+// Trilha de interrupção: do momento em que o sistema pausa/interrompe até a música voltar (ou 3 min), sem dados pessoais
+const INT = { on: false, t0: 0, log: [], T: null };
+function intReg(ev) { if (!INT.on) return; let s = ''; try { s = ' vis=' + (document.hidden ? 0 : 1) + ' pausado=' + (au.paused ? 1 : 0) + ' t=' + au.currentTime.toFixed(1) + ' rs' + au.readyState + (CONT.on ? ' cont' : '') + (navigator.audioSession ? ' sess=' + navigator.audioSession.state : ''); } catch (e) {} INT.log.push(((Date.now() - INT.t0) / 1000).toFixed(1) + 's ' + ev + s); }
+function intIni(ev) { if (INT.on) { intReg(ev); return; } INT.on = true; INT.t0 = Date.now(); INT.log = []; intReg(ev); INT.T = setTimeout(() => intFim('sem-volta-3min'), 180000); }
+function intFim(ev) { if (!INT.on) return; intReg(ev); INT.on = false; clearTimeout(INT.T); diag('interrupcao', INT.log.join('\n')); }
+['play', 'playing', 'waiting', 'stalled', 'emptied', 'seeking', 'ended', 'error'].forEach(e => au.addEventListener(e, () => { intReg(e); if (e === 'playing' && INT.on) setTimeout(() => { if (!au.paused) intFim('voltou'); }, 1500); }));
+['focus', 'blur', 'pageshow', 'pagehide'].forEach(e => window.addEventListener(e, () => intReg(e)));
+document.addEventListener('visibilitychange', () => intReg(document.hidden ? 'oculto' : 'visivel'));
+const retoma = () => { if (pendPlay && au.paused && !document.hidden) { pendPlay = false; intReg('retoma-tenta'); const pr = au.play(); if (pr) pr.then(() => intReg('retoma-ok')).catch(e => { intReg('retoma-recusada ' + ((e && e.name) || '')); ui(); }); } };
 // Ligação pelo app Telefone (iPhone): o sistema interrompe o áudio sem avisar a pausa, e o player fica "tocando" parado.
 // 1) a API de sessão de áudio do Safari avisa quando a interrupção começa e termina; 2) ao voltar ao app, confere se o tempo anda.
 let interrompido = false, destravaT = null, vigiaT0 = -1, vigiaDesde = 0, vigiaUlt = 0;
@@ -618,7 +626,7 @@ function relanca(motivo) {   // o mesmo que o ouvinte apertar pausa e play — s
   vigiaUlt = Date.now();
   let info = motivo;
   try { info += ' rs' + au.readyState + ' ns' + au.networkState + (CONT.on ? ' cont' : '') + (document.hidden ? ' oculto' : '') + (navigator.audioSession ? ' sess-' + navigator.audioSession.state : ''); } catch (e) {}
-  diag('volta-travada', info);
+  diag('volta-travada', info); intReg('vigia-relanca ' + motivo);
   try { au.pause(); } catch (e) {} userPause = false; pendPlay = true;
   const recusou = err => {   // o iPhone só deixa voltar com um toque do ouvinte: o player fica em pausa de verdade, pronto para um toque
     diag('volta-recusada', motivo + ' ' + ((err && err.name) || ''));
@@ -639,7 +647,7 @@ function destrava(motivo) {
 // vigia: tocando para o player, mas o tempo parado há 4 s (ex.: depois de uma ligação pelo app Telefone) -> relança
 setInterval(() => {
   // em segundo plano não mexe: numa ligação do WhatsApp o próprio iPhone retoma a música ao desligar
-  if (document.hidden || userPause || au.paused || !P.iniciou || au.ended || au.seeking) { vigiaT0 = -1; return; }
+  if (document.hidden || userPause || au.paused || !P.iniciou || au.ended || au.seeking || interrompido) { vigiaT0 = -1; return; }
   const t = au.currentTime;
   if (Math.abs(t - vigiaT0) > 0.05) { vigiaT0 = t; vigiaDesde = Date.now(); return; }
   if (Date.now() - vigiaDesde > 4000 && Date.now() - vigiaUlt > 10000) relanca('vigia');
@@ -647,8 +655,8 @@ setInterval(() => {
 try {
   const sess = navigator.audioSession;
   if (sess && sess.addEventListener) sess.addEventListener('statechange', () => {
-    if (sess.state === 'interrupted') { if (!userPause && P.iniciou) { interrompido = true; pendPlay = true; } }
-    else if (interrompido) { interrompido = false; destrava('sessao-' + sess.state); }
+    if (sess.state === 'interrupted') { if (!userPause && P.iniciou) { interrompido = true; pendPlay = true; intIni('sessao-interrompida'); } }
+    else { intReg('sessao-' + sess.state); if (interrompido) { interrompido = false; destrava('sessao-' + sess.state); } }
   });
 } catch (e) {}
 window.addEventListener('focus', () => { retoma(); destrava('foco'); }); window.addEventListener('pageshow', () => { retoma(); destrava('pageshow'); });
@@ -673,7 +681,7 @@ function sessao(t) {
     const abs = u => new URL(u, location.href).href;
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Lidomar', album: nomeA(t.a),
       artwork: (src => [{ src, sizes: '540x540', type: /\.jpe?g/.test(src) ? 'image/jpeg' : /^data:image\/svg/.test(src) ? 'image/svg+xml' : 'image/webp' }])(abs(art(t, 540))) });
-    const h = { play: () => { const pr = au.play(); if (pr) pr.catch(() => {}); }, pause: () => pausa(), stop: () => pausa(), previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
+    const h = { play: () => { intReg('ms-play'); const pr = au.play(); if (pr) pr.catch(e => intReg('ms-play-recusado ' + ((e && e.name) || ''))); }, pause: () => { intIni('ms-pause'); pausa(); }, stop: () => { intIni('ms-stop'); pausa(); }, previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
     for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} }
   } catch (e) {}
 }
@@ -2412,7 +2420,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612030108');
+    const w = new Worker('mp3w.js?v=202612030817');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
