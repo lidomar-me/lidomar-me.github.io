@@ -1075,6 +1075,12 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 .mt-c:hover{background:color-mix(in srgb,var(--tinta) 11%,transparent)}
 @media(max-width:360px){.mt-contato{grid-template-columns:1fr}}
 .menu-topo .mt-ic svg{color:#fff!important;opacity:1!important;stroke:none}
+/* Rodapé: desenvolvedora */
+.rod-dev{margin-top:18px;padding-top:16px;border-top:1px solid var(--bordas);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px;font:500 12.5px var(--ui);color:var(--texto2)}
+.rod-dev b{font-weight:700;color:var(--texto)}
+.rod-wa{display:inline-flex;align-items:center;gap:7px;padding:7px 14px 7px 8px;border-radius:20px;background:#25D366;color:#fff!important;font:700 12.5px var(--ui);text-decoration:none}
+.rod-wa svg{width:20px;height:20px;color:#fff;fill:currentColor}
+.rod-wa:hover{filter:brightness(.94)}
 /* Dica para a letra sincronizada (celular) */
 .pl-dica{display:none;margin:12px auto 0;flex-direction:column;align-items:center;gap:0;font:700 13px var(--ui);letter-spacing:.02em;color:var(--texto2);background:none;border:0;padding:6px 14px;transition:opacity .3s}
 .pl-dica svg{width:30px;height:30px;color:var(--destaque);animation:dicaPula 1.6s ease-in-out infinite}
