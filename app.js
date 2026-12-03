@@ -339,7 +339,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612030106'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612030108'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1250,7 +1250,7 @@ function parabolas() {
     <h1 id="albTit">Parábolas</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">Álbum · ${PA.ano} · 12 faixas · 49 min · Caderno da Obra</p>
-    <div class="alb-acoes">${shareBtn('parabolas')}<button class="ic-btn" data-shuf-album="parabolas" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
+    <div class="alb-acoes">${shareBtn('parabolas')}<button class="ic-btn" data-shuf-album="parabolas" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadPdfBtn(BY.parabolas)}${metal(68, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
    </div></div>
    ${avisoPrevia(D.albuns.find(x => x.slug === 'parabolas'))}
    <ol class="lista">${rows}</ol>
@@ -2412,7 +2412,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612030106');
+    const w = new Worker('mp3w.js?v=202612030108');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
