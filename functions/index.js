@@ -8,7 +8,13 @@ async function catalogo(env, url) {
 }
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-export async function onRequestGet({ request, env, next }) {
+// A página é sempre revalidada, para o navegador e o app instalado pegarem a publicação mais recente.
+export async function onRequestGet(ctx) {
+  const r = await principal(ctx);
+  if (!(r.headers.get('content-type') || '').includes('text/html')) return r;
+  const x = new Response(r.body, r); x.headers.set('cache-control', 'no-cache, must-revalidate'); return x;
+}
+async function principal({ request, env, next }) {
   const res = await next();
   if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
   try {

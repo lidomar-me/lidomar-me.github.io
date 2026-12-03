@@ -339,7 +339,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612031151'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612031312'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2423,7 +2423,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612031151');
+    const w = new Worker('mp3w.js?v=202612031312');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2551,6 +2551,33 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
   document.addEventListener('click', e => { if (!box.hidden && !e.target.closest('#menuTopo')) fecha(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
   addEventListener('hashchange', fecha);
+}
+/* ---- Atualização automática: confere se há publicação nova e recarrega sem cortar a música ---- */
+{
+  const verDe = s => ((s || '').match(/app\.js\?v=(\d+)/) || [])[1] || '';
+  const minha = verDe((document.querySelector('script[src*="app.js"]') || {}).src);
+  let nova = '', ultima = 0, avisou = false;
+  const tocando = () => { try { if (navigator.mediaSession && navigator.mediaSession.playbackState === 'playing') return true; } catch (e) {} return !au.paused; };
+  const recarrega = () => { try { sessionStorage.setItem('lidoAtualizou', '1'); } catch (e) {} location.reload(); };
+  const aplica = () => {
+    if (!nova || nova === minha) return;
+    if (!tocando()) return recarrega();
+    if (!avisou) { avisou = true; toast('Há uma versão nova do site', { rot: 'Atualizar', fn: recarrega }); }
+  };
+  async function confere() {
+    if (!minha || Date.now() - ultima < 60e3) return aplica();
+    ultima = Date.now();
+    try { const r = await fetch('/?_v=' + Date.now(), { cache: 'no-store' }); if (r.ok) nova = verDe(await r.text()); } catch (e) {}
+    aplica();
+  }
+  addEventListener('focus', confere);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) confere(); });
+  addEventListener('pageshow', e => { if (e.persisted) confere(); });
+  au.addEventListener('pause', () => { if (nova && nova !== minha) setTimeout(() => { if (!tocando() && !document.hidden) recarrega(); }, 1500); });
+  setInterval(() => { if (!document.hidden) confere(); }, 10 * 60e3);
+  // virada do dia: o destaque do dia muda à meia-noite
+  const hoje = () => new Date().toDateString(); let dia = hoje();
+  setInterval(() => { if (hoje() !== dia) { dia = hoje(); if (!tocando() && !document.hidden) recarrega(); } }, 5 * 60e3);
 }
 curN();
 rota();
