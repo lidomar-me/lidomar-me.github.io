@@ -13,3 +13,6 @@
   Cache-Control: no-cache
 /index.html
   Cache-Control: no-cache
+/cadernos/*
+  Cache-Control: public, max-age=86400
+  Content-Disposition: attachment
