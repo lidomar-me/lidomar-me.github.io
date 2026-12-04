@@ -341,7 +341,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041021'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041113'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -791,8 +791,9 @@ $('#janFaixa').onclick = abrePlayer;
 $('#janLista').addEventListener('click', e => { const b = e.target.closest('[data-fid]'); if (b) tocaOuAlterna(b.dataset.fid); });
 $('#plMin').onclick = fechaPlayer;
 { let y0 = null, dy = 0, ok = false;
-  pl.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('input,.pl-lyr,.pl-fila,.fila')) { y0 = null; return; } const sc = e.target.closest('.pl-in'); ok = !sc || sc.scrollTop <= 0; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
-  pl.addEventListener('touchmove', e => { if (y0 == null || !ok) return; dy = e.touches[0].clientY - y0; if (dy > 0) { pl.style.transition = 'none'; pl.style.transform = `translateY(${dy}px)`; pl.style.opacity = String(Math.max(.4, 1 - dy / 600)); } }, { passive: true });
+  pl.addEventListener('touchstart', e => { if (e.touches.length !== 1 || e.target.closest('input,.pl-lyr,.pl-fila,.fila')) { y0 = null; return; } const sc = e.target.closest('.pl-in');   // só fecha arrastando se o player estiver no topo (quem rola é o próprio .player)
+    ok = pl.scrollTop <= 0 && (!sc || sc.scrollTop <= 0); y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  pl.addEventListener('touchmove', e => { if (y0 == null || !ok) return; if (pl.scrollTop > 0) { ok = false; dy = 0; pl.style.transform = ''; pl.style.opacity = ''; return; } dy = e.touches[0].clientY - y0; if (dy > 0) { pl.style.transition = 'none'; pl.style.transform = `translateY(${dy}px)`; pl.style.opacity = String(Math.max(.4, 1 - dy / 600)); } }, { passive: true });
   pl.addEventListener('touchend', () => { if (y0 == null) return; pl.style.transition = ''; if (dy > 110) { pl.style.transform = 'translateY(100%)'; setTimeout(() => { fechaPlayer(); pl.style.transform = ''; pl.style.opacity = ''; }, 180); } else { pl.style.transform = ''; pl.style.opacity = ''; } y0 = null; dy = 0; });
 }
 $('#plPP').onclick = alterna; $('#plPrev').onclick = anterior; $('#plNext').onclick = () => proxima();
@@ -2537,7 +2538,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612041021');
+    const w = new Worker('mp3w.js?v=202612041113');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
