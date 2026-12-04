@@ -1129,8 +1129,8 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .flp-n{opacity:.8;font-variant-numeric:tabular-nums}
 .flp-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:400 28px/1 var(--ui);cursor:pointer}
 .flp-palco{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 10px;overflow:hidden}
-.flp-caixa{width:100%;max-width:calc((100dvh - 150px) * 1.414);margin:auto}
-@media (orientation:portrait),(max-width:799px){.flp-caixa{max-width:calc((100dvh - 150px) * 0.707)}}
+.flp-caixa{width:100%;max-width:calc((100dvh - 150px) * var(--flp-r,.707) * 2);margin:auto}
+@media (orientation:portrait),(max-width:799px){.flp-caixa{max-width:calc((100dvh - 150px) * var(--flp-r,.707))}}
 .flp-livro{width:100%}
 .flp-pg{background:#fff;position:relative;overflow:hidden}
 .flp-pg img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;user-select:none}
