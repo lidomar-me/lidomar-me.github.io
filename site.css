@@ -1110,3 +1110,9 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
 @keyframes dicaPula{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
 @media (max-width:999px){.player.tem-lyr:not(.fila-on) .pl-dica:not([hidden]){display:flex}}
 @media (prefers-reduced-motion:reduce){.pl-dica svg{animation:none}}
+/* Celular com letra sincronizada: capa um pouco menor para o convite da letra aparecer sem rolar */
+@media (max-width:999px){
+ .player.tem-lyr .pl-capa{padding:6px 0 12px}
+ .player.tem-lyr .pl-capa img{width:min(100%,calc(100svh - 545px),472px);min-width:200px}
+ .player.tem-lyr .pl-topo{height:46px}
+}

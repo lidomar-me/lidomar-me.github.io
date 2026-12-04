@@ -341,7 +341,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612040856'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612040938'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -432,7 +432,7 @@ async function contProdutor(ger, t0, desde = 0) {
         if (ft && contPode(ft)) { X = await prep(ft); k = 0; marca(ft, { ini: T(amostras), ent: T(amostras), fim: T(amostras) + X.Q.dur }); continue; }
       }
       const nt = tid(P.fila[P.fila.indexOf(X.t.id) + 1]);
-      const mixar = MIXON && nt && contPode(nt) && /^p:/.test(P.origem || '') && X.Q.dur > 30 && X.Q.sr === RATE;
+      const mixar = MIXON && nt && contPode(nt) && P.rep !== 'um' && X.Q.dur > 30 && X.Q.sr === RATE;
       if (mixar) {
         const Y = await prep(nt);
         if (Y.Q.sr === RATE && Y.Q.dur > 30) {
@@ -522,7 +522,7 @@ const au2 = new Audio(); au2.preload = 'auto';
 const MIX = 6;
 const volOk = (() => { try { const a = new Audio(); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (e) { return false; } })();
 let mixT = null, mixPrep = '', mixIni = 0;
-const mixPode = t => MIXON && volOk && !CONT.on && /^p:/.test(P.origem || '') && P.rep !== 'um' && t && PV(t) > 25 && P.i < P.fila.length - 1 && tocavel(tid(P.fila[P.i + 1]));
+const mixPode = t => MIXON && volOk && !CONT.on && P.rep !== 'um' && t && PV(t) > 25 && P.i < P.fila.length - 1 && tocavel(tid(P.fila[P.i + 1]));
 // ponto de entrada da mixagem: a batida da saída medida na análise, ou 6 s antes do fim
 // 6 s finais da que sai sobre os 6 s iniciais da que entra; a primeira batida da que entra cai numa batida da que sai
 const mixProx = () => tid(P.fila[P.i + 1]);
@@ -537,12 +537,12 @@ function mixPlano(t, n, dur) {
     const bar = 240 / o; let c = d < 0.02 ? 8 : d <= 0.06 ? 4 : 2; D = c * bar;
     while (D > 15 && c > 1) { c /= 2; D = c * bar; }
   }
-  D = Math.max(3, Math.min(15, D));
+  D = Math.max(6, Math.min(15, D));   // no mínimo 6 s: a sobreposição precisa ser ouvida
   let ponto = fimSom - D;
   if (cheia && o) { const bp = 60 / o; ponto = t.mb + Math.ceil((ponto - t.mb) / bp - 0.01) * bp; }   // fica na grade de batidas
   const bi = n && n.completa && !n.of ? Math.min(3, n.bi || 0) : 0;
   ponto = Math.max(20, ponto - bi);
-  D = Math.max(3, Math.min(15, fimSom - ponto, dur - ponto - 0.1));
+  D = Math.max(Math.min(6, dur - ponto - 0.1), Math.min(15, fimSom - ponto, dur - ponto - 0.1));
   return { ponto, D };
 }
 const mixPonto = t => mixPlano(t, mixProx(), OF(t) + PV(t)).ponto;
@@ -1600,7 +1600,7 @@ document.addEventListener('click', e => {
 $('#plMix').onclick = () => {
   MIXON = !MIXON; store.set('mix', MIXON ? 1 : 0); marcaMix();
   if (!MIXON && mixT) mixPara();
-  toast(MIXON ? 'Mixagem ligada: nas playlists, uma música entra sobre a outra' : 'Mixagem desligada: as músicas tocam uma depois da outra');
+  toast(MIXON ? 'Mixagem ligada: no fim de cada música, a próxima entra por cima' : 'Mixagem desligada: as músicas tocam uma depois da outra');
 };
 function marcaMix() { const b = $('#plMix'); if (b) b.setAttribute('aria-pressed', MIXON); }
 marcaMix();
@@ -2518,7 +2518,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612040856');
+    const w = new Worker('mp3w.js?v=202612040938');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
