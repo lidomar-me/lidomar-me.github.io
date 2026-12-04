@@ -292,6 +292,17 @@ function contInicia(t, desde = 0) {
   }, { once: true }));
   au.src = CONT.url;
   CONT.forca = null; contProdutor(ger, t, desde);
+  // garantia: se em 7 s o fluxo novo não começou a tocar (com o app na tela), toca a faixa direto do arquivo
+  const c0 = Date.now();
+  setTimeout(() => {
+    if (ger !== CONT.ger || !CONT.on || au.paused || document.hidden || au.dataset.id !== t.id) return;
+    const g = contSeg(t), andou = g ? au.currentTime - g.ent : au.currentTime;
+    if (andou > 0.8) { CONT.retentou = null; return; }
+    let b = ''; try { for (let i = 0; i < au.buffered.length; i++) b += au.buffered.start(i).toFixed(1) + '-' + au.buffered.end(i).toFixed(1) + ' '; } catch (e) {}
+    diag('cont-nao-iniciou', 'id=' + t.id + ' rs' + au.readyState + ' ns' + au.networkState + ' t=' + au.currentTime.toFixed(2) + ' buf=' + b + ' seg=' + (g ? 'ok' : 'pend') + ' ms=' + (CONT.ms && CONT.ms.readyState) + ' ' + (Date.now() - c0) + 'ms');
+    if (CONT.retentou !== t.id) { CONT.retentou = t.id; contInicia(t, desde); const p = au.play(); if (p) p.catch(() => {}); return; }   // 1ª vez: refaz o fluxo
+    contDesiste(t);   // 2ª vez: toca direto do arquivo
+  }, 7000);
   if (!store.get('contAviso', 0)) { store.set('contAviso', 1); setTimeout(() => toast('Reprodução contínua ativada: a música segue com o app em segundo plano'), 1500); }
 }
 function contDesiste(t, motivo) {   // se o navegador recusar o fluxo contínuo, volta ao modo normal no mesmo ponto
@@ -343,7 +354,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041139'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041237'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2580,7 +2591,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612041139');
+    const w = new Worker('mp3w.js?v=202612041237');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
