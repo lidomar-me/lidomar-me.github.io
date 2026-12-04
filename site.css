@@ -1117,8 +1117,3 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
  .player.tem-lyr .pl-topo{height:46px}
 }
 #plSeek{touch-action:pan-y}
-/* Folhear o caderno (Flipsnack) */
-.alb-flip{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:9px 16px;border-radius:22px;background:color-mix(in srgb,var(--destaque) 14%,transparent);border:1.5px solid color-mix(in srgb,var(--destaque) 45%,transparent);color:var(--texto)!important;font:700 14px var(--ui);text-decoration:none}
-.alb-flip svg{width:18px;height:18px;color:var(--destaque)}
-.alb-flip small{font:600 12px var(--ui);color:var(--texto2)}
-.alb-flip:hover{background:color-mix(in srgb,var(--destaque) 22%,transparent)}
