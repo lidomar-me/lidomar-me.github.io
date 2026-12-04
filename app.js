@@ -252,7 +252,8 @@ function carrega(id, auto = true) {
   if (antes !== id) {
     au.dataset.id = id; fimGuard = false;
     const g = CONT.on && CONT.segs.get(t.id);
-    if (g) { if (!g.pend && (au.currentTime < g.ini - 0.3 || au.currentTime > g.fim)) { try { au.currentTime = g.ent; } catch (e) {} } }
+    if (g && !g.pend && (au.currentTime < g.ini - 0.3 || au.currentTime > g.fim) && !contTem(g.ent)) contInicia(t);   // (ex.: faixa anterior já descartada do fluxo)
+    else if (g) { if (!g.pend && (au.currentTime < g.ini - 0.3 || au.currentTime > g.fim)) { try { au.currentTime = g.ent; } catch (e) {} } }
     else if (contPode(t) && !(CONT.on && document.hidden && CONT.segs.size)) contInicia(t);
     else if (CONT.on && document.hidden) contAnexa(t, true);   // em segundo plano: emenda no fluxo atual
     else {
@@ -269,6 +270,7 @@ function carrega(id, auto = true) {
   sessao(t); ui(); janRender(); filaRender();
   segueCaderno(antes, id);
 }
+function contTem(s) { const bf = au.buffered; for (let i = 0; i < bf.length; i++) if (s >= bf.start(i) + 0.05 && s <= bf.end(i) - 1.5) return true; return false; }
 function contPode(t) {
   try { return !window.__semContinuo && !!MSX && t && t.completa && !t.of && /\.mp3(\?|$)/i.test(t.audio) && MSX.isTypeSupported('audio/mpeg'); } catch (e) { return false; }
 }
@@ -341,7 +343,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041127'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041139'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -504,7 +506,7 @@ function proxima(auto = false) {
 }
 function anterior() {
   if (!P.iniciou) return tocaDia();
-  if (au.currentTime - OF(tid(atual())) > 3 || P.i === 0) { au.currentTime = OF(tid(atual())); return; }
+  if (au.currentTime - OF(tid(atual())) > 3 || P.i === 0) { saltaPara(tid(atual()), 0); return; }
   P.i--; carrega(atual());
 }
 function setShuffle(on) {
@@ -769,12 +771,24 @@ const seekAplica = () => {   // aplica uma vez por gesto (change, pointerup e to
   if (!seeking || seekFeito) { seeking = false; return; }
   seekFeito = true; const t = tid(atual());
   seeking = false;
-  if (t) saltaPara(t, PV(t) * seek.value / 1000);
+  if (!t) return;
+  const x = PV(t) * seek.value / 1000, agora = (au.currentTime || 0) - OF(t);
+  if (Math.abs(x - agora) < 1.5) return tempo();   // toque sem mudar de lugar: não refaz nada
+  saltaPara(t, x);
 };
 seek.addEventListener('input', () => { seeking = true; seekFeito = false; seek.style.setProperty('--p', seek.value / 10 + '%'); $('#plCur').textContent = fmt(PV(tid(atual())) * seek.value / 1000); });
 seek.addEventListener('change', seekAplica);
 ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup', 'blur'].forEach(ev => seek.addEventListener(ev, () => setTimeout(seekAplica, 0), { passive: true }));
 ['pointerdown', 'touchstart'].forEach(ev => seek.addEventListener(ev, () => { seekFeito = false; }, { passive: true }));
+// rolar a tela começando o dedo na barra não é um salto: gesto vertical cancela, e a barra volta ao tempo atual
+{
+  let sx = 0, sy = 0;
+  seek.addEventListener('touchstart', e => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; }, { passive: true });
+  seek.addEventListener('touchmove', e => {
+    const p = e.touches[0], dx = Math.abs(p.clientX - sx), dy = Math.abs(p.clientY - sy);
+    if (dy > 12 && dy > dx * 1.2) { seekFeito = true; seeking = false; tempo(); }
+  }, { passive: true });
+}
 
 /* O caderno acompanha a música */
 let seguindo = false;
@@ -2566,7 +2580,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612041127');
+    const w = new Worker('mp3w.js?v=202612041139');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

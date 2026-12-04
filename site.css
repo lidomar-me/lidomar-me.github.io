@@ -1116,3 +1116,4 @@ h1 .info-btn{width:28px;height:28px;font-size:15px;margin-left:6px;vertical-alig
  .player.tem-lyr .pl-capa img{width:min(100%,calc(100svh - 545px),472px);min-width:200px}
  .player.tem-lyr .pl-topo{height:46px}
 }
+#plSeek{touch-action:pan-y}
