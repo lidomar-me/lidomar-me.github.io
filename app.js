@@ -341,7 +341,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041113'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041127'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -743,10 +743,38 @@ function tempo() {
   $('#plCur').textContent = fmt(c); $('#plDur').textContent = fmt(d);
   $('#miniBar').style.width = (p * 100) + '%';
 }
-let seeking = false;
+/* Salto no tempo (barra, letra): vai para a fonte que está tocando de fato.
+   No iPhone (fluxo contínuo), o trecho pedido pode já ter sido descartado (para trás) ou ainda não
+   ter sido gerado (para frente): aí o fluxo é refeito a partir do ponto escolhido. */
+function saltaPara(t, x) {
+  if (!t) return;
+  x = Math.max(0, Math.min(PV(t) - 0.3, x));
+  if (mixT) mixPara();
+  fimGuard = false;
+  const alvo = OF(t) + x;
+  if (CONT.on && contSeg(t)) {
+    const bf = au.buffered; let tem = false;
+    for (let i = 0; i < bf.length; i++) if (alvo >= bf.start(i) + 0.05 && alvo <= bf.end(i) - 1.5) tem = true;
+    if (tem) { try { au.currentTime = alvo; } catch (e) {} }
+    else {
+      const toc = !au.paused; EQJ.reset(); contInicia(t, x);
+      if (toc) { const p = au.play(); if (p) p.catch(() => {}); }
+    }
+  } else { try { au.currentTime = alvo; } catch (e) {} }
+  lyrUser = 0; lyrI = -2; try { lyrTempo(); } catch (e) {} tempo();
+}
+let seeking = false, seekFeito = false;
 const seek = $('#plSeek');
-seek.addEventListener('input', () => { seeking = true; seek.style.setProperty('--p', seek.value / 10 + '%'); $('#plCur').textContent = fmt(PV(tid(atual())) * seek.value / 1000); });
-seek.addEventListener('change', () => { const t = tid(atual()); if (t) { au.currentTime = OF(t) + Math.min(PV(t) - 0.3, PV(t) * seek.value / 1000); fimGuard = false; } seeking = false; });
+const seekAplica = () => {   // aplica uma vez por gesto (change, pointerup e touchend podem chegar juntos)
+  if (!seeking || seekFeito) { seeking = false; return; }
+  seekFeito = true; const t = tid(atual());
+  seeking = false;
+  if (t) saltaPara(t, PV(t) * seek.value / 1000);
+};
+seek.addEventListener('input', () => { seeking = true; seekFeito = false; seek.style.setProperty('--p', seek.value / 10 + '%'); $('#plCur').textContent = fmt(PV(tid(atual())) * seek.value / 1000); });
+seek.addEventListener('change', seekAplica);
+['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup', 'blur'].forEach(ev => seek.addEventListener(ev, () => setTimeout(seekAplica, 0), { passive: true }));
+['pointerdown', 'touchstart'].forEach(ev => seek.addEventListener(ev, () => { seekFeito = false; }, { passive: true }));
 
 /* O caderno acompanha a música */
 let seguindo = false;
@@ -1414,10 +1442,10 @@ function lyrTempo() {
   });
 }
 ['#janLyr'].forEach(sel => {
-  $(sel).addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; au.currentTime = OF(t) + +p.dataset.lt; lyrUser = 0; if (au.paused) au.play(); });
+  $(sel).addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; saltaPara(t, +p.dataset.lt); if (au.paused) au.play(); });
   ['wheel', 'touchmove'].forEach(ev => $(sel).addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
 });
-$('#lyrCorpo').addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; au.currentTime = OF(t) + +p.dataset.lt; lyrUser = 0; if (au.paused) au.play(); });
+$('#lyrCorpo').addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; saltaPara(t, +p.dataset.lt); if (au.paused) au.play(); });
 ['wheel', 'touchmove'].forEach(ev => $('#lyrCorpo').addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
 $('#plDica').addEventListener('click', () => { $('#plLyr').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => $('#plDica').classList.toggle('some', e.isIntersecting)), { threshold: 0, rootMargin: '0px 0px -58% 0px' })   // some só quando a letra já subiu até a parte de cima da tela.observe($('#plLyr'));
@@ -2538,7 +2566,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612041113');
+    const w = new Worker('mp3w.js?v=202612041127');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
