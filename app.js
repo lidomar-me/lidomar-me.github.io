@@ -354,7 +354,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041237'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041653'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1268,6 +1268,7 @@ function albumPg(slug) {
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
 
     ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadBase(a) ? `<a class="cx-pill" href="#${cadBase(a)}" aria-label="Abrir o Caderno da Obra">${icon('book')}<span>Caderno<span class="cx-mais"> da Obra</span></span></a>` : ''}${cadPdfBtn(a)}${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
+    ${ok && a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear o Caderno da Obra</span><small>como um livro</small></button>` : ''}
    </div></div>
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
    ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
@@ -2591,7 +2592,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612041237');
+    const w = new Worker('mp3w.js?v=202612041653');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2719,6 +2720,62 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
   document.addEventListener('click', e => { if (!box.hidden && !e.target.closest('#menuTopo')) fecha(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
   addEventListener('hashchange', fecha);
+}
+/* ---- Folhear: o Caderno da Obra como livro, dentro do site ----
+   As páginas são imagens geradas do PDF (cadernos/folhear/<slug>/NN.webp) e mapa.json traz os links
+   de cada página (para o site, para fora ou para outra página do caderno). Efeito de página: StPageFlip (MIT). */
+{
+  let PF = null, aberto = null;
+  const carregaLib = () => window.St ? Promise.resolve() : new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'vendor/page-flip.browser.js'; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
+  function fecha(volta) {
+    if (!aberto) return;
+    try { PF && PF.destroy(); } catch (e) {} PF = null;
+    aberto.remove(); aberto = null; document.documentElement.classList.remove('flp-on');
+    if (volta && history.state && history.state.folhear) history.back();
+  }
+  window.addEventListener('popstate', () => fecha(false));
+  async function abre(a) {
+    if (aberto) return;
+    const base = a.folhear.replace(/\/?$/, '/');
+    const el = document.createElement('div'); el.className = 'flp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Folhear o Caderno da Obra');
+    el.style.setProperty('--flp-bg', (a.cores && a.cores[3]) || '#1d1a16'); el.style.setProperty('--flp-ac', (a.cores && a.cores[0]) || '#d9a75c');
+    el.innerHTML = `<div class="flp-cab"><b>${esc(a.titulo)}</b><span class="flp-n">…</span><button class="flp-x" aria-label="Fechar">×</button></div>
+      <div class="flp-palco"><div class="flp-caixa"><div class="flp-livro"></div></div><p class="flp-carr">Abrindo o caderno…</p></div>
+      <div class="flp-pe"><button class="flp-ant" aria-label="Página anterior">‹</button><span>Arraste o canto da página ou use as setas</span><button class="flp-prox" aria-label="Próxima página">›</button></div>`;
+    document.body.appendChild(el); aberto = el; document.documentElement.classList.add('flp-on');
+    history.pushState({ folhear: a.slug }, '');
+    el.querySelector('.flp-x').onclick = () => fecha(true);
+    try {
+      const [M] = await Promise.all([fetch(base + 'mapa.json').then(r => r.json()), carregaLib()]);
+      if (aberto !== el) return;
+      const livro = el.querySelector('.flp-livro');
+      const pags = M.pags.map((p, i) => {
+        const d = document.createElement('div'); d.className = 'flp-pg';
+        d.innerHTML = `<img alt="Página ${i + 1}" data-src="${base}${String(i + 1).padStart(2, '0')}.webp" draggable="false">` +
+          p.l.map(([x, y, w, h, alvo]) => `<a class="flp-l" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" ${alvo.u ? `href="${esc(alvo.u)}"` : `href="#" data-pg="${alvo.p}"`} aria-label="Link"></a>`).join('');
+        livro.appendChild(d); return d;
+      });
+      const mostra = i => { for (let k = Math.max(0, i - 2); k <= Math.min(pags.length - 1, i + 4); k++) { const im = pags[k].querySelector('img'); if (!im.src) im.src = im.dataset.src; } };
+      mostra(0);
+      const p0 = M.pags[0];
+      PF = new St.PageFlip(livro, { width: p0.w, height: p0.h, size: 'stretch', minWidth: 240, maxWidth: p0.w, minHeight: 340, maxHeight: p0.h, showCover: true, usePortrait: true, mobileScrollSupport: false, maxShadowOpacity: 0.45, flippingTime: 700 });
+      PF.loadFromHTML(pags);
+      const conta = () => { const i = PF.getCurrentPageIndex(); el.querySelector('.flp-n').textContent = (i + 1) + ' / ' + M.n; mostra(i); };
+      PF.on('flip', conta); PF.on('changeOrientation', conta); conta();
+      el.querySelector('.flp-carr').remove();
+      el.querySelector('.flp-ant').onclick = () => PF.flipPrev();
+      el.querySelector('.flp-prox').onclick = () => PF.flipNext();
+      livro.addEventListener('click', e => {
+        const l = e.target.closest('.flp-l'); if (!l) return; e.preventDefault(); e.stopPropagation();
+        if (l.dataset.pg != null) { const p = +l.dataset.pg; mostra(p); PF.flip(p); return; }
+        const u = l.getAttribute('href'), m = u.match(/^https?:\/\/(www\.)?lidomar\.me\/?(#.*)?$/);
+        if (m) { fecha(true); setTimeout(() => { location.hash = m[2] || '#inicio'; }, 60); }
+        else window.open(u, '_blank', 'noopener');
+      }, true);
+    } catch (e) { diag('folhear', e); el.querySelector('.flp-palco').innerHTML = '<p class="flp-carr">Não foi possível abrir o caderno agora.</p>'; }
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-folhear]'); if (!b) return; const a = ALB.find(x => x.slug === b.dataset.folhear); if (a) abre(a); });
+  document.addEventListener('keydown', e => { if (!aberto || !PF) return; if (e.key === 'ArrowRight') PF.flipNext(); else if (e.key === 'ArrowLeft') PF.flipPrev(); else if (e.key === 'Escape') fecha(true); });
 }
 /* ---- Atualização automática: confere se há publicação nova e recarrega sem cortar a música ---- */
 {
