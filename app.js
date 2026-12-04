@@ -341,7 +341,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612040938'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041021'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -432,24 +432,26 @@ async function contProdutor(ger, t0, desde = 0) {
         if (ft && contPode(ft)) { X = await prep(ft); k = 0; marca(ft, { ini: T(amostras), ent: T(amostras), fim: T(amostras) + X.Q.dur }); continue; }
       }
       const nt = tid(P.fila[P.fila.indexOf(X.t.id) + 1]);
-      const mixar = MIXON && nt && contPode(nt) && P.rep !== 'um' && X.Q.dur > 30 && X.Q.sr === RATE;
+      // (os arquivos podem ser 44,1 ou 48 kHz: o PCM sai sempre em RATE, e os quadros contam na taxa de cada arquivo)
+      const mixar = MIXON && nt && contPode(nt) && P.rep !== 'um' && X.Q.dur > 30;
       if (mixar) {
         const Y = await prep(nt);
-        if (Y.Q.sr === RATE && Y.Q.dur > 30) {
-          // 6 s finais de X sobre os 6 s iniciais de Y; a primeira batida de Y cai sobre a batida medida de X
+        if (Y.Q.dur > 30) {
+          // final de X sobre o começo de Y; a primeira batida de Y cai sobre a batida medida de X
           const pl = mixPlano(X.t.mb && X.t.mb < X.Q.dur - 2 && X.t.mb > 20 ? X.t : Object.assign({}, X.t, { mb: 0 }), nt, X.Q.dur), mA = pl.ponto;
-          const D = Math.min(pl.D, X.Q.dur - mA - 0.1);
-          const kA = Math.round(mA * RATE / 1152), kD = Math.round(D * RATE / 1152), kB = 0;
+          const D = Math.min(pl.D, X.Q.dur - mA - 0.1, Y.Q.dur - 5);
+          const qx = 1152 / X.Q.sr, qy = 1152 / Y.Q.sr;
+          const kA = Math.round(mA / qx), kD = Math.round(D / qx), kDy = Math.round(D / qy), kB = 0;
           k = await bloco(X, k, kA); if (CONT.forca) continue;
           await espera(); vivo();
-          const [LA, RA] = await pcmQuadros(X, kA, kA + kD), [LB, RB] = await pcmQuadros(Y, kB, kB + kD); vivo();
-          const n = LA.length;
-          for (let i = 0; i < n; i++) { const x = i / n, a = Math.cos(x * Math.PI / 2), b = Math.sin(x * Math.PI / 2); LA[i] = LA[i] * a + LB[i] * b; RA[i] = RA[i] * a + RB[i] * b; }
-          const ent = T(amostras), aB = kB * 1152 / RATE;
+          const [LA, RA] = await pcmQuadros(X, kA, kA + kD), [LB, RB] = await pcmQuadros(Y, kB, kB + kDy); vivo();
+          const fy = RATE * qy, kE = Math.floor(Math.min(LA.length, LB.length) / fy);   // termina num quadro inteiro de Y
+          const [MA, MB] = mixaPCM(LA, RA, LB, RB, Math.round(kE * fy)), nm = MA.length;
+          const ent = T(amostras), aB = kB * qy;
           const sx = CONT.segs.get(X.t.id); if (sx) sx.fim = ent;
           marca(nt, { ini: ent - aB, ent, fim: ent - aB + Y.Q.dur });
-          await poe(LA, RA);
-          X = Y; k = kB + kD; continue;
+          await poe(MA, MB);
+          X = Y; k = kB + Math.round(nm / fy); continue;
         }
       }
       k = await bloco(X, k, X.Q.offs.length); if (CONT.forca) continue;
@@ -537,13 +539,30 @@ function mixPlano(t, n, dur) {
     const bar = 240 / o; let c = d < 0.02 ? 8 : d <= 0.06 ? 4 : 2; D = c * bar;
     while (D > 15 && c > 1) { c /= 2; D = c * bar; }
   }
-  D = Math.max(6, Math.min(15, D));   // no mínimo 6 s: a sobreposição precisa ser ouvida
+  D = Math.max(8, Math.min(15, D));   // no mínimo 8 s: a sobreposição precisa ser ouvida
   let ponto = fimSom - D;
   if (cheia && o) { const bp = 60 / o; ponto = t.mb + Math.ceil((ponto - t.mb) / bp - 0.01) * bp; }   // fica na grade de batidas
   const bi = n && n.completa && !n.of ? Math.min(3, n.bi || 0) : 0;
   ponto = Math.max(20, ponto - bi);
-  D = Math.max(Math.min(6, dur - ponto - 0.1), Math.min(15, fimSom - ponto, dur - ponto - 0.1));
+  D = Math.max(Math.min(8, dur - ponto - 0.1), Math.min(15, fimSom - ponto, dur - ponto - 0.1));
   return { ponto, D };
+}
+/* Curvas da transição (no estilo das mixagens automáticas):
+   volume em S (a que sai começa a cair devagar, a que entra sobe devagar, as duas se cruzam no meio)
+   e troca de graves no meio: até a metade o grave é da que sai; depois, da que entra (evita embolar o baixo). */
+const mixS = x => x * x * (3 - 2 * x);
+const mixGr = x => mixS(Math.min(1, Math.max(0, (x - 0.42) / 0.16)));   // 0 → 1 entre 42% e 58% da transição
+function mixaPCM(LA, RA, LB, RB, nn) {   // mistura B sobre A (no lugar de A)
+  const n = Math.min(LA.length, LB.length, nn || 1e12), al = 1 - Math.exp(-2 * Math.PI * 180 / RATE);
+  let la = 0, ra = 0, lb = 0, rb = 0;
+  for (let i = 0; i < n; i++) {
+    const x = i / n, s = mixS(x), ga = Math.cos(s * Math.PI / 2), gb = Math.sin(s * Math.PI / 2), w = mixGr(x);
+    la += al * (LA[i] - la); ra += al * (RA[i] - ra); lb += al * (LB[i] - lb); rb += al * (RB[i] - rb);
+    // A: agudos com ga, graves com ga até a troca; B: agudos com gb, graves só depois da troca
+    LA[i] = (LA[i] - la) * ga + la * ga * (1 - w) + (LB[i] - lb) * gb + lb * Math.max(gb, 0.7) * w;
+    RA[i] = (RA[i] - ra) * ga + ra * ga * (1 - w) + (RB[i] - rb) * gb + rb * Math.max(gb, 0.7) * w;
+  }
+  return [LA.subarray(0, n), RA.subarray(0, n)];
 }
 const mixPonto = t => mixPlano(t, mixProx(), OF(t) + PV(t)).ponto;
 const mixDur = t => mixPlano(t, mixProx(), OF(t) + PV(t)).D;
@@ -573,7 +592,7 @@ function mixInicia(t) {
   clearInterval(mixT);
   mixT = setInterval(() => {
     const s = (Date.now() - t0) / 1000, k = Math.min(1, s / D);
-    au.volume = Math.sin(k * Math.PI / 2); au2.volume = Math.cos(k * Math.PI / 2);
+    const sk = mixS(k); au.volume = Math.sin(sk * Math.PI / 2); au2.volume = Math.cos(sk * Math.PI / 2);
     if (k >= 1 || au2.currentTime >= fim2) { try { au2.pause(); } catch (e) {} au2.volume = 0; }
     // depois da mixagem, o andamento volta ao natural em 8 s
     const kr = Math.min(1, Math.max(0, (s - D) / 8)); au.playbackRate = taxa + (1 - taxa) * kr;
@@ -2518,7 +2537,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612040938');
+    const w = new Worker('mp3w.js?v=202612041021');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
