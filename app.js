@@ -341,7 +341,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612040727'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612040749'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -372,6 +372,7 @@ async function contProdutor(ger, t0, desde = 0) {
   let resto = new Uint8Array(0), quadros = 0, ADIANTE = 100;   // segundos produzidos à frente (o iPhone tem pouca memória para isso)
   const poe = async (L, R) => {
     const n = L.length;   // (o bloco é transferido ao codificador e fica vazio aqui)
+    try { eqPCM(L, R); } catch (e) {}
     const b = await encoda(L, R, primeiro); primeiro = false; vivo();
     // o Safari só aceita quadros MP3 inteiros em cada envio: manda até o último quadro completo e guarda o resto
     const u = new Uint8Array(resto.length + b.length); u.set(resto); u.set(b, resto.length);
@@ -1603,6 +1604,98 @@ $('#plMix').onclick = () => {
 };
 function marcaMix() { const b = $('#plMix'); if (b) b.setAttribute('aria-pressed', MIXON); }
 marcaMix();
+/* ---- Equalizador: presets de estilo + 5 canais ----
+   Computador/Android: filtros do navegador no caminho do áudio.
+   iPhone (fluxo contínuo): o mesmo filtro é aplicado no som decodificado antes de virar o fluxo,
+   sem passar pelo processador de áudio do navegador (que pararia em segundo plano). */
+const EQB = [['lowshelf', 60, '60'], ['peaking', 250, '250'], ['peaking', 1000, '1k'], ['peaking', 4000, '4k'], ['highshelf', 12000, '12k']];
+const EQP = { original: ['Original', [0, 0, 0, 0, 0]], graves: ['Graves', [6, 3, 0, 0, 1]], voz: ['Voz', [-2, -1, 3, 4, 1]], acustico: ['Acústico', [2, 0, 1, 3, 3]], noite: ['Noite', [-3, 0, 0, -1, -4]], pers: ['Personalizado', null] };
+const EQ = { p: store.get('eqP', 'original'), pers: store.get('eqV', [0, 0, 0, 0, 0]) };
+if (!EQP[EQ.p]) EQ.p = 'original';
+const eqGanhos = () => (EQ.p === 'pers' ? EQ.pers : EQP[EQ.p][1]).map(Number);
+const eqAtivo = () => eqGanhos().some(g => g);
+const eqPre = () => Math.pow(10, -Math.max(0, ...eqGanhos()) * 0.8 / 20);   // folga para não distorcer
+function eqCoef(tipo, f, g, fs) {   // filtros RBJ (os mesmos do navegador)
+  const A = Math.pow(10, g / 40), w = 2 * Math.PI * f / fs, cs = Math.cos(w), sn = Math.sin(w);
+  let b0, b1, b2, a0, a1, a2;
+  if (tipo === 'peaking') { const al = sn / 2; b0 = 1 + al * A; b1 = -2 * cs; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cs; a2 = 1 - al / A; }
+  else {
+    const al = sn / 2 * Math.SQRT2, r = 2 * Math.sqrt(A) * al;
+    if (tipo === 'lowshelf') { b0 = A * ((A + 1) - (A - 1) * cs + r); b1 = 2 * A * ((A - 1) - (A + 1) * cs); b2 = A * ((A + 1) - (A - 1) * cs - r); a0 = (A + 1) + (A - 1) * cs + r; a1 = -2 * ((A - 1) + (A + 1) * cs); a2 = (A + 1) + (A - 1) * cs - r; }
+    else { b0 = A * ((A + 1) + (A - 1) * cs + r); b1 = -2 * A * ((A - 1) + (A + 1) * cs); b2 = A * ((A + 1) + (A - 1) * cs - r); a0 = (A + 1) - (A - 1) * cs + r; a1 = 2 * ((A - 1) - (A + 1) * cs); a2 = (A + 1) - (A - 1) * cs - r; }
+  }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+const EQJ = { st: null, reset() { this.st = null; } };
+function eqPCM(L, R) {   // aplica no PCM do fluxo contínuo (estado preservado entre blocos)
+  if (!eqAtivo()) { EQJ.st = null; return; }
+  const gs = eqGanhos(), pre = eqPre(), cf = EQB.map((b, i) => gs[i] ? eqCoef(b[0], b[1], gs[i], RATE) : null).filter(Boolean);
+  if (!EQJ.st || EQJ.st.length !== cf.length * 2) EQJ.st = Array.from({ length: cf.length * 2 }, () => [0, 0]);
+  [L, R].forEach((X, c) => {
+    for (let i = 0; i < X.length; i++) X[i] *= pre;
+    cf.forEach((k, j) => {
+      const s = EQJ.st[j * 2 + c], [b0, b1, b2, a1, a2] = k; let z1 = s[0], z2 = s[1];
+      for (let i = 0; i < X.length; i++) { const x = X[i], y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; X[i] = y; }
+      s[0] = z1; s[1] = z2;
+    });
+  });
+}
+let EQG = null;
+function eqGrafo() {   // computador/Android: cria o caminho de áudio só quando o ouvinte usa o equalizador
+  if (EQG || MSX) return EQG;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  try {
+    const ctx = new AC(), pre = ctx.createGain();
+    const fs = EQB.map(b => { const f = ctx.createBiquadFilter(); f.type = b[0]; f.frequency.value = b[1]; f.Q.value = 1; return f; });
+    [pre, ...fs].reduce((a, b) => (a.connect(b), b)).connect(ctx.destination);
+    [au, au2].forEach(el => { ctx.createMediaElementSource(el).connect(pre); ['play', 'playing'].forEach(ev => el.addEventListener(ev, () => { if (ctx.state !== 'running') ctx.resume().catch(() => {}); })); });
+    ctx.resume().catch(() => {});
+    EQG = { ctx, pre, fs };
+  } catch (e) { diag('eq', e); EQG = null; }
+  return EQG;
+}
+let eqT = null;
+function eqAplica(reinicia) {
+  const gs = eqGanhos();
+  if (EQG) { const t = EQG.ctx.currentTime; EQG.pre.gain.setTargetAtTime(eqPre(), t, 0.05); EQG.fs.forEach((f, i) => f.gain.setTargetAtTime(gs[i], t, 0.05)); }
+  else if (eqAtivo() && !MSX) { eqGrafo(); if (EQG) return eqAplica(false); }
+  if (reinicia && CONT.on) {   // iPhone: refaz o fluxo a partir do ponto atual para o ajuste valer na hora
+    clearTimeout(eqT);
+    eqT = setTimeout(() => {
+      const t = tid(atual()); if (!CONT.on || !t || !contSeg(t)) return;
+      const pos = Math.max(0, au.currentTime - OF(t)), toc = !au.paused;
+      EQJ.reset(); contInicia(t, pos);
+      if (toc) { const p = au.play(); if (p) p.catch(() => {}); }
+    }, 600);
+  }
+}
+function eqRender() {
+  const gs = eqGanhos();
+  $('#eqPre').innerHTML = Object.entries(EQP).map(([k, v]) => `<button class="eq-chip" data-eqp="${k}" aria-pressed="${EQ.p === k}">${v[0]}</button>`).join('');
+  $('#eqBandas').innerHTML = EQB.map((b, i) => `<label class="eq-banda"><span class="eq-db">${gs[i] > 0 ? '+' : ''}${gs[i]}</span><input type="range" min="-12" max="12" step="1" value="${gs[i]}" data-eqb="${i}" aria-label="${b[2]} Hz"><span>${b[2]}</span></label>`).join('');
+  $('#eqNome').textContent = EQP[EQ.p][0];
+  const b = $('#plEq'); b.setAttribute('aria-pressed', eqAtivo());
+}
+$('#plEq').onclick = () => {
+  const pn = $('#eqPainel'), abre = pn.hidden; pn.hidden = !abre; $('#plEq').setAttribute('aria-expanded', abre);
+  if (abre) { eqRender(); pn.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+};
+$('#eqPre').addEventListener('click', e => {
+  const k = e.target.closest('[data-eqp]'); if (!k) return;
+  EQ.p = k.dataset.eqp; store.set('eqP', EQ.p); eqRender(); eqAplica(true);
+});
+$('#eqBandas').addEventListener('input', e => {
+  const s = e.target.closest('[data-eqb]'); if (!s) return;
+  if (EQ.p !== 'pers') { EQ.pers = eqGanhos().slice(); EQ.p = 'pers'; store.set('eqP', 'pers'); }
+  EQ.pers[+s.dataset.eqb] = +s.value; store.set('eqV', EQ.pers);
+  s.previousElementSibling.textContent = (s.value > 0 ? '+' : '') + s.value;
+  $('#eqNome').textContent = EQP.pers[0]; $('#eqPre').querySelectorAll('[data-eqp]').forEach(x => x.setAttribute('aria-pressed', x.dataset.eqp === 'pers'));
+  $('#plEq').setAttribute('aria-pressed', eqAtivo());
+  eqAplica(true);
+});
+$('#plEq').setAttribute('aria-pressed', eqAtivo());
+// preset salvo: o caminho de áudio nasce no primeiro toque (exigência dos navegadores)
+if (eqAtivo() && !MSX) document.addEventListener('pointerdown', () => { eqGrafo(); eqAplica(false); }, { once: true, capture: true });
 $('#miniX').onclick = () => { pausa(); P.miniOff = true; ui(); };
 
 /* ---- Estado vivo (db do artefato) com retorno estático ---- */
@@ -2425,7 +2518,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612040727');
+    const w = new Worker('mp3w.js?v=202612040749');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
