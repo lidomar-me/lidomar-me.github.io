@@ -121,7 +121,7 @@ function sincCur() {
 }
 function aplicaConta(d) {
   CONTA.on = !!(d && d.conectado); CONTA.pronta = true;
-  if (CONTA.on) { curtidas = new Set((d.curtidas || []).filter(tid)); store.set('curtidas', [...curtidas]); }
+  if (CONTA.on) { curtidas = new Set((d.curtidas || []).filter(tid)); store.set('curtidas', [...curtidas]); CONTA.ouvidas = d.ouvidas || {}; setTimeout(() => continuaOferece(d.continua), 1500); }
   contaUI();
 }
 function contaUI() {
@@ -157,11 +157,59 @@ async function sairConta() {
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
   CONTA.on = false; store.set('gUsou', 0); toast('Você saiu. As curtidas continuam neste aparelho.'); contaUI();
 }
+const CONTA_VANT = `<ul class="conta-vant"><li>${icon('heart-on')}<span><b>Curtidas em qualquer aparelho</b> no celular, no computador e no tablet</span></li><li>${icon('play')}<span><b>Continue de onde parou</b> comece no celular e termine no computador</span></li><li>${icon('star')}<span><b>Suas mais ouvidas</b> a sua trilha pessoal, montada sozinha</span></li></ul>
+  <p class="conta-priv">${icon('lock')} <b>Sem coleta de dados pessoais.</b> Não guardamos seu nome, e-mail nem foto: sua conta vira só um código anônimo. <a href="/privacidade">Como funciona</a></p>`;
 function contaBox() {
   if (!CONTA.pronta && !CF) return '';
   return CONTA.on
-    ? `<div class="conta-box on"><p>${icon('heart-on')} Suas curtidas estão guardadas na sua conta Google e aparecem em qualquer aparelho em que você entrar.</p><button class="btn contorno" data-sair-conta>Sair</button></div>`
-    : `<div class="conta-box"><p><b>Ouça suas curtidas em qualquer aparelho.</b> Entre com o Google e elas ficam guardadas na sua conta. Só guardamos as curtidas, nada mais. <a href="/privacidade">Privacidade</a></p><div id="gBtn" class="g-btn"></div></div>`;
+    ? `<div class="conta-box on"><p>${icon('heart-on')} Suas curtidas, o ponto onde você parou e as suas mais ouvidas ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar.</p><button class="btn contorno" data-sair-conta>Sair</button></div>`
+    : `<div class="conta-box"><p><b>Entre com o Google e leve sua música com você.</b></p>${CONTA_VANT}<div id="gBtn" class="g-btn"></div></div>`;
+}
+/* ---- Audição: estatística anônima por faixa + "continuar de onde parou" e "mais ouvidas" na conta ---- */
+const OUV = { id: null, seg: 0, ct: null, total: 0 };
+const ouvDev = (() => { let d = store.get('ouvId', ''); if (!/^[0-9a-f]{24}$/.test(d)) { d = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join(''); store.set('ouvId', d); } return d; })();
+function ouvEnvia(id, seg, pos) {
+  if (!CF || !id) return; const t = tid(id); if (!t) return;
+  const dur = t.seg || PV(t) || 0;
+  try { fetch('/api/conta/ouvir', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, seg: Math.round(seg), dur: Math.round(dur), pos: Math.round(pos || 0), d: ouvDev }) }).catch(() => {}); } catch (e) {}
+}
+function ouvFecha(pos) {   // encerra a audição da faixa atual (troca de faixa, fim, saída do site)
+  if (OUV.id && OUV.seg >= 5) {
+    ouvEnvia(OUV.id, OUV.seg, pos); OUV.total++;
+    if (CONTA.on) { const ou = CONTA.ouvidas || (CONTA.ouvidas = {}), x = ou[OUV.id] || (ou[OUV.id] = { n: 0, seg: 0 }); x.n++; x.seg += Math.round(OUV.seg); }
+    convitePode();
+  }
+  OUV.id = null; OUV.seg = 0; OUV.ct = null;
+}
+function ouvPos() { const t = tid(atual()); return t ? Math.max(0, (au.currentTime || 0) - OF(t)) : 0; }
+function ouvLiga() {   // (chamado depois que o player existe)
+au.addEventListener('timeupdate', () => {
+  const id = atual(); if (!id) return;
+  if (OUV.id !== id) { ouvFecha(0); OUV.id = id; OUV.ct = au.currentTime; return; }
+  const d = au.currentTime - (OUV.ct == null ? au.currentTime : OUV.ct); OUV.ct = au.currentTime;
+  if (!au.paused && d > 0 && d < 2.5) OUV.seg += d;
+});
+au.addEventListener('pause', () => { if (CONTA.on && OUV.id && !au.ended) ouvEnvia(OUV.id, 0, ouvPos()); });   // só guarda onde parou
+au.addEventListener('ended', () => ouvFecha(0));
+addEventListener('pagehide', () => ouvFecha(ouvPos()));
+}
+function continuaOferece(c) {
+  if (!c || !c.id || P.iniciou || Date.now() - c.em > 30 * 86400e3) return;
+  const t = tid(c.id); if (!tocavel(t) || c.pos < 10) return;
+  toast(`Continuar “${t.title}” de ${fmt(c.pos)}`, { rot: 'Continuar', fn: () => { tocaAlbum(t.a.slug, c.id, false); setTimeout(() => saltaPara(tid(c.id), c.pos), 900); } });
+}
+/* ---- Convite para entrar com o Google (no máximo a cada 3 semanas, nunca para quem já entrou) ---- */
+function convitePode() {
+  if (!CF || CONTA.on || !CONTA.pronta || $('.convite')) return;
+  if (Date.now() - store.get('conviteEm', 0) < 21 * 86400e3) return;
+  if (OUV.total < 2 && !curtidas.size) return;
+  const el = document.createElement('div'); el.className = 'convite'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Entrar com o Google');
+  el.innerHTML = `<button class="convite-x" aria-label="Agora não">×</button><p class="convite-tit">Guarde sua música na sua conta</p>${CONTA_VANT}<div id="gBtnConv" class="g-btn"></div><button class="convite-nao">Agora não</button>`;
+  document.body.appendChild(el); store.set('conviteEm', Date.now());
+  const fecha = () => { el.classList.add('sai'); setTimeout(() => el.remove(), 300); };
+  el.querySelector('.convite-x').onclick = fecha; el.querySelector('.convite-nao').onclick = fecha;
+  carregaGis().then(() => { iniGis(); const g = $('#gBtnConv'); if (g) google.accounts.id.renderButton(g, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'pt-BR', width: Math.min(300, g.clientWidth || 280) }); }).catch(() => {});
+  const vigia = setInterval(() => { if (CONTA.on) { clearInterval(vigia); fecha(); } if (!el.isConnected) clearInterval(vigia); }, 1000);
 }
 function tiraTodas() {
   const antes = [...curtidas]; if (!antes.length) return;
@@ -180,7 +228,7 @@ function curtirPl(slug) {
 function curtir(id) {
   curtidas.has(id) ? curtidas.delete(id) : curtidas.add(id);
   store.set('curtidas', [...curtidas]); sincCur();
-  if (curtidas.has(id)) toast('Guardada em Suas curtidas'); else toast('Removida de Suas curtidas', { rot: 'Desfazer', fn: () => { if (!curtidas.has(id)) curtir(id); } });
+  if (curtidas.has(id)) { toast('Guardada em Suas curtidas'); setTimeout(convitePode, 2500); } else toast('Removida de Suas curtidas', { rot: 'Desfazer', fn: () => { if (!curtidas.has(id)) curtir(id); } });
   ui();
   const c = $('#curtidasBox'); if (c) c.innerHTML = curtidasHTML(); curN(); if (location.hash === '#curtidas') { const y = scrollY; rota(); scrollTo(0, y); }
 }
@@ -354,7 +402,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612041701'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612042025'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1196,7 +1244,14 @@ function curtidasPg() {
    ${ids.length ? `<div class="compacto" id="compacto"><b>Suas curtidas</b>${metal(44, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
    <div class="wrap">${contaBox()}</div>
    <ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>
-   ${ids.length ? '' : '<p class="alb-desc" style="text-align:center">Toque no coração de uma faixa para guardá-la aqui.</p>'}`;
+   ${ids.length ? '' : '<p class="alb-desc" style="text-align:center">Toque no coração de uma faixa para guardá-la aqui.</p>'}
+   ${maisOuvidasHTML()}`;
+}
+function maisOuvidasHTML() {
+  if (!CONTA.on || !CONTA.ouvidas) return '';
+  const ou = CONTA.ouvidas, top = Object.keys(ou).filter(id => tocavel(tid(id))).sort((a, b) => (ou[b].n - ou[a].n) || (ou[b].seg - ou[a].seg)).slice(0, 10);
+  if (!top.length) return '';
+  return `<div class="wrap"><div class="secao-tit"><h2>Suas mais ouvidas</h2></div></div><ol class="lista">${top.map(id => linhaT(tid(id), { sub: `${nomeA(tid(id).a)} · ${ou[id].n} ${ou[id].n === 1 ? 'vez' : 'vezes'}` })).join('')}</ol>`;
 }
 function curtidasHTML() {
   const l = [...curtidas].map(tid).filter(Boolean);
@@ -1571,6 +1626,7 @@ function rota() {
   } else if ((m = h.match(/^a-(.+)$/)) && BY[m[1]]) { if (m[1] === 'parabolas') { location.replace('#parabolas'); return; } nav = 'discografia'; html = albumPg(m[1]); titulo = nomeA(BY[m[1]]) + ' · Lidomar'; }
   else if ((m = h.match(/^c-(.+)$/)) && COL[m[1]]) { nav = 'discografia'; html = colecao(m[1]); titulo = COL[m[1]].titulo + ' · Lidomar'; }
   else if (h === 'curtidas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; }
+  else if (h === 'metricas') { nav = 'inicio'; html = metricasPg(); titulo = 'Métricas de audição · Lidomar'; }
   else if ((m = h.match(/^p-(.+)$/)) && plBy(m[1])) { nav = 'inicio'; html = playlistPg(m[1]); titulo = plBy(m[1]).titulo + ' · Lidomar'; }
   else if (h === 'discografia' || h === 'musica') { nav = 'discografia'; html = discografia(); titulo = 'Música · Lidomar'; }
   else if (h === 'artes') { nav = 'artes'; html = artes(); titulo = 'Artes · Lidomar'; }
@@ -2191,7 +2247,37 @@ async function ligaAdmin(pedido) {
   } catch (e) { if (pedido) toast('Não foi possível entrar agora.'); }
 }
 function reSingle() { const h = decodeURIComponent(location.hash.slice(1)); if (/^a-single-/.test(h) && !$('#admDlg')) { const y = scrollY; rota(); scrollTo(0, y); } }
-function admMenu() { const b = $('#mtEntrar'); if (b) b.querySelector('span').textContent = VIVO.adm ? 'Administração ligada' : 'Entrar (administração)'; }
+function admMenu() {
+  const b = $('#mtEntrar'); if (b) b.querySelector('span').textContent = VIVO.adm ? 'Administração ligada' : 'Entrar (administração)';
+  if (b && VIVO.adm && !$('#mtMetr')) b.insertAdjacentHTML('afterend', `<a id="mtMetr" href="#metricas">${icon('star')}<span>Métricas de audição</span></a>`);
+}
+/* ---- Métricas de audição (só o dono): por faixa e por ouvinte anônimo ---- */
+let METR = null;
+function metricasPg() {
+  if (!VIVO.adm) return `<div class="wrap"><p class="alb-desc">Área do dono do site. Entre por lidomar.me/admin.</p></div>`;
+  if (!METR) {
+    fetch('/api/admin/metricas', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { METR = d || { faixas: {} }; if (location.hash === '#metricas') rota(); }).catch(() => {});
+    return `<div class="wrap"><h1>Métricas de audição</h1><p class="alb-desc">Carregando…</p></div>`;
+  }
+  const F = Object.entries(METR.faixas || {}).map(([id, m]) => ({ id, t: tid(id), ...m, ou: Object.keys(m.ouv || {}).length, pct: m.plays && m.dur ? Math.round(100 * m.seg / m.plays / m.dur) : 0 })).filter(x => x.t).sort((a, b) => b.plays - a.plays);
+  const tot = F.reduce((s, x) => ({ plays: s.plays + x.plays, min: s.min + x.seg / 60 }), { plays: 0, min: 0 });
+  const ouv = {}; F.forEach(x => Object.entries(x.ouv || {}).forEach(([q, v]) => { const o = ouv[q] || (ouv[q] = { n: 0, seg: 0, f: 0, conta: v.conta, ult: 0 }); o.n += v.n; o.seg += v.seg; o.f++; o.ult = Math.max(o.ult, v.ult || 0); }));
+  const L = Object.entries(ouv).sort((a, b) => b[1].seg - a[1].seg);
+  const dt = ms => ms ? new Date(ms).toLocaleDateString('pt-BR') : '';
+  return `<div class="wrap metr"><h1>Métricas de audição</h1>
+   <p class="alb-desc">Contadas a partir de 5 s ouvidos. Ouvintes aparecem só por um código anônimo: sem nome nem e-mail.</p>
+   <div class="metr-tot"><div><b>${tot.plays}</b><span>audições</span></div><div><b>${Math.round(tot.min)}</b><span>minutos ouvidos</span></div><div><b>${L.length}</b><span>ouvintes</span></div><div><b>${L.filter(x => x[1].conta).length}</b><span>com conta Google</span></div></div>
+   <h2>Por faixa</h2>
+   <div class="metr-tab"><table><thead><tr><th>Faixa</th><th>Audições</th><th>Ouvintes</th><th>Ouvido em média</th><th>Até o fim</th><th>Min</th></tr></thead><tbody>
+   ${F.map(x => `<tr><td><b>${esc(x.t.title)}</b><small>${esc(nomeA(x.t.a))}</small></td><td>${x.plays}</td><td>${x.ou}</td><td>${x.pct}%</td><td>${x.comp}</td><td>${Math.round(x.seg / 60)}</td></tr>`).join('') || '<tr><td colspan="6">Ainda não há audições registradas.</td></tr>'}
+   </tbody></table></div>
+   <h2>Por ouvinte</h2>
+   <div class="metr-tab"><table><thead><tr><th>Ouvinte</th><th>Audições</th><th>Faixas</th><th>Min</th><th>Última vez</th></tr></thead><tbody>
+   ${L.slice(0, 200).map(([q, o]) => `<tr><td><b>#${esc(q.slice(2, 8))}</b><small>${o.conta ? 'conta Google' : 'aparelho'}</small></td><td>${o.n}</td><td>${o.f}</td><td>${Math.round(o.seg / 60)}</td><td>${dt(o.ult)}</td></tr>`).join('') || '<tr><td colspan="5">—</td></tr>'}
+   </tbody></table></div>
+   <button class="btn contorno" data-metr-atual>Atualizar</button></div>`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-metr-atual]')) { METR = null; rota(); } });
 const MODO_ADMIN = document.documentElement.dataset.admin === '1' || (CF && /^\/admin\/?$/.test(location.pathname));
 const ADMIN_URL = CF ? '/admin' : (document.documentElement.dataset.adminUrl || '');
 if (CF) aplicaDocs(CFDB);
@@ -2592,7 +2678,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612041701');
+    const w = new Worker('mp3w.js?v=202612042025');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2778,6 +2864,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
   document.addEventListener('click', e => { const b = e.target.closest('[data-folhear]'); if (!b) return; const a = ALB.find(x => x.slug === b.dataset.folhear); if (a) abre(a); });
   document.addEventListener('keydown', e => { if (!aberto || !PF) return; if (e.key === 'ArrowRight') PF.flipNext(); else if (e.key === 'ArrowLeft') PF.flipPrev(); else if (e.key === 'Escape') fecha(true); });
 }
+ouvLiga();
 /* ---- Atualização automática: confere se há publicação nova e recarrega sem cortar a música ---- */
 {
   const verDe = s => ((s || '').match(/app\.js\?v=(\d+)/) || [])[1] || '';

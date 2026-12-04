@@ -49,4 +49,4 @@ export async function sessao(request, env) {
 }
 export async function leConta(env, uid) { const o = await env.MEDIA.get(`conta/u/${uid}.json`); return o ? await o.json() : { curtidas: [] }; }
 export const limpa = l => [...new Set((Array.isArray(l) ? l : []).filter(x => typeof x === 'string' && x.length <= 120 && /^[\w.:-]+$/.test(x)))].slice(0, 5000);
-export async function gravaConta(env, uid, curtidas) { const d = { curtidas: limpa(curtidas), em: Date.now() }; await env.MEDIA.put(`conta/u/${uid}.json`, JSON.stringify(d), { httpMetadata: { contentType: 'application/json' } }); return d; }
+export async function gravaConta(env, uid, curtidas) { const atual = await leConta(env, uid); const d = { ...atual, curtidas: limpa(curtidas), em: Date.now() }; /* preserva ouvidas e continuar */ await env.MEDIA.put(`conta/u/${uid}.json`, JSON.stringify(d), { httpMetadata: { contentType: 'application/json' } }); return d; }
