@@ -1170,3 +1170,7 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .janela .jan-lista{flex:1 1 auto;min-height:96px;max-height:none}
 .janela .jan-lyr{max-height:min(22vh,200px)}
 @media (max-height:760px){.janela .jan-ctrl .m132{transform:scale(.8);margin:-12px 0}.janela h2{font-size:22px}.janela .jan-frase{display:none}}
+/* Seletor de idioma no menu */
+.mt-lang{display:flex;gap:6px;flex-wrap:wrap;padding:2px 4px 8px}
+.mt-lang button{flex:1;min-width:0;padding:8px 10px;border-radius:18px;border:1.5px solid var(--bordas);background:none;color:var(--texto);font:700 13px var(--ui);cursor:pointer}
+.mt-lang button[aria-pressed=true]{background:var(--destaque);border-color:var(--destaque);color:#fff}

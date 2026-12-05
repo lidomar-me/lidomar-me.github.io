@@ -1,0 +1,122 @@
+/* Traduções da navegação do site (chave = texto em português). */
+window.I18N_BIO = {
+  en: [
+    'Lidomar is the artistic name of Lidomar Antonio Bison, an engineer, entrepreneur and songwriter from Florianópolis, Brazil. He graduated top of his class in Mechanical Production Engineering at UFSC and built a career in retail and innovation: he co-founded the Jbay chain and Digital Time Services, chaired the CDL (the local retailers’ association) and brought a business perspective to events such as the NRF Big Show in New York and SXSW in Austin.',
+    'In music, he brings together an engineer’s method and a storyteller’s soul. Each album grows out of a reflection, from the parables of Jesus to forgiveness in the trenches of everyday life, and comes with a Caderno da Obra, a work notebook that opens the creative process to the listener.'
+  ],
+  es: [
+    'Lidomar es el nombre artístico de Lidomar Antonio Bison, ingeniero, emprendedor y compositor de Florianópolis, Brasil. Se graduó como el primero de su clase en Ingeniería de Producción Mecánica en la UFSC y construyó una carrera en el comercio minorista y la innovación: es cofundador de la red Jbay y de Digital Time Services, presidió la CDL (asociación de comerciantes) y llevó la mirada de negocios a eventos como el NRF Big Show, en Nueva York, y el SXSW, en Austin.',
+    'En la música, une el método del ingeniero y el alma del narrador. Cada álbum nace de una reflexión, de las parábolas de Jesús al perdón en las trincheras de la vida cotidiana, y trae un Caderno da Obra, un cuaderno de la obra que abre al oyente el proceso de creación.'
+  ]
+};
+(() => {
+  // [pt, en, es]
+  const L = [
+    ['Início', 'Home', 'Inicio'], ['Artes', 'Art', 'Arte'], ['Música', 'Music', 'Música'], ['Sobre', 'About', 'Sobre mí'], ['Ouvir', 'Listen', 'Escuchar'],
+    ['Menu', 'Menu', 'Menú'], ['Navegação', 'Navigation', 'Navegación'], ['Ir para o conteúdo', 'Skip to content', 'Ir al contenido'], ['Lidomar, página inicial', 'Lidomar, home page', 'Lidomar, página de inicio'],
+    ['Álbum', 'Album', 'Álbum'], ['Álbuns', 'Albums', 'Álbumes'], ['Single', 'Single', 'Sencillo'], ['Singles', 'Singles', 'Sencillos'], ['Coletânea', 'Collection', 'Colección'], ['Coletâneas', 'Collections', 'Colecciones'],
+    ['Playlist', 'Playlist', 'Playlist'], ['Faixa', 'Track', 'Canción'], ['Faixas', 'Tracks', 'Canciones'], ['Letra', 'Lyrics', 'Letra'], ['Caderno', 'Notebook', 'Cuaderno'], ['Caderno da Obra', 'Work Notebook', 'Cuaderno de la obra'],
+    ['Ver todos', 'See all', 'Ver todo'], ['Ver discografia', 'See discography', 'Ver discografía'], ['Mostrar tudo', 'Show all', 'Mostrar todo'], ['Mostrar menos', 'Show less', 'Mostrar menos'],
+    ['Outros álbuns', 'More albums', 'Otros álbumes'], ['Outros singles', 'More singles', 'Otros sencillos'], ['Destaques', 'Highlights', 'Destacados'], ['Destaques e playlists', 'Highlights and playlists', 'Destacados y playlists'],
+    ['Em breve', 'Coming soon', 'Próximamente'], ['Single · em breve', 'Single · coming soon', 'Sencillo · próximamente'], ['Destaque · Single', 'Featured · Single', 'Destacado · Sencillo'],
+    ['Música sorteada para você', 'A song picked for you', 'Una canción elegida para ti'], ['Sortear outra música', 'Pick another song', 'Elegir otra canción'], ['Tocar a música sorteada', 'Play the picked song', 'Escuchar la canción elegida'],
+    ['Uma nova música a cada vez que você abre o site', 'A new song every time you open the site', 'Una canción nueva cada vez que abres el sitio'], ['Um álbum diferente a cada dia, às 9h', 'A different album every day, at 9 a.m.', 'Un álbum diferente cada día, a las 9 h'],
+    ['Aleatório do dia', 'Shuffle of the day', 'Aleatorio del día'], ['Aleatório', 'Shuffle', 'Aleatorio'],
+    ['Suas curtidas', 'Your likes', 'Tus favoritos'], ['Suas mais ouvidas', 'Your most played', 'Tus más escuchadas'], ['Curtir', 'Like', 'Me gusta'], ['Descurtir', 'Unlike', 'Quitar me gusta'],
+    ['Curtir todas as faixas', 'Like all tracks', 'Marcar todas como favoritas'], ['Tirar todas das curtidas', 'Remove all from likes', 'Quitar todas de favoritos'],
+    ['Guardada em Suas curtidas', 'Saved to Your likes', 'Guardada en Tus favoritos'], ['Removida de Suas curtidas', 'Removed from Your likes', 'Quitada de Tus favoritos'],
+    ['Toque no coração de uma faixa para guardá-la aqui.', 'Tap the heart on a track to save it here.', 'Toca el corazón de una canción para guardarla aquí.'],
+    ['Na sua conta Google', 'In your Google account', 'En tu cuenta de Google'], ['Neste aparelho', 'On this device', 'En este dispositivo'],
+    ['Tocar', 'Play', 'Reproducir'], ['Pausar', 'Pause', 'Pausar'], ['Pausa', 'Pause', 'Pausa'], ['Tocar o álbum', 'Play album', 'Reproducir álbum'], ['Tocar a coletânea', 'Play collection', 'Reproducir colección'],
+    ['Tocar a playlist', 'Play playlist', 'Reproducir playlist'], ['Tocar as curtidas', 'Play your likes', 'Reproducir tus favoritos'], ['Tocar em ordem aleatória', 'Shuffle play', 'Reproducción aleatoria'],
+    ['Ouvir o álbum', 'Listen to the album', 'Escuchar el álbum'], ['Ouvir o single', 'Listen to the single', 'Escuchar el sencillo'], ['Ouça o álbum', 'Listen to the album', 'Escucha el álbum'], ['Ouça nas plataformas', 'Listen on streaming platforms', 'Escucha en las plataformas'],
+    ['Faixa anterior', 'Previous track', 'Canción anterior'], ['Próxima faixa', 'Next track', 'Siguiente canción'], ['Anterior', 'Previous', 'Anterior'], ['Próxima', 'Next', 'Siguiente'], ['Próximo', 'Next', 'Siguiente'],
+    ['Repetir a lista', 'Repeat list', 'Repetir la lista'], ['Repetir esta faixa', 'Repeat this track', 'Repetir esta canción'], ['Repetir desligado', 'Repeat off', 'Repetir desactivado'], ['Repetir: desligado', 'Repeat: off', 'Repetir: desactivado'],
+    ['Posição da faixa', 'Track position', 'Posición de la canción'], ['Minimizar', 'Minimize', 'Minimizar'], ['Minimizar player', 'Minimize player', 'Minimizar reproductor'], ['Abrir o player', 'Open player', 'Abrir reproductor'], ['Abrir player', 'Open player', 'Abrir reproductor'],
+    ['Fechar', 'Close', 'Cerrar'], ['Fechar lista', 'Close list', 'Cerrar lista'], ['Fechar o mini player', 'Close mini player', 'Cerrar mini reproductor'], ['Voltar', 'Back', 'Volver'], ['Agora não', 'Not now', 'Ahora no'],
+    ['A seguir', 'Up next', 'A continuación'], ['Lista de faixas', 'Track list', 'Lista de canciones'], ['Ler a letra', 'Read lyrics', 'Leer la letra'], ['sincronizada', 'synced', 'sincronizada'], ['sincronizada na prévia', 'synced in preview', 'sincronizada en el adelanto'],
+    ['Cante junto: letra sincronizada', 'Sing along: synced lyrics', 'Canta: letra sincronizada'], ['Mixagem', 'Mix', 'Mezcla'], ['Transição com mixagem entre as músicas', 'Mixed transitions between songs', 'Transición mezclada entre canciones'],
+    ['Mixagem ligada: no fim de cada música, a próxima entra por cima', 'Mix on: each song blends into the next', 'Mezcla activada: cada canción se funde con la siguiente'], ['Mixagem desligada: as músicas tocam uma depois da outra', 'Mix off: songs play one after another', 'Mezcla desactivada: las canciones suenan una tras otra'],
+    ['Equalizador', 'Equalizer', 'Ecualizador'], ['Original', 'Original', 'Original'], ['Graves', 'Bass', 'Graves'], ['Voz', 'Vocal', 'Voz'], ['Acústico', 'Acoustic', 'Acústico'], ['Noite', 'Night', 'Noche'], ['Personalizado', 'Custom', 'Personalizado'],
+    ['Reprodução contínua ativada: a música segue com o app em segundo plano', 'Continuous playback on: music keeps playing in the background', 'Reproducción continua activada: la música sigue en segundo plano'],
+    ['Continuando com músicas aleatórias', 'Continuing with random songs', 'Continuando con canciones aleatorias'], ['A música parou com a ligação.', 'The music stopped because of a call.', 'La música se detuvo por una llamada.'], ['Continuar', 'Resume', 'Continuar'],
+    ['Há uma versão nova do site', 'A new version of the site is available', 'Hay una nueva versión del sitio'], ['Atualizar', 'Update', 'Actualizar'],
+    ['Preparando a música…', 'Preparing the music…', 'Preparando la música…'], ['Carregando…', 'Loading…', 'Cargando…'], ['Não foi possível carregar esta faixa.', 'Couldn’t load this track.', 'No se pudo cargar esta canción.'],
+    ['Ouça enquanto navega', 'Listen while you browse', 'Escucha mientras navegas'], ['A música segue tocando enquanto você lê o caderno.', 'The music keeps playing while you read the notebook.', 'La música sigue sonando mientras lees el cuaderno.'],
+    ['Abrir janela de música', 'Open music window', 'Abrir ventana de música'], ['Tocando agora', 'Now playing', 'Sonando ahora'], ['Em pausa', 'Paused', 'En pausa'], ['Tocando do álbum', 'Playing from album', 'Sonando del álbum'], ['Tocando da playlist', 'Playing from playlist', 'Sonando de la playlist'],
+    ['Faixa do dia', 'Track of the day', 'Canción del día'], ['Música Lidomar', 'Lidomar music', 'Música Lidomar'],
+    ['Sobre esta faixa', 'About this track', 'Sobre esta canción'], ['Sobre a playlist', 'About this playlist', 'Sobre la playlist'], ['Sobre a coletânea', 'About this collection', 'Sobre la colección'], ['Sobre o artista', 'About the artist', 'Sobre el artista'],
+    ['Ver no Caderno da Obra', 'See in the Work Notebook', 'Ver en el Cuaderno de la obra'], ['Abrir o Caderno da Obra', 'Open the Work Notebook', 'Abrir el Cuaderno de la obra'], ['Esta faixa ainda não tem ficha no caderno.', 'This track doesn’t have notes in the notebook yet.', 'Esta canción aún no tiene ficha en el cuaderno.'],
+    ['Folhear o Caderno da Obra', 'Leaf through the Work Notebook', 'Hojear el Cuaderno de la obra'], ['como um livro', 'like a book', 'como un libro'], ['Abrindo o caderno…', 'Opening the notebook…', 'Abriendo el cuaderno…'],
+    ['Arraste o canto da página ou use as setas', 'Drag the page corner or use the arrows', 'Arrastra la esquina de la página o usa las flechas'], ['Página anterior', 'Previous page', 'Página anterior'], ['Próxima página', 'Next page', 'Página siguiente'],
+    ['Não foi possível abrir o caderno agora.', 'Couldn’t open the notebook right now.', 'No se pudo abrir el cuaderno ahora.'], ['Baixar o Caderno da Obra (PDF)', 'Download the Work Notebook (PDF)', 'Descargar el Cuaderno de la obra (PDF)'], ['Baixar o Caderno da Obra em PDF', 'Download the Work Notebook as PDF', 'Descargar el Cuaderno de la obra en PDF'],
+    ['Navegar no caderno', 'Browse the notebook', 'Navegar por el cuaderno'], ['Seções', 'Sections', 'Secciones'], ['Seção', 'Section', 'Sección'], ['Toque no número de uma faixa para ir até ela.', 'Tap a track number to go to it.', 'Toca el número de una canción para ir a ella.'],
+    ['Ficha', 'Notes', 'Ficha'], ['Ficha técnica', 'Credits', 'Ficha técnica'], ['Créditos', 'Credits', 'Créditos'], ['Tema', 'Theme', 'Tema'], ['Tema central', 'Central theme', 'Tema central'], ['Tema lírico central', 'Central lyrical theme', 'Tema lírico central'],
+    ['Imagens-chave', 'Key images', 'Imágenes clave'], ['Direção musical', 'Musical direction', 'Dirección musical'], ['Função no arco', 'Role in the arc', 'Función en el arco'], ['Duração', 'Duration', 'Duración'], ['Estilo', 'Style', 'Estilo'], ['Contexto', 'Context', 'Contexto'],
+    ['Verso-chave', 'Key line', 'Verso clave'], ['Faixa instrumental.', 'Instrumental track.', 'Canción instrumental.'], ['Para refletir', 'To reflect on', 'Para reflexionar'], ['Símbolos que voltam', 'Recurring symbols', 'Símbolos que vuelven'], ['Sonoridade', 'Sound', 'Sonoridad'],
+    ['Como ler este caderno', 'How to read this notebook', 'Cómo leer este cuaderno'], ['Álbum completo para ouvir aqui', 'Full album to listen to here', 'Álbum completo para escuchar aquí'], ['Álbum completo · exclusivo no site, antes das plataformas', 'Full album · site exclusive, before streaming platforms', 'Álbum completo · exclusivo del sitio, antes de las plataformas'],
+    ['completa', 'full', 'completa'], ['letra', 'lyrics', 'letra'], ['ouvir completa', 'play full', 'escuchar completa'], ['Prévia de 30 s', '30 s preview', 'Adelanto de 30 s'], ['· álbum completo nas plataformas, ao fim da lista', '· full album on streaming platforms, at the end of the list', '· álbum completo en las plataformas, al final de la lista'],
+    ['Aparece em', 'Appears on', 'Aparece en'], ['Álbum relacionado', 'Related album', 'Álbum relacionado'], ['Ir para o álbum', 'Go to album', 'Ir al álbum'], ['Faixa de', 'Track from', 'Canción de'], ['do álbum', 'from the album', 'del álbum'],
+    ['Compartilhar', 'Share', 'Compartir'], ['Compartilhar a playlist', 'Share playlist', 'Compartir playlist'], ['Copiar link', 'Copy link', 'Copiar enlace'], ['Link copiado', 'Link copied', 'Enlace copiado'], ['Texto e link copiados', 'Text and link copied', 'Texto y enlace copiados'], ['Copie o link:', 'Copy the link:', 'Copia el enlace:'],
+    ['Cartão para Stories', 'Story card', 'Tarjeta para Stories'], ['Post com a capa', 'Post with cover', 'Post con la portada'], ['Post', 'Post', 'Post'], ['Vídeo 15 s', '15 s video', 'Video de 15 s'], ['Preparando a capa…', 'Preparing the cover…', 'Preparando la portada…'], ['Preparando o vídeo…', 'Preparing the video…', 'Preparando el video…'],
+    ['Toque e segure a imagem para salvar e postar nos Stories.', 'Tap and hold the image to save it and post it to Stories.', 'Mantén pulsada la imagen para guardarla y publicarla en Stories.'],
+    ['Não foi possível abrir o compartilhamento. Use o botão Baixar.', 'Couldn’t open sharing. Use the Download button.', 'No se pudo abrir el menú de compartir. Usa el botón Descargar.'], ['Este navegador não grava vídeo. Use a imagem.', 'This browser can’t record video. Use the image.', 'Este navegador no graba video. Usa la imagen.'],
+    ['Este navegador não envia arquivos direto. Baixe e poste pelo app.', 'This browser can’t share files directly. Download and post from the app.', 'Este navegador no comparte archivos directamente. Descarga y publica desde la app.'],
+    ['Baixar faixa', 'Download track', 'Descargar canción'], ['Baixar', 'Download', 'Descargar'], ['Fundo do cartão', 'Card background', 'Fondo de la tarjeta'], ['Usar a descrição da faixa como texto do post', 'Use the track description as post text', 'Usar la descripción de la canción como texto del post'],
+    ['Buscar faixa ou álbum', 'Search track or album', 'Buscar canción o álbum'], ['Busque pelo nome da faixa ou do álbum', 'Search by track or album name', 'Busca por el nombre de la canción o del álbum'], ['Resultados', 'Results', 'Resultados'], ['Nada encontrado.', 'Nothing found.', 'No se encontró nada.'],
+    ['Ilustrações', 'Illustrations', 'Ilustraciones'], ['Ilustração', 'Illustration', 'Ilustración'], ['Ilustrações, capas e imagens dos álbuns, organizadas por estilo.', 'Illustrations, covers and album images, organized by style.', 'Ilustraciones, portadas e imágenes de los álbumes, organizadas por estilo.'],
+    ['Estilos', 'Styles', 'Estilos'], ['Todas', 'All', 'Todas'], ['Nenhuma imagem neste estilo ainda.', 'No images in this style yet.', 'Aún no hay imágenes en este estilo.'], ['Arte de', 'Art from', 'Arte de'], ['Capa do álbum', 'Album cover', 'Portada del álbum'],
+    ['Fale com Lidomar', 'Contact Lidomar', 'Habla con Lidomar'], ['Contato e perfis', 'Contact and profiles', 'Contacto y perfiles'], ['Instagram de Lidomar', 'Lidomar on Instagram', 'Instagram de Lidomar'], ['E-mail', 'Email', 'Correo'],
+    ['Site desenvolvido por', 'Website by', 'Sitio desarrollado por'], ['Falar com a Digital Time Services pelo WhatsApp', 'Message Digital Time Services on WhatsApp', 'Escribir a Digital Time Services por WhatsApp'], ['E-mail da Digital Time Services', 'Email Digital Time Services', 'Correo de Digital Time Services'],
+    ['© 2026 Lidomar · Músicas, letras e ilustrações dos álbuns de Lidomar.', '© 2026 Lidomar · Music, lyrics and album artwork by Lidomar.', '© 2026 Lidomar · Música, letras e ilustraciones de los álbumes de Lidomar.'], ['Rodapé', 'Footer', 'Pie de página'],
+    ['Instalar', 'Install', 'Instalar'], ['Instalar app', 'Install app', 'Instalar app'], ['Instalar o app', 'Install the app', 'Instalar la app'], ['Instalar o app Lidomar', 'Install the Lidomar app', 'Instalar la app Lidomar'], ['Leve o Lidomar com você', 'Take Lidomar with you', 'Lleva Lidomar contigo'],
+    ['Tenha o Lidomar na tela inicial e ouça com um toque.', 'Add Lidomar to your home screen and listen with one tap.', 'Ten Lidomar en tu pantalla de inicio y escucha con un toque.'], ['Instale o Lidomar como app no computador, com janela e ícone próprios.', 'Install Lidomar as an app on your computer, with its own window and icon.', 'Instala Lidomar como app en tu computadora, con ventana e ícono propios.'],
+    ['Adicionar à Tela de Início', 'Add to Home Screen', 'Agregar a la pantalla de inicio'], ['Adicionar à tela inicial', 'Add to home screen', 'Agregar a la pantalla de inicio'], ['Criar atalho', 'Create shortcut', 'Crear acceso directo'],
+    ['Entrar com o Google', 'Sign in with Google', 'Iniciar sesión con Google'], ['Entre com o Google e leve sua música com você.', 'Sign in with Google and take your music with you.', 'Inicia sesión con Google y lleva tu música contigo.'], ['Guarde sua música na sua conta', 'Keep your music in your account', 'Guarda tu música en tu cuenta'],
+    ['Curtidas em qualquer aparelho', 'Likes on any device', 'Favoritos en cualquier dispositivo'], ['no celular, no computador e no tablet', 'on your phone, computer and tablet', 'en el celular, la computadora y la tablet'],
+    ['Continue de onde parou', 'Pick up where you left off', 'Sigue donde lo dejaste'], ['comece no celular e termine no computador', 'start on your phone, finish on your computer', 'empieza en el celular y termina en la computadora'], ['a sua trilha pessoal, montada sozinha', 'your personal soundtrack, built automatically', 'tu banda sonora personal, armada sola'],
+    ['Sem coleta de dados pessoais.', 'No personal data collected.', 'Sin recopilar datos personales.'], ['Não guardamos seu nome, e-mail nem foto: sua conta vira só um código anônimo.', 'We don’t store your name, email or photo: your account becomes just an anonymous code.', 'No guardamos tu nombre, correo ni foto: tu cuenta es solo un código anónimo.'], ['Como funciona', 'How it works', 'Cómo funciona'],
+    ['Curtidas guardadas na sua conta Google', 'Likes saved to your Google account', 'Favoritos guardados en tu cuenta de Google'], ['Sair', 'Sign out', 'Salir'], ['Você saiu. As curtidas continuam neste aparelho.', 'You signed out. Your likes stay on this device.', 'Saliste. Tus favoritos siguen en este dispositivo.'],
+    ['Não foi possível entrar agora.', 'Couldn’t sign in right now.', 'No se pudo iniciar sesión ahora.'], ['Não foi possível entrar com o Google', 'Couldn’t sign in with Google', 'No se pudo iniciar sesión con Google'], ['Não foi possível carregar o botão do Google. Verifique a conexão.', 'Couldn’t load the Google button. Check your connection.', 'No se pudo cargar el botón de Google. Revisa tu conexión.'],
+    ['Entrar (administração)', 'Sign in (admin)', 'Entrar (administración)'], ['Administração ligada', 'Admin mode on', 'Administración activada'], ['Métricas de audição', 'Listening stats', 'Estadísticas de escucha'],
+    ['Durações conforme o Spotify.', 'Durations as on Spotify.', 'Duraciones según Spotify.'], ['Duração total do álbum', 'Total album length', 'Duración total del álbum'], ['Ano', 'Year', 'Año'], ['Título', 'Title', 'Título'], ['Descrição', 'Description', 'Descripción'],
+    ['Artistas', 'Artists', 'Artistas'], ['Apresentação', 'Introduction', 'Presentación'], ['Posfácio', 'Afterword', 'Epílogo'], ['Nota', 'Note', 'Nota'], ['Remover', 'Remove', 'Quitar'], ['Cancelar', 'Cancel', 'Cancelar'], ['Salvar', 'Save', 'Guardar'], ['Abrir', 'Open', 'Abrir'],
+    ['Esta playlist ainda não tem faixas.', 'This playlist has no tracks yet.', 'Esta playlist aún no tiene canciones.'], ['A lista de faixas chega com o lançamento.', 'The track list arrives with the release.', 'La lista de canciones llega con el lanzamiento.'],
+    ['Um álbum de Lidomar.', 'An album by Lidomar.', 'Un álbum de Lidomar.'], ['Novo single de Lidomar.', 'New single by Lidomar.', 'Nuevo sencillo de Lidomar.'], ['Cada álbum nasce de uma reflexão e ganha um Caderno da Obra aberto ao ouvinte.', 'Each album grows out of a reflection and comes with a Work Notebook open to the listener.', 'Cada álbum nace de una reflexión y trae un Cuaderno de la obra abierto al oyente.'],
+    ['Abrir coletânea', 'Open collection', 'Abrir colección'], ['Ver na Apple Music', 'See on Apple Music', 'Ver en Apple Music'], ['Link', 'Link', 'Enlace'], ['Idioma', 'Language', 'Idioma'],
+    ['Suas curtidas · Lidomar', 'Your likes · Lidomar', 'Tus favoritos · Lidomar'], ['Música · Lidomar', 'Music · Lidomar', 'Música · Lidomar'], ['Sobre · Lidomar', 'About · Lidomar', 'Sobre mí · Lidomar'], ['Artes · Lidomar', 'Art · Lidomar', 'Arte · Lidomar'],
+    ['Lidomar · Música', 'Lidomar · Music', 'Lidomar · Música'], ['Lidomar · Discografia', 'Lidomar · Discography', 'Lidomar · Discografía'], ['Lidomar · Galeria', 'Lidomar · Gallery', 'Lidomar · Galería'], ['Single · Lidomar', 'Single · Lidomar', 'Sencillo · Lidomar'], ['Coletânea · Lidomar', 'Collection · Lidomar', 'Colección · Lidomar'],
+    ['Discografia', 'Discography', 'Discografía'], ['Galeria', 'Gallery', 'Galería'], ['exclusivo no site', 'site exclusive', 'exclusivo del sitio']
+  ];
+  const en = {}, es = {};
+  L.forEach(([p, e, s]) => { en[p] = e; es[p] = s; });
+  window.I18N_DIC = { en, es };
+  const num = (re, fEn, fEs) => [[re, fEn], [re, fEs]];
+  const pads = [
+    num(/^(\d+) faixas?$/, (m, n) => `${n} track${n === '1' ? '' : 's'}`, (m, n) => `${n} canci${n === '1' ? 'ón' : 'ones'}`),
+    num(/^(\d+) álbuns?$/, (m, n) => `${n} album${n === '1' ? '' : 's'}`, (m, n) => `${n} álbum${n === '1' ? '' : 'es'}`),
+    num(/^(\d+) singles?$/, (m, n) => `${n} single${n === '1' ? '' : 's'}`, (m, n) => `${n} sencillo${n === '1' ? '' : 's'}`),
+    num(/^(\d+) no ar$/, (m, n) => `${n} live`, (m, n) => `${n} publicados`),
+    num(/^Faixas de (.+)$/i, (m, x) => `Tracks from ${x}`, (m, x) => `Canciones de ${x}`),
+    num(/^Tocando (?:do álbum|da playlist|da coletânea)$/i, () => 'Now playing', () => 'Sonando'),
+    num(/^Continuar “(.+)” de (\d+:\d+)$/, (m, t, p) => `Resume “${t}” at ${p}`, (m, t, p) => `Continuar “${t}” desde ${p}`),
+    num(/^(\d+) (vez|vezes)$/, (m, n) => `${n} play${n === '1' ? '' : 's'}`, (m, n) => `${n} ${n === '1' ? 'vez' : 'veces'}`),
+    num(/^Mais opções de (.+)$/, (m, x) => `More options for ${x}`, (m, x) => `Más opciones de ${x}`),
+    num(/^Tocar a playlist (.+)$/, (m, x) => `Play playlist ${x}`, (m, x) => `Reproducir la playlist ${x}`),
+    num(/^Abrir a playlist (.+)$/, (m, x) => `Open playlist ${x}`, (m, x) => `Abrir la playlist ${x}`),
+    num(/^Tocar (.+)$/, (m, x) => `Play ${x}`, (m, x) => `Reproducir ${x}`),
+    num(/^Abrir (.+)$/, (m, x) => `Open ${x}`, (m, x) => `Abrir ${x}`),
+    num(/^Sobre (.+)$/, (m, x) => `About ${x}`, (m, x) => `Sobre ${x}`),
+    num(/^Ver (.+)$/, (m, x) => `See ${x}`, (m, x) => `Ver ${x}`),
+    num(/^Próxima página: (.+)$/, (m, x) => `Next page: ${x}`, (m, x) => `Página siguiente: ${x}`),
+    num(/^Página anterior: (.+)$/, (m, x) => `Previous page: ${x}`, (m, x) => `Página anterior: ${x}`),
+    num(/^Coletânea (.+)$/, (m, x) => `${x} collection`, (m, x) => `Colección ${x}`),
+    num(/^Curtir (.+)$/, (m, x) => `Like ${x}`, (m, x) => `Me gusta ${x}`),
+    num(/^Descurtir (.+)$/, (m, x) => `Unlike ${x}`, (m, x) => `Quitar me gusta ${x}`)
+  ];
+  const extra = [['FAIXA DO DIA', 'TRACK OF THE DAY', 'CANCIÓN DEL DÍA'], ['MÚSICA LIDOMAR', 'LIDOMAR MUSIC', 'MÚSICA LIDOMAR'], ['Faixas e player', 'Tracks and player', 'Canciones y reproductor'], ['Como ouvir', 'How to listen', 'Cómo escuchar'],
+    ['Ver o álbum', 'See album', 'Ver el álbum'], ['Prévia de 30 s ·', '30 s preview ·', 'Adelanto de 30 s ·'], ['Próxima ›', 'Next ›', 'Siguiente ›'], ['‹ Anterior', '‹ Previous', '‹ Anterior'], ['Capa', 'Cover', 'Portada'], ['da Obra', '', ''],
+    ['Destaque', 'Featured', 'Destacado'], ['TOCANDO AGORA', 'NOW PLAYING', 'SONANDO AHORA'], ['EM PAUSA', 'PAUSED', 'EN PAUSA'], ['TOCANDO DO ÁLBUM', 'PLAYING FROM ALBUM', 'SONANDO DEL ÁLBUM']];
+  extra.forEach(([p, e, s]) => { en[p] = e; es[p] = s; });
+  window.I18N_PAD = { en: pads.map(p => p[0]), es: pads.map(p => p[1]) };
+})();
