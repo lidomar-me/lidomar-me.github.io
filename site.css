@@ -1199,3 +1199,4 @@ html.flp-on,html.flp-on body{overflow:hidden}
 @media(max-width:520px){.alb-acoes .cx-pill .cx-mais{display:none}.alb-acoes .cx-pill{margin:0 2px}}
 @media(max-width:420px){.alb-acoes{gap:2px}.alb-acoes .ic-btn{width:40px;min-width:40px}}
 @media(max-width:420px){.alb-cad-linha .alb-flip small{display:none}}
+.alb-acoes .alb-pdf{margin:0 2px;height:40px;box-sizing:border-box}
