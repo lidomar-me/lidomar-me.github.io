@@ -114,7 +114,7 @@ window.I18N_BIO = {
     num(/^Curtir (.+)$/, (m, x) => `Like ${x}`, (m, x) => `Me gusta ${x}`),
     num(/^Descurtir (.+)$/, (m, x) => `Unlike ${x}`, (m, x) => `Quitar me gusta ${x}`)
   ];
-  const extra = [['em breve', 'coming soon', 'próximamente'], ['FAIXA DO DIA', 'TRACK OF THE DAY', 'CANCIÓN DEL DÍA'], ['MÚSICA LIDOMAR', 'LIDOMAR MUSIC', 'MÚSICA LIDOMAR'], ['Faixas e player', 'Tracks and player', 'Canciones y reproductor'], ['Como ouvir', 'How to listen', 'Cómo escuchar'],
+  const extra = [['Ver o single', 'See the single', 'Ver el sencillo'], ['Ouvir o single', 'Listen to the single', 'Escuchar el sencillo'], ['em breve', 'coming soon', 'próximamente'], ['FAIXA DO DIA', 'TRACK OF THE DAY', 'CANCIÓN DEL DÍA'], ['MÚSICA LIDOMAR', 'LIDOMAR MUSIC', 'MÚSICA LIDOMAR'], ['Faixas e player', 'Tracks and player', 'Canciones y reproductor'], ['Como ouvir', 'How to listen', 'Cómo escuchar'],
     ['Ver o álbum', 'See album', 'Ver el álbum'], ['Prévia de 30 s ·', '30 s preview ·', 'Adelanto de 30 s ·'], ['Próxima ›', 'Next ›', 'Siguiente ›'], ['‹ Anterior', '‹ Previous', '‹ Anterior'], ['Capa', 'Cover', 'Portada'], ['da Obra', '', ''],
     ['Destaque', 'Featured', 'Destacado'], ['TOCANDO AGORA', 'NOW PLAYING', 'SONANDO AHORA'], ['EM PAUSA', 'PAUSED', 'EN PAUSA'], ['TOCANDO DO ÁLBUM', 'PLAYING FROM ALBUM', 'SONANDO DEL ÁLBUM']];
   extra.forEach(([p, e, s]) => { en[p] = e; es[p] = s; });

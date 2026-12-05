@@ -403,7 +403,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051037'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051057'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1833,13 +1833,28 @@ $('#miniX').onclick = () => { pausa(); P.miniOff = true; ui(); };
 const VIVO = { galeria: null, config: null, adm: false, db: null, assets: null, salvando: Promise.resolve() };
 const GAL = () => VIVO.galeria || D.galeria;
 const destFixo = () => { const c = VIVO.config; return c && c.modo === 'fixo' ? c : null; };
+/* Rodízio diário do destaque: álbuns publicados e singles publicados numa ordem embaralhada fixa;
+   cada dia avança uma posição, então tudo passa pelo destaque antes de repetir. */
+const rodizio = () => {
+  const L = D.albuns.filter(a => a.status === 'publicado' && !a.oculto && !a.novo).map(a => ['a', a.slug, a]);
+  SG.forEach((x, i) => { if (x.status === 'publicado' && !x.oculto) L.push(['s', x.titulo, i]); });
+  if (!L.length) return null;
+  L.sort((x, y) => (x[0] + x[1]) < (y[0] + y[1]) ? -1 : 1);
+  const r = rng(20261205), ord = L.map(x => [r(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  // separa singles vizinhos para alternar com os álbuns
+  for (let k = 1; k < ord.length; k++) if (ord[k][0] === 's' && ord[k - 1][0] === 's') { const j = ord.findIndex((y, n) => n > k && y[0] === 'a'); if (j > 0) { const t = ord[j]; ord.splice(j, 1); ord.splice(k, 0, t); } }
+  return ord[((diaIdx() % ord.length) + ord.length) % ord.length];
+};
 const DEST = () => {
   const c = destFixo(); if (c && c.tipo === 'album' && BY[c.album] && BY[c.album].status === 'publicado') return BY[c.album];
-  const L = D.albuns.filter(a => a.status === 'publicado' && !a.oculto && !a.novo).slice().sort((x, y) => x.slug < y.slug ? -1 : 1); if (!L.length) return PA;
-  const d = diaIdx(), r = rng(d * 131 + 17), ord = L.map(a => [r(), a]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
-  return ord[0];
+  const x = !c && rodizio(); if (x && x[0] === 'a') return x[2];
+  return D.albuns.find(a => a.status === 'publicado' && !a.oculto) || PA;
 };
-const DEST_SINGLE = () => { const c = destFixo(); if (!c || c.tipo !== 'single') return null; const i = D.singles.findIndex(s => s[0] === c.single); return i >= 0 ? [D.singles[i], i] : null; };
+const DEST_SINGLE = () => {
+  const c = destFixo();
+  if (c) { if (c.tipo !== 'single') return null; const i = D.singles.findIndex(s => s[0] === c.single); return i >= 0 ? [D.singles[i], i] : null; }
+  const x = rodizio(); return x && x[0] === 's' ? [D.singles[x[2]], x[2]] : null;
+};
 const txt = v => typeof v === 'string' ? v : '';
 const srcOk = s => typeof s === 'string' && (/^img\//.test(s) || /^\/_blob\/[\w.-]+$/.test(s) || /^https:\/\//.test(s));
 
@@ -2249,8 +2264,8 @@ async function ligaAdmin(pedido) {
 }
 function reSingle() { const h = decodeURIComponent(location.hash.slice(1)); if (/^a-single-/.test(h) && !$('#admDlg')) { const y = scrollY; rota(); scrollTo(0, y); } }
 function admMenu() {
-  const b = $('#mtEntrar'); if (b) b.querySelector('span').textContent = VIVO.adm ? 'Administração ligada' : 'Entrar (administração)';
-  if (b && VIVO.adm && !$('#mtMetr')) b.insertAdjacentHTML('afterend', `<a id="mtMetr" href="#metricas">${icon('star')}<span>Métricas de audição</span></a>`);
+  const b = $('#rodAdm'); if (b) { const r = VIVO.adm ? 'Administração ligada' : 'Entrar (administração)'; b.title = r; b.setAttribute('aria-label', r); b.classList.toggle('on', VIVO.adm); }
+  const ins = $('#menuTopo [data-instalar]'); if (ins && VIVO.adm && !$('#mtMetr')) ins.insertAdjacentHTML('afterend', `<a id="mtMetr" href="#metricas">${icon('star')}<span>Métricas de audição</span></a>`);
 }
 /* ---- Métricas de audição (só o dono): por faixa e por ouvinte anônimo ---- */
 let METR = null;
@@ -2679,7 +2694,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051037');
+    const w = new Worker('mp3w.js?v=202612051057');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2799,7 +2814,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
   const it = (h, ic, t) => `<a href="${h}">${icon(ic)}<span>${esc(t)}</span></a>`;
   box.innerHTML = `<div class="mt-grupo">${it('#inicio', 'home', 'Início')}${it('#artes', 'art', 'Artes')}${it('#discografia', 'disc', 'Música')}${it('#sobre', 'user', 'Sobre')}</div>
    <p class="rot">Destaques</p><div class="mt-grupo">${it('#parabolas', 'book', 'Parábolas · Caderno da Obra')}${D.coletaneas.map(c => it('#c-' + c.slug, 'disc', 'Coletânea ' + c.titulo)).join('')}</div>
-   <div class="mt-grupo"><button data-instalar>${icon('install')}<span>Instalar o app</span></button><button id="mtEntrar" data-entrar>${icon('user')}<span>Entrar (administração)</span></button></div>   <p class="rot">Fale com Lidomar</p><div class="mt-contato"><a class="mt-c mail" href="mailto:lidomar@me.com"><span class="mt-ic">${icon('mail')}</span><span><b>E-mail</b><small>lidomar@me.com</small></span></a><a class="mt-c wa" href="https://wa.me/5548999820935" target="_blank" rel="noopener"><span class="mt-ic">${icon('wa')}</span><span><b>WhatsApp</b><small>(48) 99982-0935</small></span></a></div>`;
+   <div class="mt-grupo"><button data-instalar>${icon('install')}<span>Instalar o app</span></button></div>   <p class="rot">Fale com Lidomar</p><div class="mt-contato"><a class="mt-c mail" href="mailto:lidomar@me.com"><span class="mt-ic">${icon('mail')}</span><span><b>E-mail</b><small>lidomar@me.com</small></span></a><a class="mt-c wa" href="https://wa.me/5548999820935" target="_blank" rel="noopener"><span class="mt-ic">${icon('wa')}</span><span><b>WhatsApp</b><small>(48) 99982-0935</small></span></a></div>`;
   const fecha = () => { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   btn.addEventListener('click', e => { e.stopPropagation(); const on = box.hidden; box.hidden = !on; btn.setAttribute('aria-expanded', on); });
   box.addEventListener('click', e => { if (e.target.closest('a,button')) fecha(); });
@@ -2873,15 +2888,24 @@ ouvLiga();
     es: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#AA151B"/><rect y="5" width="28" height="10" fill="#F1BF00"/><rect x="6.2" y="8" width="3.2" height="4" rx=".6" fill="#AA151B" opacity=".75"/></svg>'
   };
   const NOME = { pt: 'Português', en: 'English', es: 'Español' };
-  const atual = (window.I18N && I18N.lang) || 'pt', b = $('#langBtn'), m = $('#langMenu');
+  const b = $('#langBtn'), m = $('#langMenu'), atual = () => (window.I18N && I18N.lang) || 'pt';
   if (b && m) {
-    b.innerHTML = `<span class="flag">${BAND[atual]}</span>`; b.setAttribute('aria-label', 'Idioma: ' + NOME[atual]); b.title = NOME[atual];
-    m.innerHTML = ['pt', 'en', 'es'].map(l => `<button data-lang="${l}" aria-current="${l === atual}"><span class="flag">${BAND[l]}</span><span>${NOME[l]}</span></button>`).join('');
+    const desenha = () => {
+      const l = atual();
+      b.innerHTML = `<span class="flag">${BAND[l]}</span>`; b.setAttribute('aria-label', 'Idioma: ' + NOME[l]); b.title = NOME[l];
+      m.innerHTML = ['pt', 'en', 'es'].map(x => `<button data-lang="${x}" aria-current="${x === l}"><span class="flag">${BAND[x]}</span><span>${NOME[x]}</span></button>`).join('');
+    };
+    desenha();
     const fecha = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
     b.addEventListener('click', e => { e.stopPropagation(); const abre = m.hidden; m.hidden = !abre; b.setAttribute('aria-expanded', abre); });
-    m.addEventListener('click', e => { const x = e.target.closest('[data-lang]'); if (!x) return; fecha(); if (x.dataset.lang !== atual && window.I18N) I18N.muda(x.dataset.lang); });
+    m.addEventListener('click', e => { const x = e.target.closest('[data-lang]'); if (!x) return; fecha(); if (x.dataset.lang !== atual() && window.I18N) I18N.muda(x.dataset.lang); });
     document.addEventListener('click', e => { if (!m.hidden && !e.target.closest('.lang-top')) fecha(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+    // troca de idioma sem recarregar: redesenha a página atual na mesma posição, o player segue tocando
+    document.addEventListener('i18n:muda', () => {
+      desenha();
+      const y = scrollY; seguindo = true; rota(); scrollTo(0, y);
+    });
   }
 }
 /* ---- Atualização automática: confere se há publicação nova e recarrega sem cortar a música ---- */
@@ -2907,8 +2931,8 @@ ouvLiga();
   addEventListener('pageshow', e => { if (e.persisted) confere(); });
   au.addEventListener('pause', () => { if (nova && nova !== minha) setTimeout(() => { if (!tocando() && !document.hidden) recarrega(); }, 1500); });
   setInterval(() => { if (!document.hidden) confere(); }, 10 * 60e3);
-  // virada do dia: o destaque do dia muda à meia-noite
-  const hoje = () => new Date().toDateString(); let dia = hoje();
+  // virada do dia: o destaque muda às 9h (horário de Brasília)
+  const hoje = () => diaIdx(); let dia = hoje();
   setInterval(() => { if (hoje() !== dia) { dia = hoje(); if (!tocando() && !document.hidden) recarrega(); } }, 5 * 60e3);
 }
 curN();

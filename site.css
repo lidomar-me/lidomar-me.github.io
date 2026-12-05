@@ -1181,3 +1181,6 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .lang-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;background:none;border-radius:10px;color:var(--texto);font:600 14px var(--ui);cursor:pointer;text-align:left}
 .lang-menu button:hover{background:color-mix(in srgb,var(--tinta) 7%,transparent)}
 .lang-menu button[aria-current=true]{background:color-mix(in srgb,var(--destaque) 16%,transparent);font-weight:800}
+.rod-adm{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:4px;vertical-align:-6px;border:0;background:none;border-radius:6px;color:var(--texto2);opacity:.55;cursor:pointer;padding:0}
+.rod-adm svg{width:14px;height:14px}
+.rod-adm:hover,.rod-adm.on{opacity:1;color:var(--destaque)}
