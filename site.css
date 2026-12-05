@@ -1172,9 +1172,9 @@ html.flp-on,html.flp-on body{overflow:hidden}
 @media (max-height:760px){.janela .jan-ctrl .m132{transform:scale(.8);margin:-12px 0}.janela h2{font-size:22px}.janela .jan-frase{display:none}}
 /* Idioma: bandeira no cabeçalho */
 .lang-top{position:relative;display:flex;align-items:center}
-.lang-btn{width:40px;height:40px;display:grid;place-items:center;border:0;background:none;border-radius:50%;cursor:pointer;padding:0}
+.lang-btn{width:44px;height:34px;display:grid;place-items:center;border:0;background:none;border-radius:6px;cursor:pointer;padding:0}
 .lang-btn:hover{background:color-mix(in srgb,var(--tinta) 8%,transparent)}
-.flag{display:inline-block;width:28px;height:20px;border-radius:5px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 6px -2px rgba(0,0,0,.35);line-height:0;flex:none}
+.flag{display:inline-block;width:30px;height:20px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 6px -2px rgba(0,0,0,.35);line-height:0;flex:none}
 .flag svg{width:100%;height:100%;display:block}
 .lang-menu{position:absolute;top:calc(100% + 8px);right:-6px;z-index:90;min-width:170px;padding:6px;background:var(--cartao);border:1px solid var(--bordas);border-radius:14px;box-shadow:0 16px 40px -12px rgba(0,0,0,.35)}
 .lang-menu[hidden]{display:none}

@@ -403,7 +403,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051017'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051027'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -959,7 +959,7 @@ function infoFaixa(t) {
 const infoBtn = id => `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(id)}" aria-label="Sobre esta faixa">i</span>`;
 function abreInfo(el) {
   if (el.dataset.infoT) { const t = tid(el.dataset.infoT); if (t) infoFaixa(t); }
-  else if (el.dataset.infoA) { const a = BY[el.dataset.infoA]; if (a) mostraInfo(a.titulo, a.coletanea ? 'Álbum · ' + COL[a.coletanea].titulo : (a.single != null ? 'Single' : 'Álbum'), [a.sub, a.desc].filter(Boolean).join('\n\n')); }
+  else if (el.dataset.infoA) { const a = BY[el.dataset.infoA]; if (a) mostraInfo(a.titulo, a.coletanea ? 'Álbum · ' + COL[a.coletanea].titulo : (a.single != null ? 'Single' : 'Álbum'), [a.sub, a.desc].filter(Boolean).map(trC).join('\n\n')); }
   else if (el.dataset.infoC) { const c = COL[el.dataset.infoC]; if (c) mostraInfo(c.titulo, 'Coletânea', [c.sub, c.desc].filter(Boolean).join('\n\n')); }
 }
 document.addEventListener('click', e => { const el = e.target.closest('[data-info-t],[data-info-a],[data-info-c]'); if (!el) return; e.preventDefault(); e.stopPropagation(); abreInfo(el); }, true);
@@ -2679,7 +2679,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051017');
+    const w = new Worker('mp3w.js?v=202612051027');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
