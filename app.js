@@ -407,7 +407,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051550'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051610'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2734,7 +2734,7 @@ function admSingle(a) {
 }
 const infoSg = () => { const base = D.singlesInfo || {}, doc = VIVO.singles || {}, m = {}; for (const k in base) m[k] = Object.assign({}, base[k]); for (const k in doc) { const x = doc[k] || {}; if (base[k] && x.novo) continue; m[k] = Object.assign({}, base[k] || {}, x);
     // o áudio publicado no site (pasta audio/) vale mais que um áudio antigo guardado no painel: evita faixa muda por arquivo velho ou apagado
-    if (base[k] && base[k].audio) for (const c of ['audio', 'seg', 'bpm', 'bpi', 'bpf', 'bi', 'mb', 'fs', 'sync']) if (base[k][c] != null) m[k][c] = base[k][c];
+    if (base[k] && base[k].audio) for (const c of ['audio', 'seg', 'bpm', 'bpi', 'bpf', 'bi', 'mb', 'fs', 'sync', 'letra']) if (base[k][c] != null) m[k][c] = base[k][c];
   } return m; };
 const copiaSg = () => { const m = JSON.parse(JSON.stringify(VIVO.singles || {})); for (const k in m) if ((D.singlesInfo || {})[k] && m[k].novo) delete m[k]; return m; };
 function salvaSg(m, fim) {
@@ -2753,7 +2753,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051550');
+    const w = new Worker('mp3w.js?v=202612051610');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
