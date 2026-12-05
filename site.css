@@ -1164,3 +1164,9 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .metr-tab td{padding:8px 12px;border-bottom:1px solid color-mix(in srgb,var(--bordas) 60%,transparent);white-space:nowrap}
 .metr-tab td small{display:block;color:var(--texto2);font-size:12px}
 .metr .btn{margin:18px 0 30px}
+/* Janela "Ouça enquanto navega": sempre inteira na tela (botões de baixo à vista); a lista é que encolhe */
+.janela:not([hidden]){display:flex;flex-direction:column;max-height:calc(100dvh - 48px);overflow:hidden}
+.janela>*{flex:none}
+.janela .jan-lista{flex:1 1 auto;min-height:96px;max-height:none}
+.janela .jan-lyr{max-height:min(22vh,200px)}
+@media (max-height:760px){.janela .jan-ctrl .m132{transform:scale(.8);margin:-12px 0}.janela h2{font-size:22px}.janela .jan-frase{display:none}}
