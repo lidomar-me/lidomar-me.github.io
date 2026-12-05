@@ -407,7 +407,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051258'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051408'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2750,7 +2750,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051258');
+    const w = new Worker('mp3w.js?v=202612051408');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3028,15 +3028,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   const BAND = {
     pt: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#009C3B"/><path d="M14 2.6 25.4 10 14 17.4 2.6 10z" fill="#FFDF00"/><circle cx="14" cy="10" r="4.6" fill="#002776"/><path d="M9.6 9.2c3-.9 6.1-.5 8.8 1" stroke="#fff" stroke-width=".9" fill="none"/></svg>',
     en: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#fff"/><g fill="#B22234">' + [0, 3.08, 6.15, 9.23, 12.3, 15.38, 18.46].map(y => `<rect y="${y}" width="28" height="1.54"/>`).join('') + '</g><rect width="12.4" height="10.77" fill="#3C3B6E"/><g fill="#fff">' + [[2, 2], [5, 2], [8, 2], [11, 2], [3.5, 4.6], [6.5, 4.6], [9.5, 4.6], [2, 7.2], [5, 7.2], [8, 7.2], [11, 7.2], [3.5, 9.4], [6.5, 9.4], [9.5, 9.4]].filter(([x, y]) => y < 10.5 && x < 12).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".55"/>`).join('') + '</g></svg>',
-    es: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#AA151B"/><rect y="5" width="28" height="10" fill="#F1BF00"/><rect x="6.2" y="8" width="3.2" height="4" rx=".6" fill="#AA151B" opacity=".75"/></svg>'
+    es: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#AA151B"/><rect y="5" width="28" height="10" fill="#F1BF00"/><rect x="6.2" y="8" width="3.2" height="4" rx=".6" fill="#AA151B" opacity=".75"/></svg>',
+    de: '<svg viewBox="0 0 28 20"><rect width="28" height="6.67" fill="#000"/><rect y="6.67" width="28" height="6.67" fill="#DD0000"/><rect y="13.33" width="28" height="6.67" fill="#FFCE00"/></svg>'
   };
-  const NOME = { pt: 'Português', en: 'English', es: 'Español' };
+  const NOME = { pt: 'Português', en: 'English', es: 'Español', de: 'Deutsch' };
   const b = $('#langBtn'), m = $('#langMenu'), atual = () => (window.I18N && I18N.lang) || 'pt';
   if (b && m) {
     const desenha = () => {
       const l = atual();
       b.innerHTML = `<span class="flag">${BAND[l]}</span>`; b.setAttribute('aria-label', 'Idioma: ' + NOME[l]); b.title = NOME[l];
-      m.innerHTML = ['pt', 'en', 'es'].map(x => `<button data-lang="${x}" aria-current="${x === l}"><span class="flag">${BAND[x]}</span><span>${NOME[x]}</span></button>`).join('');
+      m.innerHTML = ['pt', 'en', 'es', 'de'].map(x => `<button data-lang="${x}" aria-current="${x === l}"><span class="flag">${BAND[x]}</span><span>${NOME[x]}</span></button>`).join('');
     };
     desenha();
     const fecha = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };

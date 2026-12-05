@@ -3,11 +3,11 @@
    O texto em português é a chave: a tradução é aplicada na tela e o original fica guardado,
    então trocar de idioma não recarrega a página (a música continua tocando). */
 (() => {
-  const L3 = ['pt', 'en', 'es'];
+  const L3 = ['pt', 'en', 'es', 'de'];
   const qs = new URLSearchParams(location.search).get('lang');
   let salvo = null; try { salvo = localStorage.getItem('lido.lang'); } catch (e) {}
   const nav = (navigator.language || 'pt').toLowerCase();
-  let LANG = L3.includes(qs) ? qs : L3.includes(salvo) ? salvo : nav.startsWith('pt') ? 'pt' : nav.startsWith('es') ? 'es' : 'en';
+  let LANG = L3.includes(qs) ? qs : L3.includes(salvo) ? salvo : nav.startsWith('pt') ? 'pt' : nav.startsWith('es') ? 'es' : nav.startsWith('de') ? 'de' : 'en';
   if (qs && L3.includes(qs)) try { localStorage.setItem('lido.lang', qs); } catch (e) {}
   let D = {}, P = [], CT = {};
   const prepara = () => {
