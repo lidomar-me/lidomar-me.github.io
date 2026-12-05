@@ -9,15 +9,17 @@
   if (qs && ['pt', 'en', 'es'].includes(qs)) try { localStorage.setItem('lido.lang', qs); } catch (e) {}
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
   const I = window.I18N = { lang: LANG, t: s => s, muda(l) { try { localStorage.setItem('lido.lang', l); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); } };
-  I.c = s => { if (LANG === 'pt' || !s) return s; const m = window.I18N_CONT && window.I18N_CONT[LANG]; return (m && m[String(s).trim()]) || s; };   // descrições com tradução (singles)
+  I.c = s => { if (LANG === 'pt' || !s) return s; const m = window.I18N_CONT && window.I18N_CONT[LANG]; return (m && m[String(s).trim()]) || s; };   // descrições com tradução (singles, álbuns, coletâneas, playlists)
   if (LANG === 'pt') return;
 
   const D = window.I18N_DIC && window.I18N_DIC[LANG] || {};
+  const CT = (window.I18N_CONT && window.I18N_CONT[LANG]) || {};
   const P = (window.I18N_PAD && window.I18N_PAD[LANG]) || [];
   const tr = s => {
     if (!s) return null;
     const k = s.trim(); if (!k) return null;
     if (D[k] != null) return s.replace(k, D[k]);
+    if (CT[k] != null) return s.replace(k, CT[k]);
     for (const [re, f] of P) { if (re.test(k)) return s.replace(k, k.replace(re, f)); }
     if (k.includes(' · ')) {   // rótulos compostos: "Álbum · 2026 · 19 faixas · 73 min"
       let mudou = false;
