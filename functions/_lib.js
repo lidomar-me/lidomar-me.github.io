@@ -1,4 +1,4 @@
-// Utilitários das funções do lidomar.me (Cloudflare Pages Functions)
+// Utilitários das funções do lidomar.art (Cloudflare Pages Functions)
 export const DOCS = ['galeria', 'config', 'singles', 'albuns', 'erros', 'playlists', 'diag'];
 export const json = (v, s = 200, h = {}) => new Response(JSON.stringify(v), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 

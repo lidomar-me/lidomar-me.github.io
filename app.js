@@ -1,6 +1,6 @@
 {
 'use strict';
-const SITE_URL = 'https://lidomar.me/';   // endereço público do site (sempre o domínio próprio)   // endereço público do site
+const SITE_URL = 'https://lidomar.art/';   // endereço público do site (sempre o domínio próprio)   // endereço público do site
 const D = window.LIDO;
 try { if (window.top !== window.self) document.documentElement.classList.add('emb'); } catch (e) { document.documentElement.classList.add('emb'); }
 const ALB = D.albuns, BY = Object.fromEntries(ALB.map(a => [a.slug, a]));
@@ -2203,8 +2203,8 @@ function limpaComentario(s) {
 }
 
 /* Área do dono: o db só liga quando ele entra (o visitante não vê pedido de login) */
-/* Hospedagem própria (lidomar.me na Cloudflare): dados e arquivos pelo /api, login pelo Cloudflare Access */
-const CF = document.documentElement.dataset.backend === 'cf' || /(^|\.)lidomar\.me$|\.pages\.dev$/.test(location.hostname) || (location.port === '8788');
+/* Hospedagem própria (lidomar.art na Cloudflare; lidomar.me redireciona): dados e arquivos pelo /api, login pelo Cloudflare Access */
+const CF = document.documentElement.dataset.backend === 'cf' || /(^|\.)lidomar\.(art|me)$|\.pages\.dev$/.test(location.hostname) || (location.port === '8788');
 if (!CF) docsOk = true; else docsT = setTimeout(docsProntos, 6000);
 const cfDoc = nome => ({
   set: v => fetch('/api/admin/doc/' + nome, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(v) }).then(r => { if (!r.ok) throw new Error(r.status); }),
@@ -2212,7 +2212,7 @@ const cfDoc = nome => ({
 });
 const CFDB = { doc: p => cfDoc(String(p).split('/').pop()) };
 const tipoDe = b => b.type && b.type !== 'application/octet-stream' ? (b.type === 'audio/mp3' ? 'audio/mpeg' : b.type) : /\.mp3$/i.test(b.name || '') ? 'audio/mpeg' : /\.png$/i.test(b.name || '') ? 'image/png' : /\.jpe?g$/i.test(b.name || '') ? 'image/jpeg' : /\.webp$/i.test(b.name || '') ? 'image/webp' : 'audio/mpeg';
-const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': tipoDe(b) }, body: b }); if (!r.ok) { let m = ''; try { m = (await r.json()).erro; } catch (e) {} throw new Error(r.status === 401 ? 'sessão expirada, entre de novo em lidomar.me/admin' : (m || 'erro ' + r.status)); } return r.json(); } };
+const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': tipoDe(b) }, body: b }); if (!r.ok) { let m = ''; try { m = (await r.json()).erro; } catch (e) {} throw new Error(r.status === 401 ? 'sessão expirada, entre de novo em lidomar.art/admin' : (m || 'erro ' + r.status)); } return r.json(); } };
 function aplicaDocs(db) {
   db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; aplicaOrdem(VIVO.config && VIVO.config.ordem); reHero(); reAlbum(); }, () => {});
@@ -2224,7 +2224,7 @@ async function ligaAdminCF(pedido) {
   try {
     const r = await fetch('/api/admin/me', { credentials: 'same-origin', cache: 'no-store' });
     const me = r.ok ? await r.json() : null;
-    if (!me || !me.admin) { if (pedido) toast('Entre pelo endereço lidomar.me/admin'); return; }
+    if (!me || !me.admin) { if (pedido) toast('Entre pelo endereço lidomar.art/admin'); return; }
     VIVO.db = CFDB; VIVO.assets = CFASSETS; VIVO.adm = true; store.set('lidoAdm', true);
     reHero(); reArtes(); reAlbum(); admMenu();
     if (pedido) toast('Modo de administração ligado');
@@ -2254,7 +2254,7 @@ function admMenu() {
 /* ---- Métricas de audição (só o dono): por faixa e por ouvinte anônimo ---- */
 let METR = null;
 function metricasPg() {
-  if (!VIVO.adm) return `<div class="wrap"><p class="alb-desc">Área do dono do site. Entre por lidomar.me/admin.</p></div>`;
+  if (!VIVO.adm) return `<div class="wrap"><p class="alb-desc">Área do dono do site. Entre por lidomar.art/admin.</p></div>`;
   if (!METR) {
     fetch('/api/admin/metricas', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { METR = d || { faixas: {} }; if (location.hash === '#metricas') rota(); }).catch(() => {});
     return `<div class="wrap"><h1>Métricas de audição</h1><p class="alb-desc">Carregando…</p></div>`;
