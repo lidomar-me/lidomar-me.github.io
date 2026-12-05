@@ -277,7 +277,8 @@ const contSeg = t => { const g = t && CONT.on ? CONT.segs.get(t.id) : null; retu
 const OF = t => { const g = contSeg(t); return g ? g.ini : (t && t.of) || 0; };
 const PV = t => { const g = contSeg(t); return g && g.fim > g.ini ? g.fim - g.ini : (t && t.pv) || 30; };
 let fimGuard = false, userPause = false, mixando = false, MIXON = store.get('mix', 1) !== 0;
-function pausa() { userPause = true; au.pause(); }
+let pausaEm = 0, msPausaEm = 0;
+function pausa() { userPause = true; pausaEm = Date.now(); au.pause(); }
 const tocando = () => !au.paused && !au.ended;
 function embaralha(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function montaFila(base, primeira, shuf) {
@@ -403,7 +404,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051057'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051225'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -743,6 +744,42 @@ try {
     else { intReg('sessao-' + sess.state); if (interrompido) { interrompido = false; destrava('sessao-' + sess.state); } }
   });
 } catch (e) {}
+/* Retomada automática fora do app: Bluetooth (carro ligando ou desligando), fim de ligação, fim do ditado.
+   Depois de uma pausa que não veio do ouvinte, tenta voltar algumas vezes nos minutos seguintes, mas nunca
+   enquanto o sistema ainda segura o áudio (ligação ou ditado em andamento), para não cortar o ditado. */
+{
+  const sess = navigator.audioSession;
+  try { if (sess && sess.type !== 'playback') sess.type = 'playback'; } catch (e) {}
+  let ext0 = 0, extTs = [];
+  const segura = () => { try { return !!(sess && sess.state === 'interrupted'); } catch (e) { return false; } };
+  const tenta = motivo => {
+    if (!ext0 || userPause || !au.paused || au.ended || !P.iniciou) return;
+    if (Date.now() - ext0 > 20 * 60e3) { ext0 = 0; return; }
+    if (segura()) return;
+    intReg('auto-tenta ' + motivo);
+    const pr = au.play(); if (pr) pr.then(() => { diag('auto-volta-ok', motivo); ext0 = 0; extTs.forEach(clearTimeout); }).catch(e => intReg('auto-recusada ' + ((e && e.name) || '')));
+  };
+  const agenda = motivo => { ext0 = Date.now(); extTs.forEach(clearTimeout); extTs = [1500, 4000, 8000, 15000, 30000, 60000, 120000, 300000].map(ms => setTimeout(() => tenta(motivo + '+' + ms / 1000 + 's'), ms)); };
+  au.addEventListener('pause', () => { if (!userPause && !au.ended && P.iniciou) agenda('pausa-sistema'); });
+  au.addEventListener('playing', () => { ext0 = 0; extTs.forEach(clearTimeout); });
+  try { if (sess && sess.addEventListener) sess.addEventListener('statechange', () => { if (sess.state !== 'interrupted' && ext0) { setTimeout(() => tenta('sessao-' + sess.state), 700); setTimeout(() => tenta('sessao-' + sess.state + '+3s'), 3000); } }); } catch (e) {}
+  // Bluetooth ligou ou desligou (o carro, um fone): com o app aberto, a música começa ou continua
+  let devT = null;
+  const mudouSaida = () => {
+    clearTimeout(devT);
+    devT = setTimeout(() => {
+      diag('saida-de-audio', 'tocando=' + (au.paused ? 0 : 1) + (document.hidden ? ' oculto' : ''));
+      if (!au.paused || au.ended) return;
+      const manual = userPause && Date.now() - msPausaEm > 8000 && Date.now() - pausaEm < 60e3;   // pausou com a mão há pouco: respeita
+      if (manual || segura()) return;
+      userPause = false;
+      const recusou = () => { if (!document.hidden) toast('Áudio conectado.', { rot: 'Tocar', fn: alterna }); };
+      if (!P.iniciou) { if (!document.hidden) recusou(); return; }
+      const pr = au.play(); if (pr) pr.then(() => diag('auto-volta-ok', 'saida-de-audio')).catch(recusou);
+    }, 1200);
+  };
+  try { if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', mudouSaida); } catch (e) {}
+}
 window.addEventListener('focus', () => { retoma(); destrava('foco'); }); window.addEventListener('pageshow', () => { retoma(); destrava('pageshow'); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
@@ -765,7 +802,7 @@ function sessao(t) {
     const abs = u => new URL(u, location.href).href;
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Lidomar', album: nomeA(t.a),
       artwork: (src => [{ src, sizes: '540x540', type: /\.jpe?g/.test(src) ? 'image/jpeg' : /^data:image\/svg/.test(src) ? 'image/svg+xml' : 'image/webp' }])(abs(art(t, 540))) });
-    const h = { play: () => { intReg('ms-play'); const pr = au.play(); if (pr) pr.catch(e => intReg('ms-play-recusado ' + ((e && e.name) || ''))); }, pause: () => { intIni('ms-pause'); pausa(); }, stop: () => { intIni('ms-stop'); pausa(); }, previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
+    const h = { play: () => { intReg('ms-play'); const pr = au.play(); if (pr) pr.catch(e => intReg('ms-play-recusado ' + ((e && e.name) || ''))); }, pause: () => { intIni('ms-pause'); pausa(); msPausaEm = Date.now(); }, stop: () => { intIni('ms-stop'); pausa(); }, previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
     for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} }
   } catch (e) {}
 }
@@ -1516,11 +1553,12 @@ function lyrTempo() {
   const t = tid(atual()); const L = LY(t); if (!L) return;
   const c = au.currentTime - OF(t) + 0.2; let i = -1;
   L.forEach((x, k) => { if (x[0] != null && x[0] <= c) i = k; });
-  if (i === lyrI) return; lyrI = i;
+  if (i === lyrI) return;
+  const lyrSalto = lyrI < -1 || Math.abs(i - lyrI) > 2; lyrI = i;
   [$('#lyrCorpo'), $('#janLyr')].forEach(box => {
     const ps = box.querySelectorAll('.ly');
     ps.forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('ja', k < i && i >= 0); });
-    if (Date.now() - lyrUser > 4000 && i >= 0 && ps[i] && box.clientHeight) box.scrollTo({ top: Math.max(0, ps[i].offsetTop - box.clientHeight * 0.36), behavior: 'smooth' });
+    if (Date.now() - lyrUser > 4000 && i >= 0 && ps[i] && box.clientHeight) box.scrollTo({ top: Math.max(0, ps[i].offsetTop - box.clientHeight * 0.36), behavior: lyrSalto || document.hidden ? 'auto' : 'smooth' });
   });
 }
 ['#janLyr'].forEach(sel => {
@@ -1529,6 +1567,18 @@ function lyrTempo() {
 });
 $('#lyrCorpo').addEventListener('click', e => { const p = e.target.closest('[data-lt]'); const t = tid(atual()); if (!p || !t) return; saltaPara(t, +p.dataset.lt); if (au.paused) au.play(); });
 ['wheel', 'touchmove'].forEach(ev => $('#lyrCorpo').addEventListener(ev, () => { lyrUser = Date.now(); }, { passive: true }));
+// Letra sincronizada sempre no ponto da música: ao voltar a tocar, ao voltar ao app e, se ficar fora de vista, a cada 2 s
+const lyrForca = () => { lyrUser = 0; lyrI = -2; try { lyrTempo(); } catch (e) {} };
+['play', 'playing', 'seeked', 'loadedmetadata'].forEach(ev => au.addEventListener(ev, () => setTimeout(lyrForca, 120)));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(lyrForca, 300); });
+window.addEventListener('pageshow', () => setTimeout(lyrForca, 300));
+setInterval(() => {
+  if (document.hidden || Date.now() - lyrUser < 6000) return;
+  [$('#lyrCorpo'), $('#janLyr')].forEach(box => {
+    const p = box && box.clientHeight && box.querySelector('.ly.on'); if (!p) return;
+    const y = p.offsetTop - box.scrollTop; if (y < 0 || y > box.clientHeight - p.offsetHeight) lyrForca();
+  });
+}, 2000);
 $('#plDica').addEventListener('click', () => { $('#plLyr').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => $('#plDica').classList.toggle('some', e.isIntersecting)), { threshold: 0, rootMargin: '0px 0px -58% 0px' })   // some só quando a letra já subiu até a parte de cima da tela.observe($('#plLyr'));
 $('#lyrCad').addEventListener('click', e => { e.preventDefault(); const t = tid(atual()); const cb = t && cadBase(t.a); if (!cb) return; aba = 'letra'; fechaPlayer(); location.hash = cb + '-' + nn(t.n); });
@@ -2694,7 +2744,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051057');
+    const w = new Worker('mp3w.js?v=202612051225');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
