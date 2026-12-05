@@ -403,7 +403,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051016'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051017'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2679,7 +2679,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051016');
+    const w = new Worker('mp3w.js?v=202612051017');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2799,11 +2799,8 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
   const it = (h, ic, t) => `<a href="${h}">${icon(ic)}<span>${esc(t)}</span></a>`;
   box.innerHTML = `<div class="mt-grupo">${it('#inicio', 'home', 'Início')}${it('#artes', 'art', 'Artes')}${it('#discografia', 'disc', 'Música')}${it('#sobre', 'user', 'Sobre')}</div>
    <p class="rot">Destaques</p><div class="mt-grupo">${it('#parabolas', 'book', 'Parábolas · Caderno da Obra')}${D.coletaneas.map(c => it('#c-' + c.slug, 'disc', 'Coletânea ' + c.titulo)).join('')}</div>
-   <div class="mt-grupo"><button data-instalar>${icon('install')}<span>Instalar o app</span></button><button id="mtEntrar" data-entrar>${icon('user')}<span>Entrar (administração)</span></button></div>
-   <p class="rot">Idioma</p><div class="mt-lang" data-no-tr>${[['pt', 'Português'], ['en', 'English'], ['es', 'Español']].map(([l, n]) => `<button data-lang="${l}" aria-pressed="${(window.I18N && I18N.lang) === l}">${n}</button>`).join('')}</div>
-   <p class="rot">Fale com Lidomar</p><div class="mt-contato"><a class="mt-c mail" href="mailto:lidomar@me.com"><span class="mt-ic">${icon('mail')}</span><span><b>E-mail</b><small>lidomar@me.com</small></span></a><a class="mt-c wa" href="https://wa.me/5548999820935" target="_blank" rel="noopener"><span class="mt-ic">${icon('wa')}</span><span><b>WhatsApp</b><small>(48) 99982-0935</small></span></a></div>`;
+   <div class="mt-grupo"><button data-instalar>${icon('install')}<span>Instalar o app</span></button><button id="mtEntrar" data-entrar>${icon('user')}<span>Entrar (administração)</span></button></div>   <p class="rot">Fale com Lidomar</p><div class="mt-contato"><a class="mt-c mail" href="mailto:lidomar@me.com"><span class="mt-ic">${icon('mail')}</span><span><b>E-mail</b><small>lidomar@me.com</small></span></a><a class="mt-c wa" href="https://wa.me/5548999820935" target="_blank" rel="noopener"><span class="mt-ic">${icon('wa')}</span><span><b>WhatsApp</b><small>(48) 99982-0935</small></span></a></div>`;
   const fecha = () => { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-  box.addEventListener('click', e => { const l = e.target.closest('[data-lang]'); if (l && window.I18N && l.dataset.lang !== I18N.lang) I18N.muda(l.dataset.lang); });
   btn.addEventListener('click', e => { e.stopPropagation(); const on = box.hidden; box.hidden = !on; btn.setAttribute('aria-expanded', on); });
   box.addEventListener('click', e => { if (e.target.closest('a,button')) fecha(); });
   document.addEventListener('click', e => { if (!box.hidden && !e.target.closest('#menuTopo')) fecha(); });
@@ -2868,6 +2865,25 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
   document.addEventListener('keydown', e => { if (!aberto || !PF) return; if (e.key === 'ArrowRight') PF.flipNext(); else if (e.key === 'ArrowLeft') PF.flipPrev(); else if (e.key === 'Escape') fecha(true); });
 }
 ouvLiga();
+/* ---- Idioma: bandeira no cabeçalho ---- */
+{
+  const BAND = {
+    pt: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#009C3B"/><path d="M14 2.6 25.4 10 14 17.4 2.6 10z" fill="#FFDF00"/><circle cx="14" cy="10" r="4.6" fill="#002776"/><path d="M9.6 9.2c3-.9 6.1-.5 8.8 1" stroke="#fff" stroke-width=".9" fill="none"/></svg>',
+    en: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#fff"/><g fill="#B22234">' + [0, 3.08, 6.15, 9.23, 12.3, 15.38, 18.46].map(y => `<rect y="${y}" width="28" height="1.54"/>`).join('') + '</g><rect width="12.4" height="10.77" fill="#3C3B6E"/><g fill="#fff">' + [[2, 2], [5, 2], [8, 2], [11, 2], [3.5, 4.6], [6.5, 4.6], [9.5, 4.6], [2, 7.2], [5, 7.2], [8, 7.2], [11, 7.2], [3.5, 9.4], [6.5, 9.4], [9.5, 9.4]].filter(([x, y]) => y < 10.5 && x < 12).map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".55"/>`).join('') + '</g></svg>',
+    es: '<svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#AA151B"/><rect y="5" width="28" height="10" fill="#F1BF00"/><rect x="6.2" y="8" width="3.2" height="4" rx=".6" fill="#AA151B" opacity=".75"/></svg>'
+  };
+  const NOME = { pt: 'Português', en: 'English', es: 'Español' };
+  const atual = (window.I18N && I18N.lang) || 'pt', b = $('#langBtn'), m = $('#langMenu');
+  if (b && m) {
+    b.innerHTML = `<span class="flag">${BAND[atual]}</span>`; b.setAttribute('aria-label', 'Idioma: ' + NOME[atual]); b.title = NOME[atual];
+    m.innerHTML = ['pt', 'en', 'es'].map(l => `<button data-lang="${l}" aria-current="${l === atual}"><span class="flag">${BAND[l]}</span><span>${NOME[l]}</span></button>`).join('');
+    const fecha = () => { m.hidden = true; b.setAttribute('aria-expanded', 'false'); };
+    b.addEventListener('click', e => { e.stopPropagation(); const abre = m.hidden; m.hidden = !abre; b.setAttribute('aria-expanded', abre); });
+    m.addEventListener('click', e => { const x = e.target.closest('[data-lang]'); if (!x) return; fecha(); if (x.dataset.lang !== atual && window.I18N) I18N.muda(x.dataset.lang); });
+    document.addEventListener('click', e => { if (!m.hidden && !e.target.closest('.lang-top')) fecha(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+  }
+}
 /* ---- Atualização automática: confere se há publicação nova e recarrega sem cortar a música ---- */
 {
   const verDe = s => ((s || '').match(/app\.js\?v=(\d+)/) || [])[1] || '';
