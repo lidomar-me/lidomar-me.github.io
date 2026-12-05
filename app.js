@@ -407,7 +407,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051240'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051255'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -923,8 +923,10 @@ function filaRender() {
   const at = ol.querySelector('.atual'); if (at) at.scrollIntoView({ block: 'nearest' });
 }
 mqWide.addEventListener('change', filaRender);
-$('#musBar').onclick = () => { if (!P.iniciou) tocaDia(); abrePlayer(); };
-$('#musHead').onclick = () => { if (!mqWide.matches) { if (!P.iniciou) tocaDia(); return abrePlayer(); } if (P.iniciou) alterna(); else abreJanela(); };
+// no álbum, o Ouvir toca o álbum da tela (se ele ainda não é o que está tocando)
+const albumDaTela = () => { const b = main.querySelector('.alb-acoes [data-play-album]'); return b && P.origem !== 'a:' + b.dataset.playAlbum ? b.dataset.playAlbum : null; };
+$('#musBar').onclick = () => { const s = albumDaTela(); if (s) { tocaAlbum(s); return abrePlayer(); } if (!P.iniciou) tocaDia(); abrePlayer(); };
+$('#musHead').onclick = () => { const s = albumDaTela(); if (s) { tocaAlbum(s); if (!mqWide.matches) abrePlayer(); return; } if (!mqWide.matches) { if (!P.iniciou) tocaDia(); return abrePlayer(); } if (P.iniciou) alterna(); else abreJanela(); };
 $('#janPP').onclick = alterna;
 $('#janPrev').onclick = anterior; $('#janNext').onclick = () => proxima();
 $('#janMin').onclick = fechaJanela; $('#janVoltar').onclick = fechaJanela; janVeu.onclick = fechaJanela;
@@ -1363,8 +1365,8 @@ function albumPg(slug) {
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
 
-    ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadBase(a) ? `<a class="cx-pill" href="#${cadBase(a)}" aria-label="Abrir o Caderno da Obra">${icon('book')}<span>Caderno<span class="cx-mais"> da Obra</span></span></a>` : ''}${cadPdfBtn(a)}${offBtn('a:' + slug)}${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
-    ${ok && a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear o Caderno da Obra</span><small>como um livro</small></button>` : ''}
+    ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadBase(a) ? `<a class="cx-pill" href="#${cadBase(a)}" aria-label="Abrir o Caderno da Obra">${icon('book')}<span>Caderno<span class="cx-mais"> da Obra</span></span></a>` : ''}${offBtn('a:' + slug)}${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
+    ${ok && (a.folhear || a.cadPdf) ? `<div class="alb-cad-linha">${a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear o Caderno da Obra</span><small>como um livro</small></button>` : ''}${a.cadPdf ? `<a class="alb-pdf" href="${esc(a.cadPdf)}" download="${esc(a.titulo.replace(/[?\\/:*"<>|]/g, '').replace(/\s+/g, ' ').trim())} - Caderno da Obra.pdf">PDF</a>` : ''}</div>` : ''}
    </div></div>
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
    ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
@@ -2748,7 +2750,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051240');
+    const w = new Worker('mp3w.js?v=202612051255');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
