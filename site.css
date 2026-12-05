@@ -1184,3 +1184,12 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .rod-adm{display:inline-grid;place-items:center;width:24px;height:24px;margin-left:4px;vertical-align:-6px;border:0;background:none;border-radius:6px;color:var(--texto2);opacity:.55;cursor:pointer;padding:0}
 .rod-adm svg{width:14px;height:14px}
 .rod-adm:hover,.rod-adm.on{opacity:1;color:var(--destaque)}
+/* Off-line */
+.off-btn.on{color:var(--destaque)}
+.off-btn.baixando{animation:offPulsa 1.1s ease-in-out infinite}
+@keyframes offPulsa{50%{opacity:.35}}
+#plDl.on{color:var(--destaque)}
+.tag-off{color:var(--destaque)}
+.off-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 0;padding:14px 16px;border:1px solid var(--bordas);border-radius:16px;background:var(--cartao);font:500 14px var(--ui);color:var(--texto)}
+.off-box>svg{width:22px;height:22px;color:var(--destaque);flex:none}
+.off-box>span{flex:1 1 200px}

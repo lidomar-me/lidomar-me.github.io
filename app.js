@@ -156,9 +156,9 @@ async function entrouGoogle(resp) {
 async function sairConta() {
   try { await fetch('/api/conta/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
-  CONTA.on = false; store.set('gUsou', 0); toast('Você saiu. As curtidas continuam neste aparelho.'); contaUI();
+  CONTA.on = false; store.set('gUsou', 0); const tinha = OFFS.size; await offApagaTudo(); toast(tinha ? 'Você saiu. As curtidas continuam neste aparelho; as músicas baixadas foram apagadas.' : 'Você saiu. As curtidas continuam neste aparelho.'); contaUI();
 }
-const CONTA_VANT = `<ul class="conta-vant"><li>${icon('heart-on')}<span><b>Curtidas em qualquer aparelho</b> no celular, no computador e no tablet</span></li><li>${icon('play')}<span><b>Continue de onde parou</b> comece no celular e termine no computador</span></li><li>${icon('star')}<span><b>Suas mais ouvidas</b> a sua trilha pessoal, montada sozinha</span></li></ul>
+const CONTA_VANT = `<ul class="conta-vant"><li>${icon('heart-on')}<span><b>Curtidas em qualquer aparelho</b> no celular, no computador e no tablet</span></li><li>${icon('play')}<span><b>Continue de onde parou</b> comece no celular e termine no computador</span></li><li>${icon('star')}<span><b>Suas mais ouvidas</b> a sua trilha pessoal, montada sozinha</span></li><li>${icon('dl')}<span><b>Ouça off-line</b> baixe álbuns, playlists e curtidas para o app instalado</span></li></ul>
   <p class="conta-priv">${icon('lock')} <b>Sem coleta de dados pessoais.</b> Não guardamos seu nome, e-mail nem foto: sua conta vira só um código anônimo. <a href="/privacidade">Como funciona</a></p>`;
 function contaBox() {
   if (!CONTA.pronta && !CF) return '';
@@ -236,6 +236,9 @@ function curtir(id) {
 
 /* ---------------- Player ---------------- */
 const au = $('#audio');
+// faixas baixadas para ouvir off-line (só com a conta Google): o app pede com ?off=1 e o sw.js entrega do aparelho
+const OFFS = new Set(store.get('off', []));
+const AUD = t => t && OFFS.has(t.id) ? t.audio + (t.audio.includes('?') ? '&' : '?') + 'off=1' : t && t.audio;
 // Diagnóstico: registra quem manda o player de volta ao início (posição ou arquivo trocado durante a reprodução)
 (() => {
   try {
@@ -308,7 +311,7 @@ function carrega(id, auto = true) {
     else if (CONT.on && document.hidden) contAnexa(t, true);   // em segundo plano: emenda no fluxo atual
     else {
       contFecha();
-      if (au.getAttribute('src') !== t.audio) au.src = t.audio;
+      if (au.getAttribute('src') !== AUD(t)) au.src = AUD(t);
       const desl = mixando ? mixIni : 0;
       const vai = () => { try { au.currentTime = OF(t) + desl; } catch (e) {} };
       if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
@@ -360,7 +363,7 @@ function contDesiste(t, motivo) {   // se o navegador recusar o fluxo contínuo,
   const pos = t && CONT.on ? Math.max(0, au.currentTime - OF(t)) : 0, tocava = !au.paused;
   contFecha(); window.__semContinuo = true;
   if (t && au.dataset.id === t.id) {
-    au.src = t.audio;
+    au.src = AUD(t);
     const vai = () => { try { au.currentTime = OF(t) + pos; } catch (e) {} };
     if (au.readyState >= 1) vai(); else au.addEventListener('loadedmetadata', vai, { once: true });
     if (tocava) { const pr = au.play(); if (pr) pr.catch(() => ui()); }
@@ -373,7 +376,7 @@ const semId3 = buf => {
   return u.subarray(a, b);
 };
 async function contBytes(t) {
-  if (!CONT.bytes.has(t.id)) CONT.bytes.set(t.id, fetch(t.audio).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(semId3));
+  if (!CONT.bytes.has(t.id)) CONT.bytes.set(t.id, fetch(AUD(t)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(semId3));
   return CONT.bytes.get(t.id);
 }
 // Quadros MP3: posição em bytes de cada quadro (para recortar trechos exatos)
@@ -404,7 +407,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051225'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051240'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -828,7 +831,7 @@ function ui() {
   const lk = $('#plLike'), ml = $('#miniLike'); lk.dataset.like = t.id; ml.dataset.like = t.id; $('#plInfo').dataset.infoT = t.id; $('#miniInfo').dataset.infoT = t.id; marcaLike(lk, t.id); marcaLike(ml, t.id);
   $('#plShuf').setAttribute('aria-pressed', P.shuffle);
   const r = $('#plRep'); r.dataset.mode = P.rep; r.setAttribute('aria-pressed', P.rep !== 'off'); r.setAttribute('aria-label', 'Repetir: ' + { off: 'desligado', album: 'lista', um: 'esta faixa' }[P.rep]);
-  $('#plDl').hidden = !t.download;
+  offPl(t);
   $('#plOuvir').href = ouvirEm(t.a);
   $('#plLetra').hidden = true; $('#plPrevia').hidden = !!t.completa; lyrRender(t);
   $('#mini').hidden = !P.iniciou || P.miniOff;
@@ -944,7 +947,7 @@ $('#miniPP').onclick = alterna;
 $('#plShare').onclick = () => abreShare(atual() || faixaDoDia());
 $('#plAlbumBtn').onclick = () => { const t = tid(atual() || faixaDoDia()); fechaPlayer(); location.hash = linkA(t.a).slice(1); };
 $('#plLetra').onclick = () => { const t = tid(atual() || faixaDoDia()); if (t.sync) { pl.classList.toggle('lyr-on'); pl.classList.remove('fila-on'); lyrI = -2; lyrTempo(); return; } aba = 'letra'; fechaPlayer(); const cb = cadBase(t.a); const h = cb ? cb + '-' + nn(t.n) : 'a-' + t.a.slug; if (location.hash.slice(1) === h) rota(); else location.hash = h; };
-$('#plDl').onclick = () => { const t = tid(atual()); if (!t || !t.download) return; const a = document.createElement('a'); a.href = t.audio; a.download = t.title + '.mp3'; document.body.appendChild(a); a.click(); a.remove(); };
+$('#plDl').onclick = () => { const t = tid(atual()); if (t) offAlterna('t:' + t.id); };
 $('#plLista').onclick = () => { pl.classList.toggle('fila-on'); filaRender(); };
 $('#filaX').onclick = () => pl.classList.remove('fila-on');
 $('#filaLista').addEventListener('click', e => {
@@ -1141,7 +1144,7 @@ $('#shVid').onclick = async () => {
       const ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); });
       const s = ctx.createBufferSource(); s.buffer = ab; fonte = s; iniciar = () => s.start(0, 0, DUR);
     } catch (e1) {
-      el = new Audio(); el.src = t.audio; el.preload = 'auto'; el.playsInline = true;
+      el = new Audio(); el.src = AUD(t); el.preload = 'auto'; el.playsInline = true;
       await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = no; });
       const ini = t.completa ? Math.min((t.seg || 60) * .3, Math.max(0, (t.seg || 0) - DUR)) : OF(t);
       el.currentTime = ini; await new Promise(ok => { el.onseeked = ok; setTimeout(ok, 1500); });
@@ -1213,7 +1216,7 @@ function linhaT(t, opts = {}) {
   const ok = tocavel(t);
   return `<li class="linha ${ok ? '' : 'off'}" data-id="${esc(t.id)}" ${ok ? `tabindex="0" role="button" aria-label="Tocar ${esc(t.title)}"` : ''}>
     ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
-    <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.completa ? ' <i class="tag-comp">completa</i>' : ''}${t.sync ? ' <i class="tag-comp">letra</i>' : ''}</small></span>
+    <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.completa ? ' <i class="tag-comp">completa</i>' : ''}${t.sync ? ' <i class="tag-comp">letra</i>' : ''}${OFFS.has(t.id) ? ' <i class="tag-comp tag-off">off-line</i>' : ''}</small></span>
     <span class="dur">${ok ? (t.dur || '') : ''}</span>
     <span class="lin-acoes">${ok ? infoBtn(t.id) + likeBtn(t.id) + `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : ''}</span></li>`;
 }
@@ -1277,10 +1280,10 @@ function curtidasPg() {
     <span class="alb-capa capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>
     <a class="alb-col" href="#inicio">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
     <p class="alb-linha">${ids.length} faixa${ids.length === 1 ? '' : 's'}${ids.length ? ' · ' + min(seg) : ''}</p>
-    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button><button class="ic-btn" data-shuf-cur aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
+    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button><button class="ic-btn" data-shuf-cur aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${offBtn('cur')}${metal(68, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>Suas curtidas</b>${metal(44, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
-   <div class="wrap">${contaBox()}</div>
+   <div class="wrap">${contaBox()}${offBox()}</div>
    <ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>
    ${ids.length ? '' : '<p class="alb-desc" style="text-align:center">Toque no coração de uma faixa para guardá-la aqui.</p>'}
    ${maisOuvidasHTML()}`;
@@ -1360,7 +1363,7 @@ function albumPg(slug) {
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
 
-    ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadBase(a) ? `<a class="cx-pill" href="#${cadBase(a)}" aria-label="Abrir o Caderno da Obra">${icon('book')}<span>Caderno<span class="cx-mais"> da Obra</span></span></a>` : ''}${cadPdfBtn(a)}${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
+    ${ok ? `<div class="alb-acoes">${shareBtn(slug)}<button class="ic-btn" data-shuf-album="${slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadBase(a) ? `<a class="cx-pill" href="#${cadBase(a)}" aria-label="Abrir o Caderno da Obra">${icon('book')}<span>Caderno<span class="cx-mais"> da Obra</span></span></a>` : ''}${cadPdfBtn(a)}${offBtn('a:' + slug)}${metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
     ${ok && a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear o Caderno da Obra</span><small>como um livro</small></button>` : ''}
    </div></div>
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
@@ -1428,7 +1431,7 @@ function parabolas() {
     <h1 id="albTit">Parábolas</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">Álbum · ${PA.ano} · 12 faixas · 49 min · Caderno da Obra</p>
-    <div class="alb-acoes">${shareBtn('parabolas')}<button class="ic-btn" data-shuf-album="parabolas" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadPdfBtn(BY.parabolas)}${metal(68, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
+    <div class="alb-acoes">${shareBtn('parabolas')}<button class="ic-btn" data-shuf-album="parabolas" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadPdfBtn(BY.parabolas)}${offBtn('a:parabolas')}${metal(68, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
    </div></div>
    ${avisoPrevia(D.albuns.find(x => x.slug === 'parabolas'))}
    <ol class="lista">${rows}</ol>
@@ -1619,7 +1622,7 @@ function cxCapa(C) {
     <h1 id="albTit">${esc(C.titulo)}</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${A.single != null ? 'Single' : 'Álbum'} · ${A.ano || ''} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>
-    <div class="alb-acoes">${shareBtn(C.slug)}<button class="ic-btn" data-shuf-album="${C.slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadPdfBtn(A)}${metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
+    <div class="alb-acoes">${shareBtn(C.slug)}<button class="ic-btn" data-shuf-album="${C.slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadPdfBtn(A)}${offBtn('a:' + C.slug)}${metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
    </div></div>
    ${A.desc ? `<p class="alb-desc">${esc(trC(A.desc))}</p>` : ''}${avisoPrevia(A)}
    <ol class="lista">${rows}</ol>
@@ -1745,10 +1748,11 @@ function abreMenu(btn, id) {
   menuEl = document.createElement('div'); menuEl.className = 'menu-pop'; menuEl.setAttribute('role', 'menu');
   menuEl.innerHTML = (t.a.slug === 'parabolas' ? `<a role="menuitem" href="${linkT(t)}">${icon('book')}Letra e ficha</a>` : `<a role="menuitem" href="${linkA(t.a)}">${icon('disc')}Ir para o álbum</a>`) +
     `<button role="menuitem" data-m-like>${icon(curtidas.has(id) ? 'heart-on' : 'heart')}${curtidas.has(id) ? 'Descurtir' : 'Curtir'}</button><button role="menuitem" data-m-share>${icon('share')}Compartilhar</button>` +
-    (t.download ? `<a role="menuitem" href="${t.audio}" download>${icon('dl')}Baixar faixa</a>` : '');
+    (tocavel(t) ? `<button role="menuitem" data-m-off>${icon(OFFS.has(id) ? 'dl-ok' : 'dl')}${OFFS.has(id) ? 'Tirar do off-line' : 'Baixar para ouvir off-line'}</button>` : '');
   li.style.position = 'relative'; li.appendChild(menuEl); menuEl.style.top = '56px';
   menuEl.querySelector('[data-m-share]').onclick = ev => { ev.stopPropagation(); fechaMenu(); abreShare(id); };
   menuEl.querySelector('[data-m-like]').onclick = ev => { ev.stopPropagation(); fechaMenu(); curtir(id); };
+  const mo = menuEl.querySelector('[data-m-off]'); if (mo) mo.onclick = ev => { ev.stopPropagation(); fechaMenu(); offAlterna('t:' + id); };
   menuEl.querySelector('a,button').focus();
 }
 document.addEventListener('click', e => { if (menuEl && !e.target.closest('.menu-pop')) fechaMenu(); });
@@ -2001,7 +2005,7 @@ function playlistPg(slug) {
     <a class="alb-col" href="#inicio">Playlist</a>
     <h1 id="albTit">${esc(pl.titulo)}</h1>
     <p class="alb-linha">${ids.length} faixas · ${min(seg)}</p>
-    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn like" data-cur-pl="${esc(slug)}" aria-pressed="false" aria-label="Curtir todas as faixas">${icon('heart')}</button><button class="ic-btn" data-share-pl="${esc(slug)}" aria-label="Compartilhar a playlist">${icon('share')}</button><button class="ic-btn" data-shuf-pl="${esc(slug)}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
+    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn like" data-cur-pl="${esc(slug)}" aria-pressed="false" aria-label="Curtir todas as faixas">${icon('heart')}</button><button class="ic-btn" data-share-pl="${esc(slug)}" aria-label="Compartilhar a playlist">${icon('share')}</button>${offBtn('p:' + slug)}<button class="ic-btn" data-shuf-pl="${esc(slug)}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${metal(68, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>${esc(pl.titulo)}</b>${metal(44, `data-play-pl="${esc(slug)}"`, 'Tocar a playlist')}</div>` : ''}
    ${pl.desc ? `<p class="alb-desc">${esc(trC(pl.desc))}</p>` : ''}
@@ -2744,7 +2748,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051225');
+    const w = new Worker('mp3w.js?v=202612051240');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2930,6 +2934,93 @@ document.addEventListener('click', e => { if (e.target.closest('[data-instalar]'
   document.addEventListener('keydown', e => { if (!aberto || !PF) return; if (e.key === 'ArrowRight') PF.flipNext(); else if (e.key === 'ArrowLeft') PF.flipPrev(); else if (e.key === 'Escape') fecha(true); });
 }
 ouvLiga();
+/* ---- Ouvir off-line: baixar faixas para o app instalado (só com a conta Google) ----
+   As faixas ficam no armazenamento do app (sw.js), não como arquivo solto no aparelho. */
+const OFFC = 'lido-off';
+const offAbs = t => { const u = new URL(t.audio, location.href); return u.origin + u.pathname; };
+const offSalva = () => store.set('off', [...OFFS]);
+const offIds = q => (q.startsWith('a:') ? ((BY[q.slice(2)] || {}).faixas || []).map(t => t.id)
+  : q.startsWith('p:') ? (plBy(q.slice(2)) ? plIds(plBy(q.slice(2))) : [])
+  : q === 'cur' ? [...curtidas] : [q.slice(2)]).filter(id => tocavel(tid(id)));
+const offTem = ids => ids.length > 0 && ids.every(id => OFFS.has(id));
+function offBtn(q) {
+  const ids = offIds(q); if (!ids.length || !('caches' in window)) return '';
+  const tem = offTem(ids), rot = tem ? 'Baixado para ouvir off-line (toque para tirar)' : 'Baixar para ouvir off-line';
+  return `<button class="ic-btn off-btn${tem ? ' on' : ''}" data-off="${esc(q)}" aria-pressed="${tem}" aria-label="${rot}" title="${rot}">${icon(tem ? 'dl-ok' : 'dl')}</button>`;
+}
+function offPl(t) {
+  const b = $('#plDl'); if (!b) return;
+  const ok = tocavel(t) && 'caches' in window; b.hidden = !ok; if (!ok) return;
+  const tem = OFFS.has(t.id), rot = tem ? 'Baixada para ouvir off-line (toque para tirar)' : 'Baixar para ouvir off-line';
+  b.classList.toggle('on', tem); b.setAttribute('aria-pressed', tem); b.setAttribute('aria-label', rot); b.title = rot;
+  b.querySelector('use').setAttribute('href', tem ? '#i-dl-ok' : '#i-dl');
+}
+function offBox() {
+  if (!OFFS.size) return '';
+  setTimeout(offTamanho, 50);
+  return `<div class="off-box">${icon('dl-ok')}<span><b>Off-line neste aparelho:</b> ${OFFS.size} faixa${OFFS.size === 1 ? '' : 's'}<span id="offTam"></span></span><button class="btn contorno" data-off-limpa>${icon('trash')}Apagar downloads</button></div>`;
+}
+async function offTamanho() {
+  const el = $('#offTam'); if (!el) return;
+  try { const c = await caches.open(OFFC); let b = 0; for (const k of await c.keys()) { const r = await c.match(k); const n = +r.headers.get('content-length'); b += n > 0 ? n : (await r.clone().blob()).size; } el.textContent = ' · ' + (b / 1048576).toFixed(0) + ' MB'; } catch (e) {}
+}
+function offRedesenha() {
+  const t = tid(atual()); if (t) offPl(t);
+  const y = scrollY; seguindo = true; rota(); scrollTo(0, y);
+}
+let offOcupado = false;
+function offPede() { toast('Entre com sua conta Google para baixar e ouvir off-line.', { rot: 'Entrar', fn: () => { location.hash = 'curtidas'; } }); }
+async function offBaixa(ids, nome) {
+  if (!CONTA.on) return offPede();
+  if (!('caches' in window) || !('serviceWorker' in navigator)) return toast('Este navegador não permite ouvir off-line.');
+  if (offOcupado) return toast('Aguarde: ainda estou baixando.');
+  const L = ids.map(tid).filter(t => tocavel(t) && !OFFS.has(t.id)); if (!L.length) return;
+  offOcupado = true;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  const c = await caches.open(OFFC), app = await caches.open('lido-app');
+  let k = 0, falhou = 0;
+  $$('[data-off]').forEach(b => { if (offIds(b.dataset.off).some(id => L.some(t => t.id === id))) b.classList.add('baixando'); });
+  toast(L.length > 1 ? `Baixando ${L.length} faixas…` : 'Baixando a faixa…');
+  for (const t of L) {
+    try {
+      const r = await fetch(t.audio, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status);
+      await c.put(offAbs(t), r); OFFS.add(t.id); offSalva();
+      for (const u of [art(t, 540), art(t, 160), capaX(t.a, 720), capaX(t.a, 320)]) {
+        if (!u || /^data:|^blob:/.test(u)) continue;
+        try { const ab = new URL(u, location.href).href; if (!(await app.match(ab))) { const ri = await fetch(ab); if (ri.ok) await app.put(ab, ri); } } catch (e) {}
+      }
+    } catch (e) { falhou++; }
+    k++;
+    if (L.length > 3 && k % 3 === 0 && k < L.length) toast(`Baixando: ${k} de ${L.length} faixas…`);
+  }
+  offOcupado = false;
+  toast(falhou ? `Baixei ${k - falhou} de ${L.length} faixas. Toque de novo para completar.` : `${nome} pronto para ouvir off-line.`);
+  diag('off-baixou', L.length + ' faixas, falhas ' + falhou);
+  offRedesenha();
+}
+async function offApaga(ids) {
+  try { const c = await caches.open(OFFC); for (const id of ids) { const t = tid(id); if (t) await c.delete(offAbs(t)); OFFS.delete(id); } } catch (e) {}
+  offSalva(); offRedesenha();
+}
+async function offApagaTudo() { try { await caches.delete(OFFC); } catch (e) {} OFFS.clear(); offSalva(); try { offRedesenha(); } catch (e) {} }
+function offAlterna(q) {
+  const ids = offIds(q); if (!ids.length) return;
+  if (offTem(ids)) { offApaga(ids); toast(ids.length > 1 ? 'Tirado do off-line.' : 'Faixa tirada do off-line.'); return; }
+  const nome = q.startsWith('a:') ? nomeA(BY[q.slice(2)]) : q.startsWith('p:') ? (plBy(q.slice(2)) || {}).titulo || 'Playlist' : q === 'cur' ? 'Suas curtidas' : 'A faixa';
+  offBaixa(ids, nome);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-off]'); if (b) { e.preventDefault(); e.stopPropagation(); offAlterna(b.dataset.off); return; }
+  if (e.target.closest('[data-off-limpa]')) { offApagaTudo(); toast('Downloads apagados deste aparelho.'); }
+}, true);
+// o app passa a abrir e tocar o que foi baixado mesmo sem internet
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
+    const urls = ['/', ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+      .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
+    if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
+  }).catch(e => diag('sw', String(e && e.message || e)));
+}
 /* ---- Idioma: bandeira no cabeçalho ---- */
 {
   const BAND = {
