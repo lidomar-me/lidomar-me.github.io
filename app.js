@@ -407,7 +407,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051610'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051709'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1027,6 +1027,18 @@ function abreShare(x) {
 }
 const textoShare = () => { const base = shObj.pl ? `Ouça a playlist "${shObj.titulo}", com músicas de Lidomar: ${shObj.link}` : `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
 function atualizaWa() { $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(textoShare()); }
+// WhatsApp: no celular abre o app direto (whatsapp://), sem tirar a página do lugar; o app instalado não fica travado na volta
+$('#shWa').setAttribute('target', '_blank'); $('#shWa').setAttribute('rel', 'noopener');
+$('#shWa').addEventListener('click', e => {
+  const txt = encodeURIComponent(textoShare()), cel = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  fechaShare();
+  if (!cel) return;   // computador: abre o WhatsApp Web numa aba nova
+  e.preventDefault();
+  let saiu = false; const viu = () => { if (document.hidden) saiu = true; };
+  document.addEventListener('visibilitychange', viu);
+  location.href = 'whatsapp://send?text=' + txt;
+  setTimeout(() => { document.removeEventListener('visibilitychange', viu); if (!saiu && !document.hidden) window.open('https://wa.me/?text=' + txt, '_blank', 'noopener'); }, 1600);
+});
 $('#shTxtDesc').addEventListener('change', () => { store.set('shDesc', $('#shTxtDesc').checked); atualizaWa(); });
 function pintaFundos() {
   $('#shFundos').innerHTML = FUNDOS.map((f, i) => `<button role="radio" aria-checked="${i === shF}" aria-label="Fundo ${f[3]}" data-f="${i}" style="background:linear-gradient(180deg,${f[0]},${f[1]})"></button>`).join('');
@@ -2753,7 +2765,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051610');
+    const w = new Worker('mp3w.js?v=202612051709');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
