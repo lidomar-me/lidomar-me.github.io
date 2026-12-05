@@ -87,6 +87,7 @@ const cores = a => a && a.cores ? `--capa-cor:light-dark(${a.cores[0]},${a.cores
 
 const WAVE = '<svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 C10 4 20 4 30 20 S50 36 60 20 S80 4 90 20 S110 36 120 20" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
 const TRINCH = '<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 L12 16 L24 44 L36 16 L48 44 L60 16 L72 44 L84 30 C100 14 112 14 128 30 S156 46 172 30 S192 18 200 24" fill="none" stroke="#F5EBDD" stroke-width="2"/></svg>';
+const trC = s => (window.I18N && I18N.c) ? I18N.c(s) : s;   // descrição traduzida, quando houver (singles)
 const icon = (id, cls = '') => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
 const metal = (size, attrs = '', label = 'Tocar') => `<button class="metal m${size}" ${attrs} aria-label="${label}"><span class="aro"><span class="disc">${icon('play', 'ico-play')}${icon('pause', 'ico-pause')}</span></span></button>`;
 const store = {
@@ -402,7 +403,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051010'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612051016'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -950,7 +951,7 @@ function infoFaixa(t) {
     if (f.direcao) partes.push(f.direcao);
     if (f.funcao) partes.push(f.funcao);
   }
-  if (!partes.length && t.desc) partes.push(t.desc);
+  if (!partes.length && t.desc) partes.push(trC(t.desc));
   if (!partes.length) partes.push([a.sub, a.desc].filter(Boolean).join('\n\n') || 'Faixa de ' + nomeA(a) + '.');
   const link = b ? ['#' + b + (b === 'parabolas' ? '' : '-' + String(t.n).padStart(2, '0')), 'Ver no Caderno da Obra'] : [linkA(a), 'Ir para o ' + (a.single != null ? 'single' : 'álbum')];
   mostraInfo(t.title, nomeA(a) + (a.single == null ? ' · faixa ' + t.n : ''), partes.join('\n\n'), link);
@@ -1328,7 +1329,7 @@ function albumPg(slug) {
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
    ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
-   ${a.desc ? `<p class="alb-desc">${esc(a.desc)}</p>` : ''}
+   ${a.desc ? `<p class="alb-desc">${esc(trC(a.desc))}</p>` : ''}
    ${cadBase(a) && !ok ? `<p class="alb-desc"><a class="btn contorno cx-link" href="#${cadBase(a)}">${icon('book')}Caderno da Obra</a></p>` : ''}
    ${ok && a.single == null ? avisoPrevia(a) : ''}
    <ol class="lista">${a.faixas.map(t => linhaT(t, { num: true })).join('') || '<li class="vazio">A lista de faixas chega com o lançamento.</li>'}</ol>
@@ -1570,7 +1571,7 @@ function cxCapa(C) {
     <p class="alb-linha">${A.single != null ? 'Single' : 'Álbum'} · ${A.ano || ''} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>
     <div class="alb-acoes">${shareBtn(C.slug)}<button class="ic-btn" data-shuf-album="${C.slug}" aria-label="Tocar em ordem aleatória">${icon('shuffle')}</button>${cadPdfBtn(A)}${metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
    </div></div>
-   ${A.desc ? `<p class="alb-desc">${esc(A.desc)}</p>` : ''}${avisoPrevia(A)}
+   ${A.desc ? `<p class="alb-desc">${esc(trC(A.desc))}</p>` : ''}${avisoPrevia(A)}
    <ol class="lista">${rows}</ol>
    ${A.links && A.links.length ? `<div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${A.links.map(plat).join('')}</div></div>` : ''}`);
 }
@@ -1848,7 +1849,7 @@ function heroSingle([s, i]) {
    <div class="hero-txt">
     <span class="rot">Single · Lidomar</span>
     <h1>${esc(txt(cfg.titulo) || s[0])}</h1>
-    <p class="lead">${esc(txt(cfg.texto) || 'Novo single de Lidomar.')}</p>
+    <p class="lead">${esc(trC(txt(cfg.texto) || 'Novo single de Lidomar.'))}</p>
     <div class="hero-acoes">${SG[i].status === 'publicado' ? `<span class="metal-lbl">${metal(68, `data-play-album="${SG[i].slug}"`, 'Ouvir o single')}Ouvir o single</span>` : '<span class="selo-grande">Em breve</span>'}<a class="btn contorno" href="#a-${SG[i].slug}">${icon('disc')}Ver o single</a></div>
     ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}
    </div>
@@ -1884,7 +1885,7 @@ function vitDestaque() {
   const sg = DEST_SINGLE(), cfg = destFixo() || {};
   if (sg) { const [s0, i] = sg, A = SG[i];
     return `<article class="vit-card vit-dest" style="--h:${[32, 18, 205, 140, 350, 260][i % 6]}"><a class="vit-capa" href="#a-${A.slug}">${A.capaUrl ? `<img src="${esc(A.capaUrl)}" alt="Capa de ${esc(s0[0])}">` : `<span class="capa capa-tipo capa-single" aria-hidden="true"><span>${esc(s0[0])}</span></span>`}</a>
-     <div class="vit-txt"><div class="vit-cab"><span class="rot">Destaque · Single</span><h1>${esc(txt(cfg.titulo) || s0[0])}</h1></div><p class="lead">${esc(txt(cfg.texto) || 'Novo single de Lidomar.')}</p>
+     <div class="vit-txt"><div class="vit-cab"><span class="rot">Destaque · Single</span><h1>${esc(txt(cfg.titulo) || s0[0])}</h1></div><p class="lead">${esc(trC(txt(cfg.texto) || 'Novo single de Lidomar.'))}</p>
      <div class="hero-acoes">${A.status === 'publicado' ? `<span class="metal-lbl">${metal(48, `data-play-album="${A.slug}"`, 'Ouvir o single')}Ouvir</span>` : '<span class="selo-grande">Em breve</span>'}<a class="btn contorno" href="#a-${A.slug}">${icon('disc')}Ver o single</a></div>
      ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`; }
   const a = DEST(), ehPA = a.slug === 'parabolas';
@@ -2678,7 +2679,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612051010');
+    const w = new Worker('mp3w.js?v=202612051016');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

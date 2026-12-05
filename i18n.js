@@ -9,6 +9,7 @@
   if (qs && ['pt', 'en', 'es'].includes(qs)) try { localStorage.setItem('lido.lang', qs); } catch (e) {}
   document.documentElement.lang = LANG === 'pt' ? 'pt-BR' : LANG;
   const I = window.I18N = { lang: LANG, t: s => s, muda(l) { try { localStorage.setItem('lido.lang', l); } catch (e) {} const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.toString()); } };
+  I.c = s => { if (LANG === 'pt' || !s) return s; const m = window.I18N_CONT && window.I18N_CONT[LANG]; return (m && m[String(s).trim()]) || s; };   // descrições com tradução (singles)
   if (LANG === 'pt') return;
 
   const D = window.I18N_DIC && window.I18N_DIC[LANG] || {};
