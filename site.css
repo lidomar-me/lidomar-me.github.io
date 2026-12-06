@@ -1269,3 +1269,6 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .col-topo .alb-ctl{margin:16px 0 4px;max-width:420px}
 .alb-topo .alb-cad-linha .ic-btn.like{background:none;box-shadow:none}
 .alb-topo .alb-cad-linha .ic-btn.like[aria-pressed=true] svg{color:#c0392b}
+.alb-topo .alb-cad-linha:not(.dupla) .off-btn{grid-column:1}
+.alb-topo .alb-cad-linha:not(.dupla) .alb-flip{grid-column:2}
+.alb-topo .alb-cad-linha:not(.dupla) .cad-dl{grid-column:3}

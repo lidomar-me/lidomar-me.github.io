@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Lato;font-style:normal;font-weight:400;src:url(F/lato/files/lato-latin-400-normal.woff2)}
+@font-face{font-family:Lato;font-style:italic;font-weight:400;src:url(F/lato/files/lato-latin-400-italic.woff2)}
+@font-face{font-family:Lato;font-style:normal;font-weight:700;src:url(F/lato/files/lato-latin-700-normal.woff2)}
+@font-face{font-family:Lato;font-style:italic;font-weight:700;src:url(F/lato/files/lato-latin-700-italic.woff2)}
+@font-face{font-family:Caladea;font-style:normal;font-weight:400;src:url(F/caladea/files/caladea-latin-400-normal.woff2)}
+@font-face{font-family:Caladea;font-style:italic;font-weight:400;src:url(F/caladea/files/caladea-latin-400-italic.woff2)}
+@font-face{font-family:Caladea;font-style:normal;font-weight:700;src:url(F/caladea/files/caladea-latin-700-normal.woff2)}
+@font-face{font-family:Cinzel;font-weight:600;src:url(F/cinzel/files/cinzel-latin-600-normal.woff2)}
+@page{size:975px 1734px;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#ddd}
+body{font-family:Lato,sans-serif;color:#3b3129;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:975px;height:1734px;display:flex;background:var(--papel);overflow:hidden;position:relative;break-after:page}
+.side{width:195px;flex:none;background:var(--lateral);padding:84px 0 40px;display:flex;flex-direction:column;border-right:1px solid var(--linha)}
+.side .rot{font:italic 700 15px Lato;letter-spacing:.06em;color:var(--suave);padding:0 0 0 38px;text-transform:uppercase}
+.side .num{font:italic 700 50px/1.1 Lato;color:var(--escuro);padding:4px 0 26px 38px;min-height:84px}
+.tabs{display:flex;flex-direction:column;gap:9px;padding-right:12px}
+.tab{display:block;text-decoration:none;font:italic 400 19px/1.15 Lato;color:var(--suave);background:var(--aba);padding:12px 30px 12px 30px;clip-path:polygon(0 0,86% 0,100% 50%,86% 100%,0 100%);min-height:54px}
+.tab.faixa{color:var(--link)}
+.tab.on{background:var(--acento);color:#fff;font-weight:700}
+.main{flex:1;display:flex;flex-direction:column;padding:84px 50px 34px 40px;min-width:0}
+.hd h1{font:italic 700 46px/1.12 Lato;color:var(--escuro);padding-top:8px}
+.hd .sub{font:italic 400 21px/1.4 Lato;color:var(--suave);margin-top:22px;padding-bottom:16px;border-bottom:1.5px solid var(--linha)}
+.corpo{flex:1;min-height:0;overflow:hidden;padding-top:34px;display:flex;flex-direction:column;gap:30px}
+.rod{font:italic 400 16px Lato;color:var(--suave);text-align:right;padding-top:16px}
+.card{border:1.5px solid var(--linha);border-radius:44px;background:var(--cartao);padding:40px 44px;box-shadow:0 10px 22px -14px rgba(60,40,20,.35)}
+.card h2{font:italic 700 27px/1.2 Lato;color:var(--escuro);margin:26px 0 12px}
+.card h2:first-child{margin-top:0}
+.card p{font:italic 400 21px/1.75 Lato;margin-bottom:14px}
+.card blockquote{font:italic 400 27px/1.45 Caladea;color:var(--escuro);border-left:4px solid var(--acento);padding:6px 0 6px 22px;margin:18px 0}
+.card ul{list-style:none;margin:4px 0 14px}
+.card li{font:italic 400 21px/1.6 Lato;padding-left:22px;position:relative;margin-bottom:6px}
+.card li::before{content:'•';position:absolute;left:2px;color:var(--acento)}
+.ato-card{padding:30px 40px}
+.ato-card h3{font:italic 700 25px/1.25 Lato;color:var(--escuro)}
+.ato-card .d{font:italic 400 19px/1.5 Lato;color:var(--suave);margin:6px 0 12px}
+.ato-card ol{list-style:none}
+.ato-card li{font:400 19px/1.65 Lato;display:flex;gap:12px;padding:0}
+.ato-card li::before{content:none}
+.ato-card li b{color:var(--acento);min-width:30px}
+.ato-card li span{flex:1}
+.ato-card li i{color:var(--suave);font-style:normal}
+.cred{display:grid;grid-template-columns:38% 1fr;gap:0 22px}
+.cred div{font:400 20px/1.5 Lato;padding:13px 0;border-bottom:1px solid var(--linha)}
+.cred div:nth-child(odd){font-style:italic;color:var(--suave)}
+.fx{padding:30px 36px 32px}
+.fx-top{display:flex;align-items:baseline;gap:18px;border-bottom:1.5px solid var(--linha);padding-bottom:14px;margin-bottom:18px}
+.fx-top b{font:italic 700 40px/1 Lato;color:var(--acento)}
+.fx-top h3{font:italic 700 28px/1.2 Lato;color:var(--escuro);flex:1}
+.fx-top i{font:400 19px Lato;color:var(--suave);white-space:nowrap}
+.fx .gen{font:italic 400 18px/1.4 Lato;color:var(--suave);margin:-6px 0 16px}
+.fx-g{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mini{border:1.2px solid var(--linha);border-radius:26px;padding:18px 22px;background:var(--papel)}
+.mini.l2{grid-column:span 2}
+.mini h4{font:italic 700 14px Lato;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);text-align:center;margin-bottom:8px}
+.mini p{font:italic 400 19px/1.5 Lato;margin:0}
+.mini li{font:italic 400 19px/1.45 Lato;margin:0}
+.letra h2{font-size:22px;text-transform:uppercase;letter-spacing:.08em;color:var(--suave);text-align:center}
+.letra p{font:italic 400 20px/1.5 Lato;margin:0}
+.letra p.v{height:16px}
+/* capa */
+.capa-pg .side{padding-top:60px}
+.capa-pg .side .rot{padding-bottom:22px}
+.plat{display:block;text-decoration:none;font:700 18px/1.2 Lato;color:var(--escuro);background:var(--cartao);border:1.5px solid var(--linha);border-radius:22px;margin:0 22px 14px 22px;padding:16px 14px;text-align:center}
+.capa-main{padding:60px 56px 40px}
+.capa-img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:34px;box-shadow:0 26px 50px -24px rgba(40,25,10,.6)}
+.capa-main h1{font:400 62px/1.1 Caladea;color:var(--escuro);margin-top:56px}
+.capa-main .cs{font:italic 400 25px/1.45 Lato;color:var(--suave);margin-top:18px}
+.capa-main .cd{font:600 22px Cinzel;letter-spacing:.24em;color:var(--acento);margin-top:40px;text-transform:uppercase}
+.capa-main .art{font:italic 400 22px Lato;color:var(--suave);margin-top:10px}
+.capa-main .nota{margin-top:auto;border:1.5px solid var(--linha);border-radius:26px;padding:22px 28px;font:italic 400 18px/1.55 Lato;color:var(--suave);background:var(--cartao)}
+</style></head><body>
+<script>
+const D = __DADOS__;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const R = document.documentElement.style;
+for (const [k, v] of Object.entries(D.pal)) R.setProperty('--' + k, v);
+const PAGS = []; // {el, nav, rot, num}
+function pagina(nav, rot, num, hd) {
+  const el = document.createElement('section'); el.className = 'pg'; el.id = 'p' + PAGS.length;
+  el.innerHTML = `<aside class="side"><div class="rot">${esc(rot)}</div><div class="num">${esc(num)}</div><nav class="tabs"></nav></aside><div class="main"><div class="hd">${hd}</div><div class="corpo"></div><div class="rod">${esc(D.titulo)} · Caderno da Obra</div></div>`;
+  document.body.appendChild(el); PAGS.push({ el, nav }); return el.querySelector('.corpo');
+}
+const cheio = c => c.scrollHeight > c.clientHeight + 1;
+// coloca unidades em páginas; cada unidade é {tit, kids:[html], cls, inteira}
+function flui(nav, rot, num, hd, hdCont, unidades) {
+  let corpo = pagina(nav, rot, num, hd), vazio = true;
+  const nova = () => { corpo = pagina(nav, rot, num, hdCont); vazio = true; };
+  for (const u of unidades) {
+    if (u.inteira) {
+      const t = document.createElement('div'); t.innerHTML = u.html; const el = t.firstElementChild;
+      corpo.appendChild(el);
+      if (cheio(corpo) && !vazio) { el.remove(); nova(); corpo.appendChild(el); }
+      vazio = false; continue;
+    }
+    let card = document.createElement('div'); card.className = 'card ' + (u.cls || ''); corpo.appendChild(card);
+    if (u.tit) card.insertAdjacentHTML('beforeend', `<h2>${esc(u.tit)}</h2>`);
+    let n = 0;
+    for (const k of u.kids) {
+      card.insertAdjacentHTML('beforeend', k); const el = card.lastElementChild;
+      if (cheio(corpo)) {
+        el.remove();
+        if (n === 0) { card.remove(); if (vazio) { card.appendChild(el); corpo.appendChild(card); vazio = false; n++; continue; } nova(); }
+        else nova();
+        card = document.createElement('div'); card.className = 'card ' + (u.cls || ''); corpo.appendChild(card);
+        if (u.tit) card.insertAdjacentHTML('beforeend', `<h2>${esc(u.tit)}${n ? ' <span style="font-weight:400;color:var(--suave)">(continuação)</span>' : ''}</h2>`);
+        card.appendChild(el);
+      }
+      n++; vazio = false;
+    }
+  }
+}
+const hdr = (t, s) => `<h1>${esc(t)}</h1>${s ? `<p class="sub">${esc(s)}</p>` : ''}`;
+const blocoKids = bl => {
+  const k = [];
+  if (bl.h) k.push(`<h2>${esc(bl.h)}</h2>`);
+  for (const p of bl.p || []) k.push(`<p>${esc(p)}</p>`);
+  if (bl.l && bl.l.length) k.push(`<ul>${bl.l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`);
+  if (bl.cit) k.push(`<blockquote>${esc(bl.cit)}</blockquote>`);
+  return k;
+};
+// ---- capa ----
+{
+  const el = document.createElement('section'); el.className = 'pg capa-pg'; el.id = 'p0';
+  el.innerHTML = `<aside class="side"><div class="rot">Ouça</div>${D.links.map(l => `<a class="plat" href="${esc(l[1])}">${esc(l[0])}</a>`).join('')}</aside>
+  <div class="main capa-main"><img class="capa-img" src="${esc(D.capa)}"><h1>${esc(D.titulo)}</h1>${D.sub ? `<p class="cs">${esc(D.sub)}</p>` : ''}<p class="cd">Caderno da Obra</p><p class="art">Lidomar · ${esc(D.ano)} · ${D.nf} ${D.nf === 1 ? 'faixa' : 'faixas'}</p>
+  <div class="nota">Este caderno reúne a concepção da obra: prefácio, inspiração, ordem dramática, ficha criativa de cada faixa e considerações finais.</div></div>`;
+  document.body.appendChild(el); PAGS.push({ el, nav: null, capa: true });
+}
+let cap = 0;
+const secao = s => {
+  cap++; const num = String(cap).padStart(2, '0');
+  if (s.atos) {
+    const us = D.atos.map(([t, d, ns]) => ({ inteira: true, html: `<div class="card ato-card"><h3>${esc(t)}</h3><p class="d">${esc(d)}</p><ol>${ns.filter(n => D.faixas[n]).map(n => `<li><b>${String(n).padStart(2, '0')}</b><span>${esc(D.faixas[n].titulo)}</span><i>${esc(D.faixas[n].dur)}</i></li>`).join('')}</ol></div>` }));
+    return flui(s.id, 'Capítulo', num, hdr(s.tit, s.sub), hdr(s.tit), us);
+  }
+  if (s.creditos) {
+    return flui(s.id, 'Capítulo', num, hdr(s.tit, s.sub), hdr(s.tit), [{ inteira: true, html: `<div class="card"><div class="cred">${s.creditos.map(([a, b]) => `<div>${esc(a)}</div><div>${esc(b)}</div>`).join('')}</div></div>` }]);
+  }
+  return flui(s.id, 'Capítulo', num, hdr(s.tit, s.sub), hdr(s.tit), (s.blocos || []).map(bl => ({ kids: blocoKids(bl) })));
+};
+for (const s of D.secoes) secao(s);
+// faixas, por ato
+D.atos.forEach(([t, d, ns], ia) => {
+  const us = [];
+  for (const n of ns) {
+    const f = D.faixas[n]; if (!f) continue;
+    us.push({ inteira: true, html: `<div class="card fx"><div class="fx-top"><b>${String(n).padStart(2, '0')}</b><h3>${esc(f.titulo)}</h3><i>${esc(f.dur)}</i></div><p class="gen">${esc(f.genero)}</p><div class="fx-g">
+      <div class="mini"><h4>Tema</h4><p>${esc(f.tema)}</p></div>
+      <div class="mini"><h4>Imagens-chave</h4><ul>${(f.imagens || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="mini l2"><h4>Direção musical</h4><p>${esc(f.direcao)}</p></div>
+      <div class="mini l2"><h4>Função na obra</h4><p>${esc(f.funcao)}</p></div></div></div>` });
+    const L = []; for (const x of f.letra || []) { if (x == null) continue; if (Array.isArray(x)) { if (L.length) L.push(''); L.push(...x.map(String)); } else L.push(String(x)); }
+    if (L.length) us.push({ tit: 'Letra · ' + f.titulo, cls: 'letra', kids: L.map(x => x.trim() ? `<p>${esc(x)}</p>` : '<p class="v"></p>') });
+  }
+  const m = t.match(/^([IVXLC]+)\s*·\s*(.*)$/);
+  flui('ato' + ia, 'Ato', m ? m[1] : String(ia + 1), hdr(m ? m[2] : t, d), hdr(m ? m[2] : t), us);
+});
+for (const s of D.finais) secao(s);
+// abas laterais
+const NAV = [];
+for (const s of D.secoes) NAV.push([s.id, s.tit]);
+D.atos.forEach(([t], ia) => { const m = t.match(/^([IVXLC]+)\s*·\s*(.*)$/); NAV.push(['ato' + ia, m ? m[1] + ' · ' + m[2] : t, 'faixa']); });
+for (const s of D.finais) NAV.push([s.id, s.tit]);
+const prim = {}; PAGS.forEach((p, i) => { if (p.nav && prim[p.nav] == null) prim[p.nav] = i; });
+const tabsHtml = cur => NAV.filter(([id]) => prim[id] != null).map(([id, t, c]) => `<a class="tab ${c || ''} ${id === cur ? 'on' : ''}" href="#p${prim[id]}">${esc(t)}</a>`).join('');
+PAGS.forEach(p => { const n = p.el.querySelector('.tabs'); if (n) n.innerHTML = tabsHtml(p.nav); });
+// se as abas não couberem, reduz a fonte
+PAGS.forEach(p => { const s = p.el.querySelector('.side'); let f = 19; while (s.scrollHeight > s.clientHeight + 1 && f > 12) { f--; s.querySelectorAll('.tab').forEach(t => { t.style.fontSize = f + 'px'; t.style.minHeight = 'auto'; t.style.padding = (f * .5) + 'px 26px'; }); s.querySelector('.tabs').style.gap = Math.max(4, f / 3) + 'px'; } });
+window.MAPA = () => ({ n: PAGS.length, pags: PAGS.map(p => { const r0 = p.el.getBoundingClientRect(); return { w: 975, h: 1734, l: [...p.el.querySelectorAll('a[href]')].map(a => { const r = a.getBoundingClientRect(); const h = a.getAttribute('href'); const pc = (v, t) => +(v / t * 100).toFixed(2); return [pc(r.left - r0.left, 975), pc(r.top - r0.top, 1734), pc(r.width, 975), pc(r.height, 1734), h.startsWith('#p') ? { p: +h.slice(2) } : { u: h }]; }) }; }) });
+window.PRONTO = true;
+</script>
+</body></html>
