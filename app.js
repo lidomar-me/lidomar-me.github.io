@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612061048'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612061333'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2127,27 +2127,32 @@ document.addEventListener('click', async e => {
 });
 
 /* ---- Página Artes ---- */
-let filtroArte = 'Todas', editando = false;
+let filtroArte = 'Todas', filtroSub = 'Todas', editando = false;
+const arteVis = it => it && srcOk(it.src) && (filtroArte === 'Todas' || it.estilo === filtroArte) && (filtroArte === 'Todas' || filtroSub === 'Todas' || it.sub === filtroSub);
+const rotArte = it => esc(txt(it.estilo)) + (txt(it.sub) ? ' · ' + esc(it.sub) : '');
 function arteCard(it, i) {
   const th = srcOk(it.thumb) ? it.thumb : it.src;
   const a = BY[it.album];
   return `<figure class="arte" data-arte="${i}">
    <button class="arte-img" data-ver="${i}" aria-label="Ver ${esc(txt(it.titulo))}"><img src="${esc(th)}" alt="${esc(txt(it.titulo))}" loading="lazy"></button>
-   <figcaption><b>${esc(txt(it.titulo))}</b><span>${esc(txt(it.estilo))}${a ? ' · ' + esc(nomeA(a)) : ''}</span></figcaption>
+   <figcaption><b>${esc(txt(it.titulo))}</b><span>${rotArte(it)}${a ? ' · ' + esc(nomeA(a)) : ''}</span></figcaption>
    ${editando ? `<div class="arte-adm"><button class="ic-btn" data-mover="${i}:-1" aria-label="Mover para trás">${icon('back')}</button><button class="ic-btn" data-editar="${i}" aria-label="Editar">${icon('edit')}</button><button class="ic-btn" data-apagar="${i}" aria-label="Remover">${icon('trash')}</button><button class="ic-btn vira" data-mover="${i}:1" aria-label="Mover para frente">${icon('back')}</button></div>` : ''}
   </figure>`;
 }
 function artesGrade() {
-  const g = GAL(), its = (g.itens || []).map((it, i) => [it, i]).filter(([it]) => it && srcOk(it.src) && (filtroArte === 'Todas' || it.estilo === filtroArte));
+  const g = GAL(), its = (g.itens || []).map((it, i) => [it, i]).filter(([it]) => arteVis(it));
   return its.length ? its.map(([it, i]) => arteCard(it, i)).join('') : '<p class="vazio">Nenhuma imagem neste estilo ainda.</p>';
 }
 function artes() {
   const g = GAL(), est = ['Todas', ...(g.estilos || [])];
   if (!est.includes(filtroArte)) filtroArte = 'Todas';
+  const subs = filtroArte === 'Todas' ? [] : [...new Set((g.itens || []).filter(it => it && it.estilo === filtroArte && txt(it.sub)).map(it => it.sub))];
+  if (!subs.includes(filtroSub)) filtroSub = 'Todas';
   return `<section class="pg-cab wrap artes-cab">
    <span class="rot">Lidomar · Galeria</span><h1 class="pg-tit">Artes</h1>
-   <p class="pg-lead">Ilustrações, capas e imagens dos álbuns, organizadas por estilo.</p>
+   <p class="pg-lead">Artes digitais, ilustrações e capas dos álbuns, organizadas por estilo.</p>
    <div class="chips" role="tablist" aria-label="Estilos">${est.map(s => `<button class="chip-f" role="tab" aria-selected="${s === filtroArte}" data-estilo="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+   ${subs.length > 1 ? `<div class="chips sub" role="tablist" aria-label="Subcategorias">${['Todas', ...subs].map(s => `<button class="chip-f" role="tab" aria-selected="${s === filtroSub}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
    ${VIVO.adm ? `<div class="adm-barra"><span class="rot">Administração</span>
      <button class="btn ${editando ? 'cheio' : 'contorno'}" data-adm-editar>${icon('edit')}${editando ? 'Concluir edição' : 'Editar galeria'}</button>
      ${editando ? `<label class="btn contorno">${icon('plus')}Adicionar imagens<input type="file" accept="image/*" multiple hidden data-adm-upload></label><button class="btn contorno" data-adm-estilos>Estilos</button>` : ''}
@@ -2167,12 +2172,12 @@ function abreLB(i) {
   const a = BY[it.album];
   lb.innerHTML = `<div class="lb-top"><button class="voltar-pill" data-lb-x>${icon('back')}<span>Voltar</span></button></div>
    <button class="lb-nav esq" data-lb-n="-1" aria-label="Anterior">${icon('back')}</button>
-   <figure><img src="${esc(it.src)}" alt="${esc(txt(it.titulo))}"><figcaption><b>${esc(txt(it.titulo))}</b><span>${esc(txt(it.estilo))}${a ? ` · <a href="${linkA(a)}">${esc(nomeA(a))}</a>` : ''}</span>${txt(it.desc) ? `<p>${esc(it.desc)}</p>` : ''}</figcaption></figure>
+   <figure><img src="${esc(it.src)}" alt="${esc(txt(it.titulo))}"><figcaption><b>${esc(txt(it.titulo))}</b><span>${rotArte(it)}${a ? ` · <a href="${linkA(a)}">${esc(nomeA(a))}</a>` : ''}</span>${txt(it.desc) ? `<p>${esc(it.desc)}</p>` : ''}</figcaption></figure>
    <button class="lb-nav dir" data-lb-n="1" aria-label="Próxima">${icon('back')}</button>`;
   if (!lb.classList.contains('on')) { lb.classList.add('on'); history.pushState({ lb: 1 }, ''); }
   document.documentElement.classList.add('trava');
 }
-function visiveis() { return GAL().itens.map((it, i) => [it, i]).filter(([it]) => it && srcOk(it.src) && (filtroArte === 'Todas' || it.estilo === filtroArte)).map(x => x[1]); }
+function visiveis() { return GAL().itens.map((it, i) => [it, i]).filter(([it]) => arteVis(it)).map(x => x[1]); }
 function navLB(d) { const v = visiveis(), k = v.indexOf(lbI); if (k < 0) return; abreLB(v[(k + d + v.length) % v.length]); }
 function fechaLB(viaPop) { const lb = $('#lb'); if (!lb || !lb.classList.contains('on')) return; lb.classList.remove('on'); document.documentElement.classList.remove('trava'); if (!viaPop) history.back(); }
 addEventListener('popstate', () => fechaLB(true));
@@ -2183,7 +2188,8 @@ main.addEventListener('click', async e => {
   const q = s => e.target.closest(s); let b;
   if ((b = q('[data-col-exp]'))) { e.preventDefault(); return colExpande(b.dataset.colExp); }
   if ((b = q('[data-tudo]'))) { const f = $('#' + b.dataset.tudo), on = f.classList.toggle('tudo'); b.textContent = on ? 'Mostrar menos' : 'Mostrar tudo'; b.setAttribute('aria-expanded', on); return; }
-  if ((b = q('[data-estilo]'))) { filtroArte = b.dataset.estilo; $$('[data-estilo]').forEach(x => x.setAttribute('aria-selected', x === b)); $('#galeria').innerHTML = artesGrade(); return; }
+  if ((b = q('[data-estilo]'))) { filtroArte = b.dataset.estilo; filtroSub = 'Todas'; return reArtes(); }
+  if ((b = q('[data-sub]'))) { filtroSub = b.dataset.sub; $$('[data-sub]').forEach(x => x.setAttribute('aria-selected', x === b)); $('#galeria').innerHTML = artesGrade(); return; }
   if ((b = q('[data-ver]')) && !editando) return abreLB(+b.dataset.ver);
   if ((b = q('[data-ver]')) && editando) return editaItem(+b.dataset.ver);
   if (!VIVO.adm) return;
@@ -2347,7 +2353,7 @@ const CFDB = { doc: p => cfDoc(String(p).split('/').pop()) };
 const tipoDe = b => b.type && b.type !== 'application/octet-stream' ? (b.type === 'audio/mp3' ? 'audio/mpeg' : b.type) : /\.mp3$/i.test(b.name || '') ? 'audio/mpeg' : /\.png$/i.test(b.name || '') ? 'image/png' : /\.jpe?g$/i.test(b.name || '') ? 'image/jpeg' : /\.webp$/i.test(b.name || '') ? 'image/webp' : 'audio/mpeg';
 const CFASSETS = { upload: async b => { const r = await fetch('/api/admin/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': tipoDe(b) }, body: b }); if (!r.ok) { let m = ''; try { m = (await r.json()).erro; } catch (e) {} throw new Error(r.status === 401 ? 'sessão expirada, entre de novo em lidomar.art/admin' : (m || 'erro ' + r.status)); } return r.json(); } };
 function aplicaDocs(db) {
-  db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
+  db.doc('site/galeria').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.itens) && Array.isArray(v.estilos)) { const ids = new Set(v.itens.map(it => it && it.id)), novos = (D.galeria.itens || []).filter(it => it.id && !ids.has(it.id)); if (novos.length) { const e0 = D.galeria.estilos[0]; v.itens = [...novos.filter(it => it.estilo === e0), ...v.itens, ...novos.filter(it => it.estilo !== e0)]; D.galeria.estilos.forEach(e => { if (!v.estilos.includes(e)) v.estilos.push(e); }); if (novos.some(it => it.estilo === e0)) v.estilos = [e0, ...v.estilos.filter(e => e !== e0)]; } VIVO.galeria = v; if (!$('#admDlg')) reArtes(); } }, () => {});
   db.doc('site/config').onSnapshot(s => { VIVO.config = s.exists ? s.data() : null; aplicaOrdem(VIVO.config && VIVO.config.ordem); reHero(); reAlbum(); }, () => {});
   db.doc('site/albuns').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && typeof v === 'object') { VIVO.albuns = v; aplicaAlbuns(v); reAlbum(); } docsProntos(); }, () => docsProntos());
   db.doc('site/playlists').onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.lista)) { VIVO.playlists = v.lista; reHero(); if (/^p-/.test(location.hash.slice(1))) reAlbum(); } }, () => {});
@@ -2814,7 +2820,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612061048');
+    const w = new Worker('mp3w.js?v=202612061333');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
