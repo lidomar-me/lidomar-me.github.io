@@ -1255,3 +1255,8 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .ic-btn.pl-img[aria-pressed=true] .i-on{display:block}
 .ic-btn.pl-img[aria-pressed=true] .i-off{display:none}
 #plRep.pl-img .rep1{top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:#111;color:#fff;font:800 10px/17px var(--ui);text-align:center}
+/* Playlist com a mesma linha de controle do álbum */
+.alb-topo.plist-topo .alb-cad-linha{display:flex;justify-content:center;gap:22px}
+.alb-topo.plist-topo .alb-cad-linha .like{width:50px;height:50px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--tinta) 55%,transparent);color:var(--tinta)}
+.alb-topo.plist-topo .alb-cad-linha .like[aria-pressed=true]{color:var(--destaque);border-color:var(--destaque)}
+.alb-topo.plist-topo .alb-cad-linha .like svg{width:25px;height:25px}
