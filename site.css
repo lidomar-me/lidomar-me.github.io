@@ -1233,3 +1233,18 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .alb-ctl .shuf-metal img{width:30px;filter:brightness(1.75) contrast(1.05) drop-shadow(0 1px 1px rgba(0,0,0,.45))}
 .alb-topo .alb-cad-linha .alb-flip{white-space:nowrap;font-size:14px;padding:12px 10px;gap:7px}
 @media(max-width:380px){.alb-topo .alb-cad-linha .alb-flip{font-size:13px}}
+/* Menu: login com o Google (liga/desliga) */
+.mt-gconta{display:flex;align-items:center;gap:10px}
+.mt-gconta .g-logo{width:20px;height:20px;flex:none}
+.mt-gconta span{flex:1;text-align:left}
+.mt-gconta .sw{flex:none;width:42px;height:24px;border-radius:12px;background:color-mix(in srgb,var(--tinta) 22%,transparent);position:relative;transition:background .2s}
+.mt-gconta .sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.mt-gconta[aria-checked=true] .sw{background:#34A853}
+.mt-gconta[aria-checked=true] .sw::after{transform:translateX(18px)}
+/* Aleatório e repetir do álbum: imagens liga/desliga */
+.alb-ctl .alb-img{width:52px;height:52px;padding:0;border-radius:50%;background:none!important;box-shadow:0 6px 14px -8px var(--sombra);position:relative}
+.alb-ctl .alb-img img{width:52px;height:52px;display:block;filter:none}
+.alb-ctl .alb-img .i-on{display:none}
+.alb-ctl .alb-img[aria-pressed=true] .i-on{display:block}
+.alb-ctl .alb-img[aria-pressed=true] .i-off{display:none}
+.alb-ctl .alb-rep .rep1{top:6px;right:6px;width:16px;height:16px;border-radius:50%;background:#111;color:#fff;text-align:center;line-height:16px}
