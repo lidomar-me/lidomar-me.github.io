@@ -35,7 +35,7 @@
     ['Baixar o Caderno da Obra (PDF)', 'Download the Work Notebook (PDF)', 'Descargar el Cuaderno de la Obra (PDF)', 'Das Werkheft herunterladen (PDF)'],
     ['Repetir', 'Repeat', 'Repetir', 'Wiederholen'],
     ['Aleatório', 'Shuffle', 'Aleatorio', 'Zufall'],
-    ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'],
+    ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'], ['Google', 'Google', 'Google', 'Google'],
     ['Conectado: toque para sair da conta', 'Signed in: tap to sign out', 'Conectado: toca para cerrar sesión', 'Angemeldet: tippen zum Abmelden'],
     ['Desconectado: toque para entrar com o Google', 'Signed out: tap to sign in with Google', 'Desconectado: toca para entrar con Google', 'Abgemeldet: tippen, um dich mit Google anzumelden'],
     ['Tocar em ordem aleatória', 'Shuffle play', 'Reproducción aleatoria', 'Zufällig abspielen']

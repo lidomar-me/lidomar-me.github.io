@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612060822'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612060832'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2796,7 +2796,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612060822');
+    const w = new Worker('mp3w.js?v=202612060832');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2923,7 +2923,7 @@ document.addEventListener('click', e => {
   const it = (h, ic, t) => `<a href="${h}">${icon(ic)}<span>${esc(t)}</span></a>`;
   box.innerHTML = `<div class="mt-grupo">${it('#inicio', 'home', 'Início')}${it('#artes', 'art', 'Artes')}${it('#discografia', 'disc', 'Música')}${it('#sobre', 'user', 'Sobre')}</div>
    <p class="rot">Destaques</p><div class="mt-grupo">${it('#parabolas', 'book', 'Parábolas · Caderno da Obra')}${D.coletaneas.map(c => it('#c-' + c.slug, 'disc', 'Coletânea ' + c.titulo)).join('')}</div>
-   <div class="mt-grupo"><button data-instalar>${icon('install')}<span>Instalar o app</span></button><button class="mt-gconta" data-gconta role="switch" aria-checked="false"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-7.9z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Login com o Google</span><i class="sw" aria-hidden="true"></i></button></div>   <p class="rot">Fale com Lidomar</p><div class="mt-contato"><a class="mt-c mail" href="mailto:lidomar@me.com"><span class="mt-ic">${icon('mail')}</span><span><b>E-mail</b><small>lidomar@me.com</small></span></a><a class="mt-c wa" href="https://wa.me/5548999820935" target="_blank" rel="noopener"><span class="mt-ic">${icon('wa')}</span><span><b>WhatsApp</b><small>(48) 99982-0935</small></span></a></div>`;
+   <div class="mt-grupo"><button data-instalar>${icon('install')}<span>Instalar o app</span></button><button class="mt-gconta" data-gconta role="switch" aria-checked="false"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-7.9z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Google</span><i class="sw" aria-hidden="true"></i></button></div>   <p class="rot">Fale com Lidomar</p><div class="mt-contato"><a class="mt-c mail" href="mailto:lidomar@me.com"><span class="mt-ic">${icon('mail')}</span><span><b>E-mail</b><small>lidomar@me.com</small></span></a><a class="mt-c wa" href="https://wa.me/5548999820935" target="_blank" rel="noopener"><span class="mt-ic">${icon('wa')}</span><span><b>WhatsApp</b><small>(48) 99982-0935</small></span></a></div>`;
   const fecha = () => { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
   btn.addEventListener('click', e => { e.stopPropagation(); const on = box.hidden; box.hidden = !on; btn.setAttribute('aria-expanded', on); });
   box.addEventListener('click', e => { if (e.target.closest('a,button')) fecha(); });
