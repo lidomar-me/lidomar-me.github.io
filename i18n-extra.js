@@ -32,6 +32,8 @@
     ['Baixar', 'Download', 'Descargar', 'Herunterladen'],
     ['Voltar', 'Back', 'Volver', 'Zurück'],
     ['Caderno da Obra', 'Work Notebook', 'Cuaderno de la Obra', 'Werkheft'],
+    ['Baixar o Caderno da Obra (PDF)', 'Download the Work Notebook (PDF)', 'Descargar el Cuaderno de la Obra (PDF)', 'Das Werkheft herunterladen (PDF)'],
+    ['Repetir', 'Repeat', 'Repetir', 'Wiederholen'],
     ['Tocar em ordem aleatória', 'Shuffle play', 'Reproducción aleatoria', 'Zufällig abspielen']
   ];
   const L = ['en', 'es', 'de'];
