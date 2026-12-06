@@ -39,7 +39,9 @@ def gera(pw, a, saida_tmp):
     json.dump(mapa, open(f'{dest}/mapa.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     pg.emulate_media(media='print')
     pg.pdf(path=f'{REPO}/cadernos/{a["slug"]}.pdf', width='975px', height='1734px', print_background=True, margin={'top': '0', 'bottom': '0', 'left': '0', 'right': '0'})
-    b.close(); return mapa['n']
+    b.close()
+    import voltar; voltar.carimba(f'{REPO}/cadernos/{a["slug"]}.pdf', f'https://lidomar.art/#a-{a["slug"]}', a['titulo'])
+    return mapa['n']
 
 if __name__ == '__main__':
     alvo = sys.argv[1:]
