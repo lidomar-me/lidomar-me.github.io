@@ -31,6 +31,27 @@
     return null;
   };
   const I = window.I18N = { lang: LANG };
+  // Nomes de faixas e descritivos das faixas: um arquivo por idioma (i18n-fx-<idioma>.js), carregado sob demanda
+  const VER = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
+  let FX = { t: {}, s: {} };
+  const FRASE = /(?<=[.!?:;])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“])/;
+  I.tt = s => (s && FX.t[s]) || s;
+  I.f = s => {
+    if (!s) return s; const k = String(s).trim();
+    if (FX.s[k]) return FX.s[k]; if (CT[k]) return CT[k];
+    let mud = false;
+    const tr1 = x => { const y = FX.s[x] || FX.t[x] || CT[x]; if (y) { mud = true; return y; } return x; };
+    const r = k.includes(' · ') ? k.split(' · ').map(tr1).join(' · ') : k.split(FRASE).map(tr1).join(' ');
+    return mud ? r : k;
+  };
+  const carregaFx = l => new Promise(ok => {
+    const sc = document.createElement('script'); window.I18N_FX = null;
+    sc.src = 'i18n-fx-' + l + '.js' + (VER ? '?' + VER : '');
+    sc.onload = () => { FX = window.I18N_FX || { t: {}, s: {} }; ok(); };
+    sc.onerror = () => { FX = { t: {}, s: {} }; ok(); };
+    document.head.appendChild(sc);
+  });
+  carregaFx(LANG).then(() => document.dispatchEvent(new CustomEvent('i18n:fx', { detail: LANG })));
   I.t = s => tr(s) ?? s;
   I.c = s => { if (LANG === 'pt' || !s) return s; return CT[String(s).trim()] || s; };
 
@@ -87,8 +108,9 @@
   };
   if (document.body) liga(); else document.addEventListener('DOMContentLoaded', liga);
 
-  I.muda = l => {
+  I.muda = async l => {
     if (!L3.includes(l) || l === LANG) return;
+    await carregaFx(l);
     try { localStorage.setItem('lido.lang', l); } catch (e) {}
     LANG = I.lang = l; prepara();
     if (new URLSearchParams(location.search).has('lang')) { const u = new URL(location.href); u.searchParams.delete('lang'); history.replaceState(history.state, '', u.toString()); }

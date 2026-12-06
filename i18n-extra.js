@@ -1,0 +1,53 @@
+/* Textos de navegação e citações que faltavam traduzir (chave = texto em português). */
+(() => {
+  const W = window;
+  const S = [
+    ['Tensão e perigo', 'Tension and Danger', 'Tensión y peligro', 'Spannung und Gefahr'],
+    ['Música para viajar', 'Music for Traveling', 'Música para viajar', 'Musik zum Reisen'],
+    ['Música para refletir', 'Music for Reflecting', 'Música para reflexionar', 'Musik zum Nachdenken'],
+    ['Música para relaxar', 'Music for Relaxing', 'Música para relajarse', 'Musik zum Entspannen'],
+    ['Música nativista', 'Gaucho Roots Music', 'Música nativista', 'Musik aus dem Süden Brasiliens'],
+    ['O imaginário do oeste revisitado em diferentes climas, ritmos e paisagens instrumentais.', 'The imagery of the West revisited through different moods, rhythms and instrumental landscapes.', 'El imaginario del Oeste revisitado en distintos climas, ritmos y paisajes instrumentales.', 'Die Bildwelt des Westens, neu besucht in verschiedenen Stimmungen, Rhythmen und instrumentalen Landschaften.'],
+    ['Uma viagem que começa no deslocamento pelo mundo e termina nas fronteiras da razão, da psique e do sentir.', 'A journey that begins with moving through the world and ends at the frontiers of reason, the psyche and feeling.', 'Un viaje que empieza en el desplazamiento por el mundo y termina en las fronteras de la razón, la psique y el sentir.', 'Eine Reise, die mit der Bewegung durch die Welt beginnt und an den Grenzen der Vernunft, der Psyche und des Fühlens endet.'],
+    ['A viagem não termina no destino; ela muda quem viaja.', 'The journey doesn’t end at the destination; it changes the one who travels.', 'El viaje no termina en el destino; cambia a quien viaja.', 'Die Reise endet nicht am Ziel; sie verändert den, der reist.'],
+    ['Desacelerar também é uma forma de chegar.', 'Slowing down is also a way of arriving.', 'Desacelerar también es una forma de llegar.', 'Langsamer werden ist auch eine Art anzukommen.'],
+    ['Algumas músicas pedem mais do que ouvidos: pedem uma pausa.', 'Some songs ask for more than ears: they ask for a pause.', 'Algunas canciones piden más que oídos: piden una pausa.', 'Manche Lieder verlangen mehr als Ohren: sie verlangen eine Pause.'],
+    ['Sol, sal e uma estrada que termina no mar.', 'Sun, salt and a road that ends at the sea.', 'Sol, sal y una carretera que termina en el mar.', 'Sonne, Salz und eine Straße, die am Meer endet.'],
+    ['O campo, o rio e o salão em uma só noite.', 'The countryside, the river and the dance hall in a single night.', 'El campo, el río y el salón en una sola noche.', 'Das Land, der Fluss und der Tanzsaal in einer einzigen Nacht.'],
+    ['O oeste também sabe dançar.', 'The West knows how to dance, too.', 'El Oeste también sabe bailar.', 'Auch der Westen kann tanzen.'],
+    ['O perigo também tem ritmo.', 'Danger has a rhythm, too.', 'El peligro también tiene ritmo.', 'Auch die Gefahr hat Rhythmus.'],
+    ['Doze canções. Doze parábolas. Uma jornada da semente à colheita.', 'Twelve songs. Twelve parables. A journey from seed to harvest.', 'Doce canciones. Doce parábolas. Un viaje de la semilla a la cosecha.', 'Zwölf Lieder. Zwölf Gleichnisse. Eine Reise vom Samen zur Ernte.'],
+    ['Memorial descritivo de Parábolas', 'Notes on the making of Parábolas', 'Memoria descriptiva de Parábolas', 'Werkbeschreibung von Parábolas'],
+    ['Doze canções inspiradas nas histórias contadas por Jesus: terra, caminho, queda, perdão, vigília e colheita. Ouça e leia o Caderno da Obra, faixa a faixa.', 'Twelve songs inspired by the stories Jesus told: soil, road, fall, forgiveness, vigil and harvest. Listen and read the Work Notebook, track by track.', 'Doce canciones inspiradas en las historias que contó Jesús: tierra, camino, caída, perdón, vigilia y cosecha. Escucha y lee el Cuaderno de la Obra, canción por canción.', 'Zwölf Lieder nach den Geschichten, die Jesus erzählte: Erde, Weg, Fall, Vergebung, Wachen und Ernte. Hör zu und lies das Werkheft, Titel für Titel.'],
+    ['Doze canções inspiradas nas histórias contadas por Jesus. Ouça e leia o Caderno da Obra, faixa a faixa.', 'Twelve songs inspired by the stories Jesus told. Listen and read the Work Notebook, track by track.', 'Doce canciones inspiradas en las historias que contó Jesús. Escucha y lee el Cuaderno de la Obra, canción por canción.', 'Zwölf Lieder nach den Geschichten, die Jesus erzählte. Hör zu und lies das Werkheft, Titel für Titel.'],
+    ['Álbum completo', 'Full album', 'Álbum completo', 'Ganzes Album'],
+    ['exclusivo no site, antes das plataformas', 'exclusive to the site, before the streaming platforms', 'exclusivo en el sitio, antes de las plataformas', 'exklusiv auf der Seite, vor den Streaming-Plattformen'],
+    ['Álbum completo para ouvir aqui', 'Full album to listen to here', 'Álbum completo para escuchar aquí', 'Das ganze Album hier anhören'],
+    ['1ª faixa completa', '1st track in full', '1.ª canción completa', '1. Titel ganz'],
+    ['demais em prévia de 30 s', 'others as 30 s previews', 'las demás en adelanto de 30 s', 'die übrigen als 30-s-Vorschau'],
+    ['· álbum completo nas plataformas, ao fim da lista', '· full album on the streaming platforms, at the end of the list', '· álbum completo en las plataformas, al final de la lista', '· ganzes Album auf den Streaming-Plattformen, am Ende der Liste'],
+    ['Painel das ilustrações', 'Illustrations panel', 'Panel de ilustraciones', 'Übersicht der Illustrationen'],
+    ['Baixar o Caderno da Obra', 'Download the Work Notebook', 'Descargar el Cuaderno de la Obra', 'Das Werkheft herunterladen'],
+    ['Baixar o Caderno da Obra?', 'Download the Work Notebook?', '¿Descargar el Cuaderno de la Obra?', 'Das Werkheft herunterladen?'],
+    ['Baixar', 'Download', 'Descargar', 'Herunterladen'],
+    ['Voltar', 'Back', 'Volver', 'Zurück'],
+    ['Caderno da Obra', 'Work Notebook', 'Cuaderno de la Obra', 'Werkheft'],
+    ['Tocar em ordem aleatória', 'Shuffle play', 'Reproducción aleatoria', 'Zufällig abspielen']
+  ];
+  const L = ['en', 'es', 'de'];
+  W.I18N_DIC = W.I18N_DIC || {};
+  L.forEach((l, i) => {
+    const D = W.I18N_DIC[l] = W.I18N_DIC[l] || {};
+    S.forEach(r => { D[r[0]] = r[i + 1]; D['“' + r[0] + '”'] = '“' + r[i + 1] + '”'; });
+  });
+  const P = {
+    en: [[/^faixa (\d+)$/i, (m, n) => `track ${n}`], [/^(\d+) faixas completas$/, (m, n) => `${n} tracks in full`], [/^Mais de (.+)$/, (m, x) => `More from ${x}`],
+      [/^O PDF do Caderno da Obra de (.+) será salvo no seu aparelho\.$/, (m, x) => `The PDF of the ${x} Work Notebook will be saved to your device.`]],
+    es: [[/^faixa (\d+)$/i, (m, n) => `canción ${n}`], [/^(\d+) faixas completas$/, (m, n) => `${n} canciones completas`], [/^Mais de (.+)$/, (m, x) => `Más de ${x}`],
+      [/^O PDF do Caderno da Obra de (.+) será salvo no seu aparelho\.$/, (m, x) => `El PDF del Cuaderno de la Obra de ${x} se guardará en tu dispositivo.`]],
+    de: [[/^faixa (\d+)$/i, (m, n) => `Titel ${n}`], [/^(\d+) faixas completas$/, (m, n) => `${n} Titel ganz`], [/^Mais de (.+)$/, (m, x) => `Mehr von ${x}`],
+      [/^O PDF do Caderno da Obra de (.+) será salvo no seu aparelho\.$/, (m, x) => `Das PDF des Werkhefts von ${x} wird auf deinem Gerät gespeichert.`]]
+  };
+  W.I18N_PAD = W.I18N_PAD || {};
+  L.forEach(l => { W.I18N_PAD[l] = (P[l] || []).concat(W.I18N_PAD[l] || []); });
+})();

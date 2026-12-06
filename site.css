@@ -1200,3 +1200,11 @@ html.flp-on,html.flp-on body{overflow:hidden}
 @media(max-width:420px){.alb-acoes{gap:2px}.alb-acoes .ic-btn{width:40px;min-width:40px}}
 @media(max-width:420px){.alb-cad-linha .alb-flip small{display:none}}
 .alb-acoes .alb-pdf{margin:0 2px;height:40px;box-sizing:border-box}
+/* Aleatório em metal e baixar o caderno */
+.ic-btn.shuf-metal img{width:40px;height:auto;display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}
+.ic-btn.shuf-metal:hover img{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35)) brightness(1.08)}
+.cad-dl{color:var(--texto)}
+.alb-cad-linha .cad-dl{width:44px;height:44px;border:1.5px solid color-mix(in srgb,var(--destaque) 45%,transparent);border-radius:50%}
+.cad-dlg-bts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.cad-dlg-bts .btn{display:inline-flex;align-items:center;gap:8px}
+.cad-dlg-bts .btn svg{width:18px;height:18px}
