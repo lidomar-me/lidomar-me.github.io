@@ -1260,3 +1260,12 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .alb-topo.plist-topo .alb-cad-linha .like{width:50px;height:50px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--tinta) 55%,transparent);color:var(--tinta)}
 .alb-topo.plist-topo .alb-cad-linha .like[aria-pressed=true]{color:var(--destaque);border-color:var(--destaque)}
 .alb-topo.plist-topo .alb-cad-linha .like svg{width:25px;height:25px}
+/* Linha secundária com só dois botões (curtidas, cadernos) */
+.alb-topo .alb-cad-linha.dupla{display:flex;justify-content:center;gap:22px}
+.alb-topo .alb-cad-linha.dupla:empty{display:none}
+.alb-topo .alb-cad-linha .like{width:50px;height:50px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--tinta) 55%,transparent);color:var(--tinta)}
+.alb-topo .alb-cad-linha .like[aria-pressed=true]{color:var(--destaque);border-color:var(--destaque)}
+.alb-topo .alb-cad-linha .like svg{width:25px;height:25px}
+.col-topo .alb-ctl{margin:16px 0 4px;max-width:420px}
+.alb-topo .alb-cad-linha .ic-btn.like{background:none;box-shadow:none}
+.alb-topo .alb-cad-linha .ic-btn.like[aria-pressed=true] svg{color:#c0392b}

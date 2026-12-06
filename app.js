@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612060905'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612060920'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1321,7 +1321,8 @@ function curtidasPg() {
     <span class="alb-capa capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>
     <a class="alb-col" href="#inicio">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
     <p class="alb-linha">${ids.length} faixa${ids.length === 1 ? '' : 's'}${ids.length ? ' · ' + min(seg) : ''}</p>
-    ${ids.length ? `<div class="alb-acoes"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button>${offBtn('cur')}${shufBtn('data-shuf-cur')}${metal(68, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
+    ${ids.length ? ctlLinha('cur', metal(68, 'data-play-cur', 'Tocar as curtidas')) : ''}
+    ${ids.length ? `<div class="alb-cad-linha dupla"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button>${offBtn('cur')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>Suas curtidas</b>${metal(44, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
    <div class="wrap">${contaBox()}${offBox()}</div>
@@ -1387,7 +1388,7 @@ function colecao(slug) {
     <div class="mosaico grande">${as.slice(0, 9).map(a => `<a class="mos-a" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}">${capaImg(a, 320, 'mos')}</a>`).join('')}</div>
     <div><span class="rot">Coletânea · Lidomar</span><h1>${esc(c.titulo)} <span class="info-btn" role="button" tabindex="0" data-info-c="${esc(c.slug)}" aria-label="Sobre ${esc(c.titulo)}">i</span></h1><p class="col-sub">${esc(c.sub)}</p><p class="col-desc">${esc(c.desc)}</p>
      <p class="alb-linha">${as.length} álbuns · ${pub.length ? `${pub.length} no ar · ${ids.length} faixas · ${Math.round(seg / 3600)} h` : 'em breve'}</p>
-     ${ids.length ? `<div class="alb-acoes esq"><span class="metal-lbl">${metal(68, `data-play-col="${slug}"`, 'Tocar a coletânea')}Tocar a coletânea</span>${shufBtn(`data-shuf-col="${slug}"`)}</div>` : ''}
+     ${ids.length ? ctlLinha('c:' + slug, metal(68, `data-play-col="${slug}"`, 'Tocar a coletânea')) : ''}
     </div></div></section>
    <section class="band"><div class="wrap"><div class="alb-grade grande">${as.map(a => albCard(a)).join('')}</div></div></section>
    ${c.sobre ? `<section class="band col-sobre"><div class="wrap"><div class="secao-tit"><h2>Sobre a coletânea</h2></div><article class="cap">${cxBlocos(c.sobre)}</article></div></section>` : ''}`;
@@ -1398,7 +1399,7 @@ function iniciaOrig(orig, shuf) {
   const s = orig.slice(2);
   if (shuf) { P.shuffleManual = true; store.set('shuf', true); }
   if (orig[0] === 'a') tocaAlbum(s, null, !!shuf);
-  else { const pl = plBy(s); const ids = pl ? plIds(pl) : []; if (!ids.length) return; if (shuf) { montaFila(ids, ids[Math.floor(Math.random() * ids.length)], true); P.origem = orig; carrega(atual()); } else tocaLista(ids, ids[0], orig); }
+  else { let ids = []; if (orig === 'cur') ids = [...curtidas].filter(id => tocavel(tid(id))); else if (orig[0] === 'c') ids = (COL[s] ? COL[s].albuns : []).map(x => BY[x]).filter(a => a && a.status === 'publicado').flatMap(faixasDe); else { const pl = plBy(s); ids = pl ? plIds(pl) : []; } if (!ids.length) return; if (shuf) { montaFila(ids, ids[Math.floor(Math.random() * ids.length)], true); P.origem = orig; carrega(atual()); } else tocaLista(ids, ids[0], orig); }
   if (!mqWide.matches) abrePlayer();
 }
 function albumPg(slug) {
@@ -1477,12 +1478,13 @@ function parabolas() {
   for (const [nome, ns] of PA.atos) rows += `<li class="ato">${esc(nome)}</li>` + ns.map(n => { const t = ptr(n); return linhaT(t, { prefixo: true, sub: 'Lidomar · ' + t.parabola }); }).join('');
   return cadShell('parabolas', 'Faixas e player', `
    <div class="compacto" id="compacto"><b>Parábolas</b>${metal(44, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
-   <div class="alb-topo"><div class="alb-cab">
+   <div class="alb-topo"><div class="alb-share-top">${shareBtn('parabolas')}</div><div class="alb-cab">
     <img class="alb-capa" src="${capaA(PA, 720)}" srcset="${capaA(PA, 320)} 320w, ${capaA(PA, 720)} 720w" sizes="236px" alt="Capa do álbum Parábolas" width="236" height="236">
     <h1 id="albTit">Parábolas</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">Álbum · ${PA.ano} · 12 faixas · 49 min · Caderno da Obra</p>
-    <div class="alb-acoes">${shareBtn('parabolas')}${offBtn('a:parabolas')}${cadPdfBtn(BY.parabolas)}${shufBtn('data-shuf-album="parabolas"')}${metal(68, 'data-play-album="parabolas"', 'Tocar o álbum')}</div>
+    ${ctlLinha('a:parabolas', metal(68, 'data-play-album="parabolas"', 'Tocar o álbum'))}
+    <div class="alb-cad-linha dupla">${offBtn('a:parabolas')}${cadPdfBtn(BY.parabolas)}</div>
    </div></div>
    ${avisoPrevia(D.albuns.find(x => x.slug === 'parabolas'))}
    <ol class="lista">${rows}</ol>
@@ -1668,12 +1670,13 @@ function cxCapa(C) {
   for (const [nome, , ns] of C.atos) rows += `<li class="ato">${esc(nome)}</li>` + ns.map(n => cxT(C, n) ? linhaT(cxT(C, n), { prefixo: true, sub: 'Lidomar · ' + C.faixas[n].genero }) : '').join('');
   return cadShell(C.base, 'Faixas e player', `
    <div class="compacto" id="compacto"><b>${esc(C.titulo)}</b>${metal(44, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
-   <div class="alb-topo"><div class="alb-cab">
+   <div class="alb-topo"><div class="alb-share-top">${shareBtn(C.slug)}</div><div class="alb-cab">
     <img class="alb-capa" src="${capaX(A, 720)}" alt="Capa do álbum ${esc(C.titulo)}" width="236" height="236">
     <h1 id="albTit">${esc(C.titulo)}</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${A.single != null ? 'Single' : 'Álbum'} · ${A.ano || ''} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>
-    <div class="alb-acoes">${shareBtn(C.slug)}${offBtn('a:' + C.slug)}${cadPdfBtn(A)}${shufBtn(`data-shuf-album="${C.slug}"`)}${metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
+    ${ctlLinha('a:' + C.slug, metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum'))}
+    <div class="alb-cad-linha dupla">${offBtn('a:' + C.slug)}${cadPdfBtn(A)}</div>
    </div></div>
    ${A.desc ? `<p class="alb-desc">${esc(trC(A.desc))}</p>` : ''}${avisoPrevia(A)}
    <ol class="lista">${rows}</ol>
@@ -2806,7 +2809,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612060905');
+    const w = new Worker('mp3w.js?v=202612060920');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
