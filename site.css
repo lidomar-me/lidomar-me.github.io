@@ -1272,3 +1272,6 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .alb-topo .alb-cad-linha:not(.dupla) .off-btn{grid-column:1}
 .alb-topo .alb-cad-linha:not(.dupla) .alb-flip{grid-column:2}
 .alb-topo .alb-cad-linha:not(.dupla) .cad-dl{grid-column:3}
+/* Menu do caderno: fundo escurecido (toque fora fecha) e sem o botão de voltar por cima */
+body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
+@media(max-width:860px){.cad.menu-on::before{content:'';position:fixed;inset:var(--topo) 0 var(--barra) 0;background:rgba(20,14,8,.35);z-index:34}}

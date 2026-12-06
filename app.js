@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612061047'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612061048'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1459,6 +1459,10 @@ function cadOrdem(ativa) {
   return L.concat(FINAIS.map(f => ['parabolas-' + f[0], f[1]]));
 }
 function cadVizinhos(ativa) { const L = cadOrdem(ativa), i = L.findIndex(x => x[0] === ativa); return { ant: i > 0 ? L[i - 1] : null, prox: i >= 0 && i < L.length - 1 ? L[i + 1] : null }; }
+// fecha o menu do caderno (toque fora, Esc ou ao navegar)
+function fechaMenuCad() { const c = document.querySelector('.cad.menu-on'); if (!c) return; c.classList.remove('menu-on'); const b = c.querySelector('[data-menu]'); if (b) b.setAttribute('aria-expanded', 'false'); }
+addEventListener('keydown', e => { if (e.key === 'Escape') fechaMenuCad(); });
+addEventListener('hashchange', fechaMenuCad);
 function cadShell(ativa, rotulo, corpo) {
   const { ant, prox } = cadVizinhos(ativa);
   const nav = `<div class="cad-pag">${ant ? `<a class="cad-pg ant" href="#${ant[0]}" aria-label="Página anterior: ${esc(ant[1])}"><span class="seta">‹</span><span><small>Anterior</small><b>${esc(ant[1])}</b></span></a>` : '<span></span>'}${prox ? `<a class="cad-pg prox" href="#${prox[0]}" aria-label="Próxima página: ${esc(prox[1])}"><span><small>Próxima</small><b>${esc(prox[1])}</b></span><span class="seta">›</span></a>` : '<span></span>'}</div>`;
@@ -1784,6 +1788,7 @@ main.addEventListener('click', e => {
   if ((b = q('[data-abre-player]'))) return abrePlayer();
   if ((b = q('[data-mais]'))) { e.stopPropagation(); return abreMenu(b, b.dataset.mais); }
   if ((b = q('[data-tab]'))) { aba = b.dataset.tab; $$('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); $('#pn-ficha').hidden = aba !== 'ficha'; $('#pn-letra').hidden = aba !== 'letra'; return; }
+  { const cm = document.querySelector('.cad.menu-on'); if (cm && !e.target.closest('.abas') && !e.target.closest('[data-menu]')) { fechaMenuCad(); e.preventDefault(); return; } }
   if ((b = q('[data-menu]'))) { const c = b.closest('.cad'); const on = c.classList.toggle('menu-on'); b.setAttribute('aria-expanded', on); return; }
   if (q('.aba')) { const c = q('.cad'); if (c) c.classList.remove('menu-on'); }
   if ((b = q('.linha[data-id]')) && !q('button') && !b.classList.contains('off')) { const novo = atual() !== b.dataset.id; tocaOuAlterna(b.dataset.id); if (novo && !mqWide.matches) abrePlayer(); return; }
@@ -2809,7 +2814,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612061047');
+    const w = new Worker('mp3w.js?v=202612061048');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
