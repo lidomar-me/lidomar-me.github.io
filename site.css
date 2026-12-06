@@ -1281,3 +1281,8 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .chips.sub .chip-f{height:32px;padding:0 13px;font-size:12.5px}
 #galeria.galeria{display:block}
 #galeria .arte-img img{aspect-ratio:auto;object-fit:contain;margin:0;border-radius:0}
+/* Lightbox: voltar visível abaixo da área segura e botão de retorno no rodapé */
+.lb-top{top:calc(14px + var(--sat,0px))}
+.lb{padding-bottom:84px}
+.lb-fecha{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);height:48px;padding:0 22px}
+@media (max-width:700px){.lb-nav{bottom:calc(18px + env(safe-area-inset-bottom,0px))}.lb{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
