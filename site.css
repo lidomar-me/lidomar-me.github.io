@@ -1248,3 +1248,10 @@ html.flp-on,html.flp-on body{overflow:hidden}
 .alb-ctl .alb-img[aria-pressed=true] .i-on{display:block}
 .alb-ctl .alb-img[aria-pressed=true] .i-off{display:none}
 .alb-ctl .alb-rep .rep1{top:6px;right:6px;width:16px;height:16px;border-radius:50%;background:#111;color:#fff;text-align:center;line-height:16px}
+/* Player: aleatório e repetir com as imagens de ligado/desligado */
+.ic-btn.pl-img{width:50px;height:50px;padding:0;border-radius:50%;position:relative;background:none;box-shadow:0 6px 14px -8px var(--sombra)}
+.ic-btn.pl-img img{width:50px;height:50px;display:block}
+.ic-btn.pl-img .i-on{display:none}
+.ic-btn.pl-img[aria-pressed=true] .i-on{display:block}
+.ic-btn.pl-img[aria-pressed=true] .i-off{display:none}
+#plRep.pl-img .rep1{top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:#111;color:#fff;font:800 10px/17px var(--ui);text-align:center}
