@@ -36,6 +36,7 @@
     ['Repetir', 'Repeat', 'Repetir', 'Wiederholen'],
     ['Aleatório', 'Shuffle', 'Aleatorio', 'Zufall'],
     ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'], ['Google', 'Google', 'Google', 'Google'],
+    ['Compartilhar o site', 'Share the site', 'Compartir el sitio', 'Website teilen'], ['Conheça o site de Lidomar: músicas, álbuns e Cadernos da Obra', 'Discover the Lidomar site: music, albums and Cadernos da Obra', 'Conoce el sitio de Lidomar: música, álbumes y Cadernos da Obra', 'Entdecke die Website von Lidomar: Musik, Alben und Cadernos da Obra'], ['Lançamento de Lidomar', 'New release by Lidomar', 'Lanzamiento de Lidomar', 'Neuerscheinung von Lidomar'], ['Conheça o Caderno da Obra', 'Discover the Caderno da Obra', 'Conoce el Caderno da Obra', 'Entdecke das Caderno da Obra'], ['Lidomar · música e Cadernos da Obra', 'Lidomar · music and Cadernos da Obra', 'Lidomar · música y Cadernos da Obra', 'Lidomar · Musik und Cadernos da Obra'],
     ['Conectado: toque para sair da conta', 'Signed in: tap to sign out', 'Conectado: toca para cerrar sesión', 'Angemeldet: tippen zum Abmelden'],
     ['Desconectado: toque para entrar com o Google', 'Signed out: tap to sign in with Google', 'Desconectado: toca para entrar con Google', 'Abgemeldet: tippen, um dich mit Google anzumelden'],
     ['Tocar em ordem aleatória', 'Shuffle play', 'Reproducción aleatoria', 'Zufällig abspielen']
