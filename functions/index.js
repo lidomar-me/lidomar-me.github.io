@@ -53,7 +53,7 @@ async function principal({ request, env, next }) {
         .on('head', { element: e => e.append(tags, { html: true }) })
         .transform(res);
     }
-    const a = (D.albuns || []).find(x => x.slug === slug && x.status === 'publicado');
+    const a = (D.albuns || []).find(x => x.slug === slug && (x.status === 'publicado' || x.status === 'em-breve'));
     if (!a) return res;
     const titulo = `Lidomar · ${a.titulo}`, desc = a.slug === 'parabolas' ? 'Doze canções inspiradas nas parábolas de Jesus, com Caderno da Obra.' : ([a.sub, a.desc].filter(Boolean).join(' · ').slice(0, 160) || 'Álbum de Lidomar') + ` · ${a.faixas.length} faixas para ouvir no site.`;
     // capa: a enviada pelo painel; senão a imagem de prévia do repositório; senão Parábolas
