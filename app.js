@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612070952'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612071059'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -2828,7 +2828,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612070952');
+    const w = new Worker('mp3w.js?v=202612071059');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3005,7 +3005,7 @@ document.addEventListener('click', e => {
       PF = new St.PageFlip(livro, { width: p0.w, height: p0.h, size: 'stretch', minWidth: 240, maxWidth: p0.w, minHeight: 340, maxHeight: p0.h, showCover: true, usePortrait: true, mobileScrollSupport: false, maxShadowOpacity: 0.45, flippingTime: 700 });
       PF.loadFromHTML(pags);
       const conta = () => { const i = PF.getCurrentPageIndex(); el.querySelector('.flp-n').textContent = (i + 1) + ' / ' + M.n; mostra(i); };
-      PF.on('flip', conta); PF.on('changeOrientation', conta); conta();
+      PF.on('flip', () => { conta(); const pa = el.querySelector('.flp-palco'); if (pa) pa.scrollTo({ top: 0, behavior: 'smooth' }); }); PF.on('changeOrientation', conta); conta();
       el.querySelector('.flp-carr').remove();
       el.querySelector('.flp-ant').onclick = () => PF.flipPrev();
       el.querySelector('.flp-prox').onclick = () => PF.flipNext();

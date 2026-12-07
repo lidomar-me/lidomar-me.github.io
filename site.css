@@ -1287,3 +1287,8 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .lb-fecha{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);height:48px;padding:0 22px}
 @media (max-width:700px){.lb-nav{bottom:calc(18px + env(safe-area-inset-bottom,0px))}.lb{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 .sh-a[hidden],.sh-txt[hidden],#shPng[hidden]{display:none!important}
+/* Folhear no computador: página maior, com rolagem vertical (roda do mouse ou barra) */
+@media (min-width:800px) and (orientation:landscape){
+ .flp-palco{overflow-y:auto;overflow-x:hidden;align-items:flex-start;overscroll-behavior:contain;scrollbar-color:rgba(255,255,255,.35) transparent}
+ .flp-caixa{max-width:min(100%,1300px);padding-bottom:16px}
+}
