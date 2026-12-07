@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612070855'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612070902'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1672,15 +1672,16 @@ function cxCapa(C) {
   const A = BY[C.slug];
   let rows = '';
   for (const [nome, , ns] of C.atos) rows += `<li class="ato">${esc(nome)}</li>` + ns.map(n => cxT(C, n) ? linhaT(cxT(C, n), { prefixo: true, sub: 'Lidomar · ' + C.faixas[n].genero }) : '').join('');
+  const ok = A.status === 'publicado';
   return cadShell(C.base, 'Faixas e player', `
-   <div class="compacto" id="compacto"><b>${esc(C.titulo)}</b>${metal(44, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>
+   ${ok ? `<div class="compacto" id="compacto"><b>${esc(C.titulo)}</b>${metal(44, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>` : ''}
    <div class="alb-topo"><div class="alb-share-top">${shareBtn(C.slug)}</div><div class="alb-cab">
     <img class="alb-capa" src="${capaX(A, 720)}" alt="Capa do álbum ${esc(C.titulo)}" width="236" height="236">
     <h1 id="albTit">${esc(C.titulo)}</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
-    <p class="alb-linha">${A.single != null ? 'Single' : 'Álbum'} · ${A.ano || ''} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>
-    ${ctlLinha('a:' + C.slug, metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum'))}
-    <div class="alb-cad-linha dupla">${offBtn('a:' + C.slug)}${cadPdfBtn(A)}</div>
+    <p class="alb-linha">${ok ? (A.single != null ? 'Single' : 'Álbum') + ' · ' + (A.ano || '') : 'Em breve'} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>
+    ${ok ? ctlLinha('a:' + C.slug, metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')) : ''}
+    <div class="alb-cad-linha dupla">${ok ? offBtn('a:' + C.slug) : ''}${A.folhear ? `<button class="alb-flip" data-folhear="${C.slug}">${icon('book')}<span>Folhear</span></button>` : ''}${cadPdfBtn(A)}</div>
    </div></div>
    ${A.desc ? `<p class="alb-desc">${esc(trC(A.desc))}</p>` : ''}${avisoPrevia(A)}
    <ol class="lista">${rows}</ol>
@@ -1703,7 +1704,7 @@ function cxFaixa(C, n) {
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
      <h1>${esc(f.titulo)}</h1>
      <p class="fx-meta">${[f.ato && `<b>${esc(f.ato)}</b>`, f.genero && esc(f.genero), f.dur && esc(f.dur)].filter(Boolean).join(' · ')}</p>
-     <div class="fx-acoes">${t ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + infoBtn(id) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
+     <div class="fx-acoes">${t && A.status === 'publicado' ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + infoBtn(id) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
     </div><img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220"></header>
    <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
@@ -2821,7 +2822,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612070855');
+    const w = new Worker('mp3w.js?v=202612070902');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
