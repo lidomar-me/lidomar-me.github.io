@@ -197,6 +197,8 @@ window.I18N_BIO = {
 (() => {
   const S = [
     // Álbuns
+    ['Por que a arte? Os grandes mestres responderam, e cada resposta virou canção. Vinte e quatro faixas de folk acústico, de Michelangelo a Nise da Silveira, sobre a calma que a arte ensina. Lançamento em 20 de dezembro de 2026.', 'Why art? The great masters answered, and each answer became a song. Twenty-four acoustic folk tracks, from Michelangelo to Nise da Silveira, about the calm that art teaches. Release on December 20, 2026.', '¿Por qué el arte? Los grandes maestros respondieron, y cada respuesta se volvió canción. Veinticuatro pistas de folk acústico, de Miguel Ángel a Nise da Silveira, sobre la calma que enseña el arte. Lanzamiento el 20 de diciembre de 2026.'],
+    ['Arte que Acalma', 'Art That Calms', 'Arte que Calma'],
     ['Da certeza fácil à certeza humilde: o vento que derruba é o mesmo que firma a raiz. Dezenove faixas que atravessam a juventude, a vida adulta, a meia-idade e a maturidade.',
      'From easy certainty to humble certainty: the wind that knocks you down is the same one that sets the root. Nineteen tracks through youth, adulthood, middle age and maturity.',
      'De la certeza fácil a la certeza humilde: el viento que derriba es el mismo que afirma la raíz. Diecinueve canciones que atraviesan la juventud, la vida adulta, la mediana edad y la madurez.'],

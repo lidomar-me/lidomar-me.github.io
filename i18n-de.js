@@ -265,6 +265,8 @@
  "A lista de faixas chega com o lançamento.": "Die Titelliste kommt mit der Veröffentlichung.",
  "Um álbum de Lidomar.": "Ein Album von Lidomar.",
  "Novo single de Lidomar.": "Neue Single von Lidomar.",
+ "Por que a arte? Os grandes mestres responderam, e cada resposta virou canção. Vinte e quatro faixas de folk acústico, de Michelangelo a Nise da Silveira, sobre a calma que a arte ensina. Lançamento em 20 de dezembro de 2026.": "Warum Kunst? Die großen Meister haben geantwortet, und jede Antwort wurde zu einem Lied. Vierundzwanzig Akustik-Folk-Titel, von Michelangelo bis Nise da Silveira, über die Ruhe, die Kunst lehrt. Erscheint am 20. Dezember 2026.",
+ "Arte que Acalma": "Kunst, die beruhigt",
  "Cada álbum nasce de uma reflexão e ganha um Caderno da Obra aberto ao ouvinte.": "Jedes Album entsteht aus einer Reflexion und bringt ein Werkheft mit, das dem Hörer offensteht.",
  "Abrir coletânea": "Sammlung öffnen",
  "Ver na Apple Music": "Bei Apple Music ansehen",
