@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612080911'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612081143'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1422,6 +1422,7 @@ function albumPg(slug) {
 
     ${ok ? ctlLinha('a:' + slug, metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')) : ''}
     ${ok || a.folhear ? `<div class="alb-cad-linha">${ok ? offBtn('a:' + slug) : ''}${a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear o Caderno da Obra</span></button>` : cadBase(a) ? `<a class="alb-flip" href="#${cadBase(a)}">${icon('book')}<span>Caderno da Obra</span></a>` : ''}${cadPdfBtn(a)}</div>` : ''}
+    ${livroDe(slug) ? `<a class="alb-livro" href="${esc(livroDe(slug).url)}">${icon('book')}<span>Ler o livro</span></a>` : ''}
    </div></div>
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
    ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
@@ -1578,6 +1579,16 @@ function faixa(n) {
 }
 
 /* ---------------- Sobre ---------------- */
+/* ---------------- Literatura: livros digitais (cada um é uma página própria em /literatura/<slug>/) ---------------- */
+const LIVROS = D.livros || [];
+const livroDe = slug => LIVROS.find(l => l.album === slug);
+function literatura() {
+  return `<section class="band"><div class="wrap">
+   <span class="rot">Lidomar · Livros</span><h1 class="pg-tit">Literatura</h1>
+   <p class="lit-intro">Livros digitais ilustrados das obras de Lidomar, para leitura completa ou uma degustação de leitura, com narração e as músicas dos álbuns.</p>
+   <div class="lit-grade">${LIVROS.map(l => `<a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span><b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em><i class="lit-ler">${icon('book')}Ler o livro</i></span></a>`).join('')}</div>
+  </div></section>`;
+}
 function sobre() {
   const ar = D.artista;
   return `<section class="band"><div class="sobre">
@@ -1750,6 +1761,7 @@ function rota() {
   else if (h === 'discografia' || h === 'musica') { nav = 'discografia'; html = discografia(); titulo = 'Música · Lidomar'; }
   else if (h === 'artes') { nav = 'artes'; html = artes(); titulo = 'Artes · Lidomar'; }
   else if (h === 'sobre') { nav = 'sobre'; html = sobre(); titulo = 'Sobre · Lidomar'; }
+  else if (h === 'literatura' || h === 'livros') { nav = 'inicio'; html = literatura(); titulo = 'Literatura · Lidomar'; }
   else { html = home(); if (h === 'ouvir') alvo = 'sec-ouvir'; }
   if (h && h !== 'inicio' && h !== 'ouvir') html = voltarBar(h) + html;
   main.innerHTML = html;
@@ -1827,7 +1839,7 @@ function abreMenu(btn, id) {
 document.addEventListener('click', e => { if (menuEl && !e.target.closest('.menu-pop')) fechaMenu(); });
 
 /* Rodapé */
-$('#rodNav').innerHTML = [['Início', '#inicio'], ['Artes', '#artes'], ['Música', '#discografia'], ...D.coletaneas.map(c => [c.titulo, '#c-' + c.slug]), ['Sobre', '#sobre']].map(([s, h]) => `<a href="${h}">${esc(s)}</a>`).join('');
+$('#rodNav').innerHTML = [['Início', '#inicio'], ['Artes', '#artes'], ['Música', '#discografia'], ['Literatura', '#literatura'], ...D.coletaneas.map(c => [c.titulo, '#c-' + c.slug]), ['Sobre', '#sobre']].map(([s, h]) => `<a href="${h}">${esc(s)}</a>`).join('');
 $('#rodRedes').innerHTML = D.artista.links.map(plat).join('');
 
 /* rota() inicial vai ao fim do arquivo */
@@ -2828,7 +2840,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612080911');
+    const w = new Worker('mp3w.js?v=202612081143');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -2953,7 +2965,7 @@ document.addEventListener('click', e => {
 {
   const btn = $('#menuTop'), box = $('#menuTopo');
   const it = (h, ic, t) => `<a href="${h}">${icon(ic)}<span>${esc(t)}</span></a>`;
-  box.innerHTML = `<div class="mt-grupo">${it('#inicio', 'home', 'Início')}${it('#artes', 'art', 'Artes')}${it('#discografia', 'disc', 'Música')}${it('#sobre', 'user', 'Sobre')}</div>
+  box.innerHTML = `<div class="mt-grupo">${it('#inicio', 'home', 'Início')}${it('#artes', 'art', 'Artes')}${it('#discografia', 'disc', 'Música')}${it('#literatura', 'book', 'Literatura')}${it('#sobre', 'user', 'Sobre')}</div>
    <p class="rot">Destaques</p><div class="mt-grupo">${it('#parabolas', 'book', 'Parábolas · Caderno da Obra')}${D.coletaneas.map(c => it('#c-' + c.slug, 'disc', 'Coletânea ' + c.titulo)).join('')}</div>
    <div class="mt-grupo"><button data-share="site">${icon('share')}<span>Compartilhar o site</span></button><button data-instalar>${icon('install')}<span>Instalar o app</span></button><button class="mt-gconta" data-gconta role="switch" aria-checked="false"><svg class="g-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-7.9z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg><span>Google</span><i class="sw" aria-hidden="true"></i></button></div>   <p class="rot">Fale com Lidomar</p><div class="mt-contato"><a class="mt-c mail" href="mailto:lidomar@me.com"><span class="mt-ic">${icon('mail')}</span><span><b>E-mail</b><small>lidomar@me.com</small></span></a><a class="mt-c wa" href="https://wa.me/5548999820935" target="_blank" rel="noopener"><span class="mt-ic">${icon('wa')}</span><span><b>WhatsApp</b><small>(48) 99982-0935</small></span></a></div>`;
   const fecha = () => { box.hidden = true; btn.setAttribute('aria-expanded', 'false'); };

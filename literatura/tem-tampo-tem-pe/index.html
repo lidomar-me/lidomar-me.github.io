@@ -7,7 +7,7 @@
 <meta name="description" content="Livro ilustrado e sonoro de Lidomar para crianças de 2 a 10 anos. O Zuzu chegou de outro planeta e não sabe o que é nada.">
 <meta property="og:title" content="Tem tampo? Tem pé? · A Fábrica de Ideias do Zuzu">
 <meta property="og:description" content="Livro ilustrado e sonoro de Lidomar para crianças de 2 a 10 anos.">
-<meta property="og:image" content="img/p01.webp">
+<meta property="og:image" content="https://lidomar.art/literatura/tem-tampo-tem-pe/img/p01.webp">
 <style>
 @font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:Andika;src:url(fonts/andika-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
@@ -20,11 +20,19 @@ header h1{font:600 17px/1 Fredoka,sans-serif;margin:0;letter-spacing:.2px;opacit
 .chips{display:flex;gap:8px}
 .chip{border:0;border-radius:999px;padding:9px 14px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
 .chip[aria-pressed=true]{background:var(--marrom);color:var(--papel)}
-#palco{position:absolute;inset:58px 8px 64px 8px;display:flex;align-items:center;justify-content:center}
+#palco{position:absolute;inset:58px 8px 108px 8px;display:flex;align-items:center;justify-content:center}
 #livro{margin:0 auto}
 footer{position:fixed;bottom:0;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:20}
 .nav{width:46px;height:46px;border-radius:50%;border:0;background:#fffc;color:var(--marrom);font:600 22px Fredoka;cursor:pointer;box-shadow:0 2px 8px #6b4a2f30}
 #contador{font:600 14px Fredoka;min-width:70px;text-align:center;opacity:.75}
+@media (hover:hover) and (pointer:fine){#contador{visibility:hidden}}
+.sair{border:0;border-radius:999px;padding:9px 15px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
+.som{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:21;white-space:nowrap}
+.dica{bottom:112px!important}
+.som[aria-pressed=false]{background:#fff9;color:var(--marrom);opacity:.75}
+.modos{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:center;gap:10px;z-index:6}
+.modos .chip{font-size:calc(var(--fs,22px)*.7);padding:.5em 1.1em;background:#fffd}
+.modos .chip[aria-pressed=true]{background:var(--marrom);color:var(--papel)}
 
 /* página */
 .page{background:var(--papel);overflow:hidden}
@@ -78,7 +86,7 @@ footer{position:fixed;bottom:0;left:0;right:0;height:60px;display:flex;align-ite
 @keyframes rastro{0%{opacity:0;clip-path:inset(0 100% 0 0)}30%{opacity:1}100%{opacity:.0;clip-path:inset(0 0 0 0)}}
 
 /* páginas de texto */
-.adultos{padding:7% 8%;height:100%;overflow:auto;font-size:calc(var(--fs,22px)*.62);line-height:1.45;background:var(--papel)}
+.adultos{padding:6% 7%;height:100%;overflow:auto;font-size:calc(var(--fs,22px)*.56);line-height:1.45;background:var(--papel)}
 .adultos h2{font:600 1.6em Fredoka;margin:0 0 .4em;color:var(--marrom)}
 .adultos h3{font:600 1.05em Fredoka;margin:1em 0 .25em;color:var(--azul)}
 .adultos p{margin:.3em 0}
@@ -92,30 +100,27 @@ footer{position:fixed;bottom:0;left:0;right:0;height:60px;display:flex;align-ite
 /* modo deslizar */
 body.deslizar #livro{display:none}
 #trilho{display:none}
-body.deslizar #trilho{display:flex;position:absolute;inset:58px 0 64px 0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+body.deslizar #trilho{display:flex;position:absolute;inset:58px 0 108px 0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 #trilho::-webkit-scrollbar{display:none}
 #trilho .slide{flex:0 0 100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center}
-#trilho .slide .page{width:min(94vw,calc(100vh - 140px));aspect-ratio:1;border-radius:14px;box-shadow:0 8px 30px #6b4a2f30}
+#trilho .slide .page{width:min(94vw,calc(100vh - 184px));aspect-ratio:1;border-radius:14px;box-shadow:0 8px 30px #6b4a2f30}
 .dica{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#2f4656dd;color:#fff;padding:8px 14px;border-radius:999px;font:600 13px Fredoka;z-index:30;transition:opacity .6s}
 @media (prefers-reduced-motion:reduce){.on>img.arte,.on .texto,.on .fx i{animation:none!important;opacity:1}.fx{display:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1><a href="../" style="color:inherit;text-decoration:none" aria-label="Voltar para Literatura">‹ Literatura</a> · Tem tampo? Tem pé?</h1>
-  <div class="chips">
-    <button class="chip" id="bt-folhear" aria-pressed="true">Folhear</button>
-    <button class="chip" id="bt-deslizar" aria-pressed="false">Deslizar</button>
-  </div>
+  <button class="sair" id="sair" aria-label="Sair do livro">✕ <span>Sair</span></button>
 </header>
 <div id="palco"><div id="livro"></div></div>
 <div id="trilho" aria-label="Páginas do livro"></div>
+<button class="chip som" id="bt-som" aria-pressed="true" aria-label="Narração automática">🔊 <span>Som ligado</span></button>
 <footer>
   <button class="nav" id="ant" aria-label="Página anterior">‹</button>
   <span id="contador">1 / 16</span>
   <button class="nav" id="prox" aria-label="Próxima página">›</button>
 </footer>
-<div class="dica" id="dica">Toque nos botões para ouvir 🔊</div>
+<div class="dica" id="dica">Vire a página para ouvir a narração 🔊</div>
 
 <script src="js/page-flip.browser.js"></script>
 <script>
@@ -165,7 +170,7 @@ const P=[
   fx:['rastro',1,0,0,0,0,0],faixas:['33.24']},
  {n:15,adultos:1},
  {n:16,img:'p16',alt:'Quarta capa: o Zuzu acena e dá tchau.',capa:1,
-  html:'<div class="texto topo" style="left:7%;right:30%;text-align:left;font-size:calc(var(--fs) * .8)">O Zuzu chegou de outro planeta e não sabe o que é nada.<br>Bola? Mesa? Saudade?<br>Uma criança ensina ao Zuzu como a cabeça transforma o mundo em ideias. E você descobre a pergunta mais divertida do universo:<br><b>existe… ou foi combinado?</b></div><div style="position:absolute;left:0;right:0;text-align:center;bottom:5%;font:600 calc(var(--fs) * .8) Fredoka;letter-spacing:.25em">LIDOMAR</div>',
+  html:'<div class="texto topo" style="left:7%;right:30%;text-align:left;font-size:calc(var(--fs) * .8)">O Zuzu chegou de outro planeta e não sabe o que é nada.<br>Bola? Mesa? Saudade?<br>Uma criança ensina ao Zuzu como a cabeça transforma o mundo em ideias. E você descobre a pergunta mais divertida do universo:<br><b>existe… ou foi combinado?</b></div><div style="position:absolute;left:0;right:0;text-align:center;bottom:5%;font:600 calc(var(--fs) * .8) Fredoka;letter-spacing:.25em">LIDOMAR<br><a href="https://lidomar.art" style="color:inherit;letter-spacing:.06em;font-size:.9em">lidomar.art</a></div>',
   fx:['brilho',4,70,90,40,60,1.2]}
 ];
 const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1A9 9 0 0 0 14 3.2z"/></svg>';
@@ -188,8 +193,9 @@ function paginaHTML(p){
   let fx='';
   if(p.fx){const [t,q,x0,x1,y0,y1,d]=p.fx;for(let i=0;i<q;i++){const x=x0+(x1-x0)*(q>1?i/(q-1):0),y=y0+Math.random()*(y1-y0);const tx=t==='nota'?(i%2?'♪':'♫'):t==='coracao'?'♥':'';fx+=`<i class="${t}" style="left:${x}%;top:${y}%;animation-delay:${(Math.random()*d+.4).toFixed(2)}s">${tx}</i>`}}
   const faixas=(p.faixas||[]).map(f=>`<button class="faixa" data-audio="audio/refrao-${f}.mp3" aria-label="Ouvir o refrão de ${FAIXAS[f]}" title="${f} ${FAIXAS[f]}">${f.slice(3)}</button>`).join('');
+  const modos=false?`<div class="modos"><button class="chip" data-modo="f" aria-pressed="${!document.body.classList.contains('deslizar')}">Folhear</button><button class="chip" data-modo="d" aria-pressed="${document.body.classList.contains('deslizar')}">Deslizar</button></div>`:'';
   const ouvir=p.n>=2?`<button class="ouvir" data-audio="audio/narracao-p${String(p.n).padStart(2,'0')}.mp3" aria-label="Ouvir esta página">${ICON_PLAY}</button>`:'';
-  return `<div class="pg"><img class="arte" src="img/${p.img}.webp" alt="${p.alt}" draggable="false"><div class="fx">${fx}</div>${p.bloco?`<span class="bloco" style="background:${COR[p.bloco]}"></span>`:''}${p.html||''}${ouvir}${faixas?`<div class="faixas">${faixas}</div>`:''}</div>`;
+  return `<div class="pg"><img class="arte" src="img/${p.img}.webp" alt="${p.alt}" draggable="false"><div class="fx">${fx}</div>${p.bloco?`<span class="bloco" style="background:${COR[p.bloco]}"></span>`:''}${p.html||''}${modos}${ouvir}${faixas?`<div class="faixas">${faixas}</div>`:''}</div>`;
 }
 function criaPaginas(alvo,embrulho){
   alvo.innerHTML='';
@@ -202,11 +208,27 @@ const voz=new Audio(),efeito=new Audio();let botaoAtivo=null;
 function para(){voz.pause();if(botaoAtivo)botaoAtivo.classList.remove('tocando');botaoAtivo=null}
 voz.addEventListener('ended',para);
 function toca(bt){
+  filaN=[];clearTimeout(tAuto);
   if(botaoAtivo===bt){para();return}
   para();voz.src=bt.dataset.audio;voz.currentTime=0;voz.play().catch(()=>{});bt.classList.add('tocando');botaoAtivo=bt;
 }
+let somAuto=true;try{somAuto=localStorage.getItem('temtampo-som')!=='0'}catch(e){}
+let filaN=[],tAuto;
+function narra(indices){clearTimeout(tAuto);filaN=[];if(!somAuto)return;
+  const raiz=document.body.classList.contains('deslizar')?trilho:document.getElementById('livro');
+  const pags=raiz.querySelectorAll('.page');
+  filaN=indices.map(i=>pags[i]&&pags[i].querySelector('.ouvir')).filter(Boolean);
+  tAuto=setTimeout(proxNarr,1300);}
+function proxNarr(){const b=filaN.shift();if(!b||!somAuto)return;para();voz.src=b.dataset.audio;voz.currentTime=0;voz.play().then(()=>{b.classList.add('tocando');botaoAtivo=b}).catch(()=>{});}
+voz.addEventListener('ended',()=>{if(filaN.length)setTimeout(proxNarr,500)});
+// iPhone: libera o áudio no primeiro toque para a narração poder tocar sozinha depois
+let liberado=false;function libera(){if(liberado)return;liberado=true;try{voz.muted=true;voz.src='audio/sol-mi.mp3';const pr=voz.play();if(pr)pr.then(()=>{voz.pause();voz.muted=false}).catch(()=>{voz.muted=false})}catch(e){voz.muted=false}}
+['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,libera,{once:true,capture:true}));
+function ligaSom(on){somAuto=on;const b=document.getElementById('bt-som');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Som ligado':'Som desligado';b.firstChild.textContent=on?'🔊 ':'🔈 ';try{localStorage.setItem('temtampo-som',on?'1':'0')}catch(e){}if(!on){filaN=[];clearTimeout(tAuto);para()}}
 function efeitoVirada(i){efeito.src=i===13?'audio/sol-mi-do.mp3':'audio/sol-mi.mp3';efeito.volume=.7;efeito.play().catch(()=>{})}
+['mousedown','touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('button,a,.resposta'))e.stopPropagation()},true));
 document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-modo]');if(m){e.preventDefault();e.stopPropagation();modo(m.dataset.modo==='d');return}
   const r=e.target.closest('.resposta');if(r){r.textContent=r.dataset.r;r.classList.add('vista');e.stopPropagation();return}
   const b=e.target.closest('[data-audio]');if(b){e.preventDefault();e.stopPropagation();toca(b);esconderDica()}
 },true);
@@ -234,7 +256,7 @@ function montaLivro(){
   const lado=tamanho();
   livro=new St.PageFlip(el,{width:lado,height:lado,size:'fixed',showCover:true,usePortrait:true,maxShadowOpacity:.35,mobileScrollSupport:false,clickEventForward:true,flippingTime:800,startPage:atual});
   livro.loadFromHTML(el.querySelectorAll('.page'));
-  livro.on('flip',e=>{atual=e.data;efeitoVirada(e.data);visiveis();cont.textContent=`${e.data+1} / 16`;para()});
+  livro.on('flip',e=>{atual=e.data;efeitoVirada(e.data);para();const v=visiveis();cont.textContent=`${e.data+1} / 16`;narra(v||[e.data])});
   livro.on('changeOrientation',visiveis);
   visiveis();
 }
@@ -243,6 +265,7 @@ function visiveis(){
   const retrato=livro.getOrientation()==='portrait';
   const vis=retrato||i===0||i===15?[i]:(i%2?[i,i+1]:[i-1,i]);
   marca(document.getElementById('livro'),vis);
+  return vis;
 }
 document.getElementById('ant').onclick=()=>{if(document.body.classList.contains('deslizar'))vai(-1);else livro&&livro.flipPrev()};
 document.getElementById('prox').onclick=()=>{if(document.body.classList.contains('deslizar'))vai(1);else livro&&livro.flipNext()};
@@ -250,22 +273,21 @@ document.getElementById('prox').onclick=()=>{if(document.body.classList.contains
 // modo deslizar
 const trilho=document.getElementById('trilho');let slideAtual=0;
 function vai(d){const n=Math.max(0,Math.min(15,slideAtual+d));trilho.children[n].scrollIntoView({behavior:'smooth',inline:'center'})}
-const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>.6){const i=[...trilho.children].indexOf(e.target);if(i!==slideAtual){slideAtual=i;atual=i;efeitoVirada(i);para();cont.textContent=`${i+1} / 16`}e.target.querySelector('.page').classList.add('on')}else e.target.querySelector('.page').classList.remove('on')})},{root:trilho,threshold:[.6]});
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>.6){const i=[...trilho.children].indexOf(e.target);if(i!==slideAtual){slideAtual=i;atual=i;efeitoVirada(i);para();cont.textContent=`${i+1} / 16`;narra([i])}e.target.querySelector('.page').classList.add('on')}else e.target.querySelector('.page').classList.remove('on')})},{root:trilho,threshold:[.6]});
 function modo(deslizar){
   document.body.classList.toggle('deslizar',deslizar);
-  document.getElementById('bt-folhear').setAttribute('aria-pressed',!deslizar);
-  document.getElementById('bt-deslizar').setAttribute('aria-pressed',deslizar);
+  document.querySelectorAll('[data-modo]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.modo==='d')===deslizar));
   para();
   if(deslizar){if(!trilho.children.length){criaPaginas(trilho,true);[...trilho.children].forEach(s=>obs.observe(s))}slideAtual=atual;trilho.children[atual].scrollIntoView({inline:'center'})}
   else montaLivro();
   try{localStorage.setItem('temtampo-modo',deslizar?'d':'f')}catch(e){}
 }
-document.getElementById('bt-folhear').onclick=()=>modo(false);
-document.getElementById('bt-deslizar').onclick=()=>modo(true);
+document.getElementById('bt-som').onclick=()=>ligaSom(!somAuto);ligaSom(somAuto);
+document.getElementById('sair').onclick=()=>{let ref='';try{ref=new URL(document.referrer).origin}catch(e){}if(ref===location.origin&&history.length>1)history.back();else location.href='/#literatura'};
 const dica=document.getElementById('dica');function esconderDica(){dica.style.opacity=0}setTimeout(esconderDica,6000);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!document.body.classList.contains('deslizar'))montaLivro()},300)});
 let salvo='f';try{salvo=localStorage.getItem('temtampo-modo')||'f'}catch(e){}
-modo(salvo==='d');
+modo(false);
 </script>
 </body>
 </html>

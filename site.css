@@ -1292,3 +1292,17 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
  .flp-palco{overflow-y:auto;overflow-x:hidden;align-items:flex-start;overscroll-behavior:contain;scrollbar-color:rgba(255,255,255,.35) transparent}
  .flp-caixa{max-width:min(100%,1300px);padding-bottom:16px}
 }
+/* Literatura */
+.lit-intro{font:italic 400 18px/1.55 var(--serif,Georgia);color:var(--tinta-2,#5a4c40);max-width:680px;margin:6px 0 22px}
+.lit-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+.lit-card{display:flex;flex-direction:column;background:var(--cartao);border-radius:24px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 14px 30px -20px rgba(60,40,20,.55);transition:transform .2s}
+.lit-card:hover{transform:translateY(-3px)}
+.lit-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.lit-card>span{display:flex;flex-direction:column;gap:6px;padding:16px 18px 18px}
+.lit-card b{font:800 20px/1.2 var(--ui)}
+.lit-card small{font:600 14px var(--ui);opacity:.75}
+.lit-card em{font:italic 400 15px/1.5 var(--serif,Georgia);opacity:.85}
+.lit-ler{display:inline-flex;align-items:center;gap:8px;margin-top:8px;align-self:flex-start;font:700 14px var(--ui);font-style:normal;background:var(--acento,#8a5a2b);color:#fff;border-radius:999px;padding:9px 16px}
+.lit-ler svg{width:18px;height:18px}
+.alb-livro{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px auto 0;max-width:420px;text-decoration:none;color:inherit;border:1.5px dashed currentColor;border-radius:999px;padding:11px 18px;font:700 15px var(--ui);opacity:.9}
+.alb-livro svg{width:20px;height:20px}
