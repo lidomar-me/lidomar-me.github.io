@@ -15,7 +15,7 @@
 :root{--creme:#f5eedf;--papel:#fbf6ec;--marrom:#6b4a2f;--azul:#4f86ad;--menta:#8fcfc4;--coral:#e0705a;--mostarda:#d9a441;--madeira:#c9a37a;--noite:#2f4656}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%,#fffaf0 0%,#efe3cc 70%,#e4d3b5 100%);color:var(--marrom);font-family:Andika,system-ui,sans-serif;overflow:hidden}
-header{position:fixed;top:0;left:0;right:0;height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)!important;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:20}
+header{z-index:50!important;pointer-events:none;position:fixed;top:0;left:0;right:0;height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)!important;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:20}
 header h1{font:600 17px/1 Fredoka,sans-serif;margin:0;letter-spacing:.2px;opacity:.85}
 .chips{display:flex;gap:8px}
 .chip{border:0;border-radius:999px;padding:9px 14px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
@@ -26,7 +26,7 @@ footer{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:6
 .nav{width:46px;height:46px;border-radius:50%;border:0;background:#fffc;color:var(--marrom);font:600 22px Fredoka;cursor:pointer;box-shadow:0 2px 8px #6b4a2f30}
 #contador{font:600 14px Fredoka;min-width:70px;text-align:center;opacity:.75}
 #contador{visibility:hidden}
-.sair{border:0;border-radius:999px;padding:9px 15px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
+.sair{position:relative;z-index:60;pointer-events:auto;display:inline-flex;align-items:center;gap:6px;min-width:88px;min-height:44px;justify-content:center;text-decoration:none;touch-action:manipulation;border:0;border-radius:999px;padding:9px 15px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
 .som{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:21;white-space:nowrap}
 .dica{bottom:112px!important}
 .som[aria-pressed=false]{background:#fff9;color:var(--marrom);opacity:.75}
@@ -110,7 +110,7 @@ body.deslizar #trilho{display:flex;position:absolute;inset:58px 0 108px 0;overfl
 </head>
 <body>
 <header>
-  <button class="sair" id="sair" aria-label="Sair do livro">✕ <span>Sair</span></button>
+  <a class="sair" id="sair" href="/#literatura" aria-label="Sair do livro">✕ <span>Sair</span></a>
 </header>
 <div id="palco"><div id="livro"></div></div>
 <div id="trilho" aria-label="Páginas do livro"></div>
@@ -184,7 +184,7 @@ function paginaHTML(p){
 <p><b>A segunda:</b> tem coisas que existem lá fora e coisas que existem porque a gente combinou: o pique, o dinheiro, o recreio. É a ideia de realidades compartilhadas de Yuval Noah Harari.</p>
 <p>Leve para casa a pergunta do Zuzu: <b>existe… ou foi combinado?</b></p>
 <h3>Os gestos do livro</h3>
-<p>Girar o dedo como o globo (página 8). Mão no chão para o que existe e aperto de mão para o que foi combinado (página 11).</p>
+<p>Girar o dedo como o globo, na página das palavras do mundo. Mão no chão para o que existe e aperto de mão para o que foi combinado, na página da chuva e do recreio.</p>
 <h3>O álbum: 24 faixas</h3><ol>${lista}</ol>
 <p><a class="site" href="https://lidomar.art" target="_blank" rel="noopener"><img src="img/icone.png" alt="">Ouça o álbum completo em lidomar.art</a></p>
 <p class="credito">Texto, música e direção: Lidomar · Ilustrações criadas por Lidomar com Midjourney · Narração gerada com ElevenLabs · Inspirado em Ayn Rand e Yuval Noah Harari · © 2026 Lidomar</p>
@@ -293,7 +293,8 @@ function modo(deslizar){
   try{localStorage.setItem('temtampo-modo',deslizar?'d':'f')}catch(e){}
 }
 document.getElementById('bt-som').onclick=()=>ligaSom(!somAuto,true);ligaSom(somAuto);
-document.getElementById('sair').onclick=()=>{let ref='';try{ref=new URL(document.referrer).origin}catch(e){}if(ref===location.origin&&history.length>1)history.back();else location.href='/#literatura'};
+// Sair: link de verdade para /#literatura; se veio do próprio site, volta para onde estava
+document.getElementById('sair').addEventListener('click',e=>{let ref='';try{ref=new URL(document.referrer).origin}catch(x){}if(ref===location.origin&&history.length>1){e.preventDefault();history.back();setTimeout(()=>{location.href='/#literatura'},700)}});
 const dica=document.getElementById('dica');function esconderDica(){dica.style.opacity=0}setTimeout(esconderDica,6000);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!document.body.classList.contains('deslizar'))montaLivro()},300)});
 let salvo='f';try{salvo=localStorage.getItem('temtampo-modo')||'f'}catch(e){}
