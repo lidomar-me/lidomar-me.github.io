@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tem tampo? Tem pé? · A Fábrica de Ideias do Zuzu · Lidomar</title>
+<meta name="description" content="Livro ilustrado e sonoro de Lidomar para crianças de 2 a 10 anos. O Zuzu chegou de outro planeta e não sabe o que é nada.">
+<meta property="og:title" content="Tem tampo? Tem pé? · A Fábrica de Ideias do Zuzu">
+<meta property="og:description" content="Livro ilustrado e sonoro de Lidomar para crianças de 2 a 10 anos.">
+<meta property="og:image" content="img/p01.webp">
+<style>
+@font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Andika;src:url(fonts/andika-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Andika;src:url(fonts/andika-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--creme:#f5eedf;--papel:#fbf6ec;--marrom:#6b4a2f;--azul:#4f86ad;--menta:#8fcfc4;--coral:#e0705a;--mostarda:#d9a441;--madeira:#c9a37a;--noite:#2f4656}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%,#fffaf0 0%,#efe3cc 70%,#e4d3b5 100%);color:var(--marrom);font-family:Andika,system-ui,sans-serif;overflow:hidden}
+header{position:fixed;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:20}
+header h1{font:600 17px/1 Fredoka,sans-serif;margin:0;letter-spacing:.2px;opacity:.85}
+.chips{display:flex;gap:8px}
+.chip{border:0;border-radius:999px;padding:9px 14px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
+.chip[aria-pressed=true]{background:var(--marrom);color:var(--papel)}
+#palco{position:absolute;inset:58px 8px 64px 8px;display:flex;align-items:center;justify-content:center}
+#livro{margin:0 auto}
+footer{position:fixed;bottom:0;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:20}
+.nav{width:46px;height:46px;border-radius:50%;border:0;background:#fffc;color:var(--marrom);font:600 22px Fredoka;cursor:pointer;box-shadow:0 2px 8px #6b4a2f30}
+#contador{font:600 14px Fredoka;min-width:70px;text-align:center;opacity:.75}
+
+/* página */
+.page{background:var(--papel);overflow:hidden}
+.pg{position:relative;width:100%;height:100%;overflow:hidden;background:var(--papel)}
+.pg>img.arte{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+.on>img.arte{animation:chega 2.4s ease-out both}
+@keyframes chega{from{transform:scale(1.06);filter:saturate(.85) brightness(1.04)}to{transform:scale(1);filter:none}}
+.texto{position:absolute;left:5%;right:5%;padding:3.2% 4.5%;border-radius:18px;background:#fbf6ecd9;backdrop-filter:blur(2px);font-size:var(--fs,22px);line-height:1.35;text-align:center;box-shadow:0 2px 12px #6b4a2f1a}
+.texto.topo{top:4%}.texto.base{bottom:13%}.texto.meio{top:34%}
+.texto.noite{background:#2f465699;color:#fff7e8;box-shadow:none}
+.texto b{font-family:Fredoka,sans-serif;font-weight:600;color:var(--coral)}
+.on .texto{animation:sobe .9s .35s ease-out both}
+@keyframes sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ouvir{position:absolute;left:4%;bottom:3.5%;width:var(--bt,50px);height:var(--bt,50px);border-radius:50%;border:0;background:var(--coral);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #e0705a66;z-index:5}
+.ouvir svg{width:46%;height:46%}
+.ouvir.tocando{animation:pulsa 1.1s ease-in-out infinite;background:var(--azul)}
+@keyframes pulsa{50%{transform:scale(1.09)}}
+.faixas{position:absolute;right:4%;bottom:3.5%;display:flex;gap:6px;z-index:5}
+.faixa{width:calc(var(--bt,50px)*.82);height:calc(var(--bt,50px)*.82);border-radius:50%;border:3px solid #fff;background:var(--menta);color:var(--noite);font:600 calc(var(--bt,50px)*.25) Fredoka;cursor:pointer;box-shadow:0 2px 8px #2f465633;padding:0}
+.faixa.tocando{background:var(--mostarda);animation:pulsa 1.1s ease-in-out infinite}
+.bloco{position:absolute;top:0;right:0;width:9%;height:9%;border-bottom-left-radius:100%;opacity:.9}
+.resposta{border:0;border-radius:999px;padding:.05em .55em;background:var(--menta);color:var(--noite);font:inherit;font-family:Fredoka;font-weight:600;cursor:pointer;min-width:2.4em}
+.resposta.vista{background:var(--mostarda);color:#fff}
+
+/* efeitos de chegada */
+.fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.fx i{position:absolute;display:block;opacity:0}
+.on .fx i{animation-fill-mode:both;animation-timing-function:ease-out}
+.bolha{width:3.2%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,#bfe8e099 30%,#8fcfc433 70%);border:1px solid #ffffffaa}
+.on .bolha{animation:bolha 3.6s ease-out both}
+@keyframes bolha{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-260%) translateX(40%) scale(1.1)}}
+.nota{font-style:normal;color:var(--mostarda);font-size:28px;font-family:Fredoka}
+.on .nota{animation:nota 3s ease-out both}
+@keyframes nota{0%{opacity:0;transform:translateY(20px) rotate(-10deg)}20%{opacity:1}100%{opacity:0;transform:translateY(-120px) rotate(12deg)}}
+.brilho{width:2.2%;aspect-ratio:1;background:radial-gradient(circle,#fff 0 25%,#ffe9a8 40%,transparent 70%)}
+.on .brilho{animation:brilho 2.4s ease-in-out both}
+@keyframes brilho{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1.6)}}
+.coracao{font-style:normal;color:var(--coral);font-size:26px}
+.on .coracao{animation:nota 3.2s ease-out both}
+.folha{width:2.6%;aspect-ratio:1.6;background:#8db48a;border-radius:0 100% 0 100%}
+.on .folha{animation:folha 3.4s ease-in-out both}
+@keyframes folha{0%{opacity:0;transform:translate(0,0) rotate(0)}15%{opacity:1}100%{opacity:0;transform:translate(220%,140%) rotate(260deg)}}
+.halo{width:28%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff3c4cc 0,#fff3c400 65%)}
+.on .halo{animation:halo 3s ease-in-out both}
+@keyframes halo{0%{opacity:0;transform:scale(.5)}45%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.3)}}
+.plim{left:50%;top:0;bottom:0;width:4px;background:linear-gradient(#fff0,#fff,#fff0)}
+.on .plim{animation:plim 1.4s .2s ease-out both}
+@keyframes plim{0%{opacity:0;transform:scaleY(0)}40%{opacity:1;transform:scaleY(1)}100%{opacity:0}}
+.rastro{left:20%;top:12%;width:60%;height:40%;border:3px dashed #ffe9a8;border-color:#ffe9a8 transparent transparent transparent;border-radius:50%}
+.on .rastro{animation:rastro 2.6s .3s ease-out both}
+@keyframes rastro{0%{opacity:0;clip-path:inset(0 100% 0 0)}30%{opacity:1}100%{opacity:.0;clip-path:inset(0 0 0 0)}}
+
+/* páginas de texto */
+.adultos{padding:7% 8%;height:100%;overflow:auto;font-size:calc(var(--fs,22px)*.62);line-height:1.45;background:var(--papel)}
+.adultos h2{font:600 1.6em Fredoka;margin:0 0 .4em;color:var(--marrom)}
+.adultos h3{font:600 1.05em Fredoka;margin:1em 0 .25em;color:var(--azul)}
+.adultos p{margin:.3em 0}
+.adultos ol{columns:2;padding-left:1.4em;margin:.3em 0;font-size:.9em}
+.adultos a{color:var(--coral)}
+.adultos .site{display:inline-flex;align-items:center;gap:.5em;text-decoration:none;font-family:Fredoka;font-weight:600}
+.adultos .site img{width:2.4em;height:2.4em}
+.mesinha{position:absolute;right:4%;bottom:3%;width:26%;mix-blend-mode:multiply;opacity:.9}
+.credito{font-size:.82em;opacity:.8}
+
+/* modo deslizar */
+body.deslizar #livro{display:none}
+#trilho{display:none}
+body.deslizar #trilho{display:flex;position:absolute;inset:58px 0 64px 0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#trilho::-webkit-scrollbar{display:none}
+#trilho .slide{flex:0 0 100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center}
+#trilho .slide .page{width:min(94vw,calc(100vh - 140px));aspect-ratio:1;border-radius:14px;box-shadow:0 8px 30px #6b4a2f30}
+.dica{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#2f4656dd;color:#fff;padding:8px 14px;border-radius:999px;font:600 13px Fredoka;z-index:30;transition:opacity .6s}
+@media (prefers-reduced-motion:reduce){.on>img.arte,.on .texto,.on .fx i{animation:none!important;opacity:1}.fx{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="../" style="color:inherit;text-decoration:none" aria-label="Voltar para Literatura">‹ Literatura</a> · Tem tampo? Tem pé?</h1>
+  <div class="chips">
+    <button class="chip" id="bt-folhear" aria-pressed="true">Folhear</button>
+    <button class="chip" id="bt-deslizar" aria-pressed="false">Deslizar</button>
+  </div>
+</header>
+<div id="palco"><div id="livro"></div></div>
+<div id="trilho" aria-label="Páginas do livro"></div>
+<footer>
+  <button class="nav" id="ant" aria-label="Página anterior">‹</button>
+  <span id="contador">1 / 16</span>
+  <button class="nav" id="prox" aria-label="Próxima página">›</button>
+</footer>
+<div class="dica" id="dica">Toque nos botões para ouvir 🔊</div>
+
+<script src="js/page-flip.browser.js"></script>
+<script>
+const FAIXAS={ '33.01':'Antes da palavra','33.02':'O que é isso?','33.03':'Bola é bola','33.04':'Cinco janelas','33.05':'Então mesa é','33.06':'Parecido, diferente','33.07':'O corvo que contava até três','33.08':'Gaveta dentro de gaveta','33.09':'Banquinho não é mesa','33.10':'Coisas que não se pegam','33.11':'Mesa, table, Tisch','33.12':'Telefone sem fio','33.13':'A língua do Zuzu','33.14':'Do outro lado do rio','33.15':'A regra do pique','33.16':'O papel que vale um picolé','33.17':'Dó ré mi foi combinado','33.18':'Existe ou foi combinado?','33.19':'Igual por dentro','33.20':'A mesa da minha vó','33.21':'Saudade não tem tradução','33.22':'Ninguém pensa por mim','33.23':'Coisa que ainda não existe','33.24':'A Fábrica de Ideias'};
+const COR={1:'var(--coral)',2:'var(--mostarda)',3:'var(--azul)',4:'var(--menta)',5:'var(--madeira)'};
+// fx: [tipo, quantidade, área x0,x1,y0,y1 em %, atraso máx]
+const P=[
+ {n:1,img:'p01',alt:'Capa: um menino de cabelo espetado com uma mesinha na cabeça e o Zuzu, um extraterrestre verde-menta, na sua navezinha. Título: Tem tampo? Tem pé? A Fábrica de Ideias do Zuzu. Lidomar.',capa:1},
+ {n:2,img:'p02',alt:'Uma mesinha de madeira e um passarinho ao lado dela.',
+  html:'<div class="texto topo" style="background:none;box-shadow:none"><b style="font-size:1.5em">Tem tampo? Tem pé?</b><br>A Fábrica de Ideias do Zuzu<br><span style="font-family:Fredoka;letter-spacing:.2em">LIDOMAR</span></div><div class="texto base" style="background:none;box-shadow:none;bottom:12%;font-size:calc(var(--fs) * .8)">Para Henry e Luke Ludwig</div>',
+  fx:['nota',5,30,60,55,70,1.6]},
+ {n:3,img:'p03',alt:'Papel creme quase vazio, com uma estrela no alto e bolhas e notas subindo.',
+  html:'<div class="texto meio" style="background:none;box-shadow:none">Shhh…<br>Antes da palavra, vem o <b>olho</b>.<br>Escuta.</div>',
+  fx:['bolha',8,30,58,62,88,2.2],faixas:['33.01']},
+ {n:4,bloco:1,img:'p04',alt:'O Zuzu desce da navezinha num quintal, aponta para o sol sorridente, e o menino espia por cima da cerca.',
+  html:'<div class="texto topo">Um dia, chegou o <b>Zuzu</b>.<br>Ele não sabia o nome de nada.<br>— Ô-ô… o que é isso?</div>',
+  fx:['halo',1,21,22,36,37,0],faixas:['33.02']},
+ {n:5,bloco:1,img:'p05',alt:'O Zuzu, confuso, flutua com uma bola vermelha, e o menino ri.',
+  html:'<div class="texto topo">— Isso é sapato?<br>— Não! <b>Bola é bola!</b><br>Cada coisa é o que é.</div>',
+  fx:['brilho',5,15,45,48,70,1.4],faixas:['33.03','33.04']},
+ {n:6,bloco:2,img:'p06',alt:'Um desfile de mesas de todos os tipos na grama; o Zuzu em cima de uma delas e o menino olhando.',
+  html:'<div class="texto topo">Grande ou pequena, de vidro ou de pedra…<br>Tem tampo? Tem pé?<br><b>Então mesa é!</b> Toc, toc!</div>',
+  fx:['brilho',6,10,95,72,86,1.6],faixas:['33.05','33.06']},
+ {n:7,bloco:2,img:'p07',alt:'Gavetas de madeira, umas dentro das outras, com frutas e pratos; o Zuzu em cima e bolhas de luz subindo.',
+  html:'<div class="texto topo">Na cabeça, tudo cabe numa <b>gaveta</b>:<br>maçã, fruta, comida…<br>e até alegria, que não se pega com a mão.</div>',
+  fx:['bolha',7,18,28,48,78,2],faixas:['33.07','33.08','33.09','33.10']},
+ {n:8,bloco:3,img:'p08',alt:'O menino gira um globo; em volta, mesinhas em Paris, Roma e Berlim, e o Zuzu solta letrinhas no ar.',
+  html:'<div class="texto topo">Mesa, <i>table</i>, <i>Tisch</i>, <i>têburu</i>…<br>Muda o som, <b>fica a mesa!</b></div>',
+  fx:['brilho',7,62,78,56,72,1.8],faixas:['33.11','33.13']},
+ {n:9,bloco:3,img:'p09',alt:'À noite, uma avó segura o Zuzu e um menino conta para a turma o que viu: do outro lado do rio, um leão dorme.',
+  html:'<div class="texto topo noite" style="right:42%">Um menino viu um leão e contou para a turma.<br><b style="color:#ffd27a">A palavra é um olho emprestado.</b></div>',
+  fx:['halo',1,74,75,2,3,0],faixas:['33.12','33.14']},
+ {n:10,bloco:4,img:'p10',alt:'Crianças brincam de pique em volta de uma árvore; o menino e o Zuzu compram picolé num carrinho.',
+  html:'<div class="texto topo">A árvore é pique porque a turma <b>combinou</b>.<br>O papel vale um picolé porque todo mundo <b>acredita</b>!</div>',
+  fx:['folha',5,10,30,30,40,1.6],faixas:['33.15','33.16','33.17']},
+ {n:11,bloco:4,img:'p11',alt:'Página dividida ao meio: de um lado a chuva, a árvore e a pedra; do outro o sino do recreio, o calendário e o bolo de aniversário. O menino aponta e o Zuzu observa.',
+  html:'<div class="texto topo" style="left:22%;right:22%">Chuva? <button class="resposta" data-r="Existe!">?</button><br>Recreio? <button class="resposta" data-r="Combinado!">?</button><br>E você? <button class="resposta" data-r="Existe!">?</button></div>',
+  fx:['plim',1,0,0,0,0,0],faixas:['33.18']},
+ {n:12,bloco:5,img:'p12',alt:'Crianças diferentes de mãos dadas numa roda em volta de uma mesa com toalha xadrez; o Zuzu brinca junto.',
+  html:'<div class="texto topo">Por fora, diferente. Por dentro, <b>igualzinho!</b><br>Todo mundo diz “mesa”, mas cada um vê a sua.</div>',
+  fx:['coracao',6,25,75,55,70,1.6],faixas:['33.19','33.20','33.21']},
+ {n:13,bloco:5,img:'p13',alt:'Uma mesa voa sobre nuvens; o menino coça a cabeça, pensando, e o Zuzu passa voando na navezinha.',
+  html:'<div class="texto topo" style="top:2.5%">— Zuzu, inventa uma coisa!<br>— <b>Uma mesa que voa!</b><br>Pensar, cada um pensa. Inventar, a gente inventa junto!</div>',
+  fx:['brilho',6,30,60,10,40,1.6],faixas:['33.22','33.23']},
+ {n:14,img:'p14',alt:'À noite, o menino acena no alto de um morro; a navezinha do Zuzu sobe e desenha uma mesa no céu com um rastro de luz.',
+  html:'<div class="texto noite" style="left:4%;right:62%;top:44%">O que é?<br><b style="color:#ffd27a">É o que você inventar.</b></div>',
+  fx:['rastro',1,0,0,0,0,0],faixas:['33.24']},
+ {n:15,adultos:1},
+ {n:16,img:'p16',alt:'Quarta capa: o Zuzu acena e dá tchau.',capa:1,
+  html:'<div class="texto topo" style="left:7%;right:30%;text-align:left;font-size:calc(var(--fs) * .8)">O Zuzu chegou de outro planeta e não sabe o que é nada.<br>Bola? Mesa? Saudade?<br>Uma criança ensina ao Zuzu como a cabeça transforma o mundo em ideias. E você descobre a pergunta mais divertida do universo:<br><b>existe… ou foi combinado?</b></div><div style="position:absolute;left:0;right:0;text-align:center;bottom:5%;font:600 calc(var(--fs) * .8) Fredoka;letter-spacing:.25em">LIDOMAR</div>',
+  fx:['brilho',4,70,90,40,60,1.2]}
+];
+const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1A9 9 0 0 0 14 3.2z"/></svg>';
+
+function paginaHTML(p){
+  if(p.adultos){
+    const lista=Object.entries(FAIXAS).map(([k,v])=>`<li>${v}</li>`).join('');
+    return `<div class="pg adultos"><h2 style="display:flex;align-items:center;gap:.4em">Para os adultos <img src="img/mesinha.webp" alt="" style="height:1.6em;mix-blend-mode:multiply"></h2>
+<p>Este livro brinca com duas ideias.</p>
+<p><b>A primeira:</b> a cabeça junta o que é parecido, esquece o tamanho e a cor, e guarda o essencial numa palavra. É a formação de conceitos, como pensou Ayn Rand.</p>
+<p><b>A segunda:</b> tem coisas que existem lá fora e coisas que existem porque a gente combinou: o pique, o dinheiro, o recreio. É a ideia de realidades compartilhadas de Yuval Noah Harari.</p>
+<p>Leve para casa a pergunta do Zuzu: <b>existe… ou foi combinado?</b></p>
+<h3>Os gestos do livro</h3>
+<p>Girar o dedo como o globo (página 8). Mão no chão para o que existe e aperto de mão para o que foi combinado (página 11).</p>
+<h3>O álbum: 24 faixas</h3><ol>${lista}</ol>
+<p><a class="site" href="https://lidomar.art" target="_blank" rel="noopener"><img src="img/icone.png" alt="">Ouça o álbum completo em lidomar.art</a></p>
+<p class="credito">Texto, música e direção: Lidomar · Ilustrações criadas por Lidomar com Midjourney · Narração gerada com ElevenLabs · Inspirado em Ayn Rand e Yuval Noah Harari · © 2026 Lidomar</p>
+<button class="ouvir" data-audio="audio/narracao-p15.mp3" aria-label="Ouvir esta página" style="left:auto;right:4%;bottom:auto;top:4%">${ICON_PLAY}</button></div>`;
+  }
+  let fx='';
+  if(p.fx){const [t,q,x0,x1,y0,y1,d]=p.fx;for(let i=0;i<q;i++){const x=x0+(x1-x0)*(q>1?i/(q-1):0),y=y0+Math.random()*(y1-y0);const tx=t==='nota'?(i%2?'♪':'♫'):t==='coracao'?'♥':'';fx+=`<i class="${t}" style="left:${x}%;top:${y}%;animation-delay:${(Math.random()*d+.4).toFixed(2)}s">${tx}</i>`}}
+  const faixas=(p.faixas||[]).map(f=>`<button class="faixa" data-audio="audio/refrao-${f}.mp3" aria-label="Ouvir o refrão de ${FAIXAS[f]}" title="${f} ${FAIXAS[f]}">${f.slice(3)}</button>`).join('');
+  const ouvir=p.n>=2?`<button class="ouvir" data-audio="audio/narracao-p${String(p.n).padStart(2,'0')}.mp3" aria-label="Ouvir esta página">${ICON_PLAY}</button>`:'';
+  return `<div class="pg"><img class="arte" src="img/${p.img}.webp" alt="${p.alt}" draggable="false"><div class="fx">${fx}</div>${p.bloco?`<span class="bloco" style="background:${COR[p.bloco]}"></span>`:''}${p.html||''}${ouvir}${faixas?`<div class="faixas">${faixas}</div>`:''}</div>`;
+}
+function criaPaginas(alvo,embrulho){
+  alvo.innerHTML='';
+  P.forEach(p=>{const d=document.createElement('div');d.className='page';if(p.capa)d.dataset.density='hard';d.innerHTML=paginaHTML(p);
+    if(embrulho){const s=document.createElement('div');s.className='slide';s.appendChild(d);alvo.appendChild(s)}else alvo.appendChild(d)});
+}
+
+// áudio: tudo só ao toque
+const voz=new Audio(),efeito=new Audio();let botaoAtivo=null;
+function para(){voz.pause();if(botaoAtivo)botaoAtivo.classList.remove('tocando');botaoAtivo=null}
+voz.addEventListener('ended',para);
+function toca(bt){
+  if(botaoAtivo===bt){para();return}
+  para();voz.src=bt.dataset.audio;voz.currentTime=0;voz.play().catch(()=>{});bt.classList.add('tocando');botaoAtivo=bt;
+}
+function efeitoVirada(i){efeito.src=i===13?'audio/sol-mi-do.mp3':'audio/sol-mi.mp3';efeito.volume=.7;efeito.play().catch(()=>{})}
+document.addEventListener('click',e=>{
+  const r=e.target.closest('.resposta');if(r){r.textContent=r.dataset.r;r.classList.add('vista');e.stopPropagation();return}
+  const b=e.target.closest('[data-audio]');if(b){e.preventDefault();e.stopPropagation();toca(b);esconderDica()}
+},true);
+
+// animação de chegada
+function marca(container,indices){
+  container.querySelectorAll('.page').forEach((pg,i)=>{
+    if(indices.includes(i)){pg.classList.remove('on');void pg.offsetWidth;pg.classList.add('on')}else pg.classList.remove('on')});
+}
+
+// modo folhear
+let livro=null,atual=0;
+const elLivro=document.getElementById('livro'),cont=document.getElementById('contador');
+function tamanho(){
+  const palco=document.getElementById('palco').getBoundingClientRect();
+  const duplo=palco.width>palco.height*1.5;
+  const lado=Math.floor(Math.min(duplo?palco.width/2:palco.width,palco.height));
+  document.documentElement.style.setProperty('--fs',Math.max(14,Math.round(lado*.042))+'px');
+  document.documentElement.style.setProperty('--bt',Math.max(38,Math.round(lado*.09))+'px');
+  return lado;
+}
+function montaLivro(){
+  if(livro){try{livro.destroy()}catch(e){}livro=null;document.getElementById('palco').innerHTML='<div id="livro"></div>'}
+  const el=document.getElementById('livro');criaPaginas(el,false);
+  const lado=tamanho();
+  livro=new St.PageFlip(el,{width:lado,height:lado,size:'fixed',showCover:true,usePortrait:true,maxShadowOpacity:.35,mobileScrollSupport:false,clickEventForward:true,flippingTime:800,startPage:atual});
+  livro.loadFromHTML(el.querySelectorAll('.page'));
+  livro.on('flip',e=>{atual=e.data;efeitoVirada(e.data);visiveis();cont.textContent=`${e.data+1} / 16`;para()});
+  livro.on('changeOrientation',visiveis);
+  visiveis();
+}
+function visiveis(){
+  if(!livro)return;const i=livro.getCurrentPageIndex();
+  const retrato=livro.getOrientation()==='portrait';
+  const vis=retrato||i===0||i===15?[i]:(i%2?[i,i+1]:[i-1,i]);
+  marca(document.getElementById('livro'),vis);
+}
+document.getElementById('ant').onclick=()=>{if(document.body.classList.contains('deslizar'))vai(-1);else livro&&livro.flipPrev()};
+document.getElementById('prox').onclick=()=>{if(document.body.classList.contains('deslizar'))vai(1);else livro&&livro.flipNext()};
+
+// modo deslizar
+const trilho=document.getElementById('trilho');let slideAtual=0;
+function vai(d){const n=Math.max(0,Math.min(15,slideAtual+d));trilho.children[n].scrollIntoView({behavior:'smooth',inline:'center'})}
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>.6){const i=[...trilho.children].indexOf(e.target);if(i!==slideAtual){slideAtual=i;atual=i;efeitoVirada(i);para();cont.textContent=`${i+1} / 16`}e.target.querySelector('.page').classList.add('on')}else e.target.querySelector('.page').classList.remove('on')})},{root:trilho,threshold:[.6]});
+function modo(deslizar){
+  document.body.classList.toggle('deslizar',deslizar);
+  document.getElementById('bt-folhear').setAttribute('aria-pressed',!deslizar);
+  document.getElementById('bt-deslizar').setAttribute('aria-pressed',deslizar);
+  para();
+  if(deslizar){if(!trilho.children.length){criaPaginas(trilho,true);[...trilho.children].forEach(s=>obs.observe(s))}slideAtual=atual;trilho.children[atual].scrollIntoView({inline:'center'})}
+  else montaLivro();
+  try{localStorage.setItem('temtampo-modo',deslizar?'d':'f')}catch(e){}
+}
+document.getElementById('bt-folhear').onclick=()=>modo(false);
+document.getElementById('bt-deslizar').onclick=()=>modo(true);
+const dica=document.getElementById('dica');function esconderDica(){dica.style.opacity=0}setTimeout(esconderDica,6000);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!document.body.classList.contains('deslizar'))montaLivro()},300)});
+let salvo='f';try{salvo=localStorage.getItem('temtampo-modo')||'f'}catch(e){}
+modo(salvo==='d');
+</script>
+</body>
+</html>
