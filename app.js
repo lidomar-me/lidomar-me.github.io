@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612081226'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612081245'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1582,11 +1582,18 @@ function faixa(n) {
 /* ---------------- Literatura: livros digitais (cada um é uma página própria em /literatura/<slug>/) ---------------- */
 const LIVROS = D.livros || [];
 const livroDe = slug => LIVROS.find(l => l.album === slug);
+async function compLivro(l) {
+  const url = new URL(l.url, location.origin).href, tx = l.compartilhar || l.titulo;
+  try { if (navigator.share) { await navigator.share({ title: l.titulo + ' · ' + l.sub, text: tx, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const t = tx + ' ' + url; try { await navigator.clipboard.writeText(t); } catch (e) {}
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-sh-livro]'); if (!b) return; e.preventDefault(); const l = LIVROS.find(x => x.slug === b.dataset.shLivro); if (l) compLivro(l); });
 function literatura() {
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Livros</span><h1 class="pg-tit">Literatura</h1>
    <p class="lit-intro">Livros digitais ilustrados das obras de Lidomar, para leitura completa ou uma degustação de leitura, com narração e as músicas dos álbuns.</p>
-   <div class="lit-grade">${LIVROS.map(l => `<a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span><b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em><i class="lit-ler">${icon('book')}Ler o livro</i></span></a>`).join('')}</div>
+   <div class="lit-grade">${LIVROS.map(l => `<div class="lit-item"><button class="ic-btn lit-sh" data-sh-livro="${esc(l.slug)}" aria-label="Compartilhar o livro">${icon('share')}</button><a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span><b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em><i class="lit-ler">${icon('book')}Ler o livro</i></span></a></div>`).join('')}</div>
   </div></section>`;
 }
 function sobre() {
@@ -2840,7 +2847,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612081226');
+    const w = new Worker('mp3w.js?v=202612081245');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

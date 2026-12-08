@@ -36,6 +36,7 @@
     ['Repetir', 'Repeat', 'Repetir', 'Wiederholen'],
     ['Aleatório', 'Shuffle', 'Aleatorio', 'Zufall'],
     ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'], ['Google', 'Google', 'Google', 'Google'],
+    ['Compartilhar o livro', 'Share the book', 'Compartir el libro', 'Das Buch teilen'],
     ["Literatura", "Literature", "Literatura", "Literatur"],
     ["Lidomar · Livros", "Lidomar · Books", "Lidomar · Libros", "Lidomar · Bücher"],
     ["Ler o livro", "Read the book", "Leer el libro", "Das Buch lesen"],
