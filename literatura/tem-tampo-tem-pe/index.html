@@ -253,7 +253,7 @@ function montaLivro(){
   if(livro){try{livro.destroy()}catch(e){}livro=null;document.getElementById('palco').innerHTML='<div id="livro"></div>'}
   const el=document.getElementById('livro');criaPaginas(el,false);
   const lado=tamanho();
-  livro=new St.PageFlip(el,{width:lado,height:lado,size:'fixed',showCover:true,usePortrait:true,maxShadowOpacity:.35,mobileScrollSupport:false,clickEventForward:true,flippingTime:800,startPage:atual});
+  livro=new St.PageFlip(el,{width:lado,height:lado,size:'fixed',showCover:true,usePortrait:true,maxShadowOpacity:.35,mobileScrollSupport:false,clickEventForward:true,disableFlipByClick:true,flippingTime:800,startPage:atual});
   livro.loadFromHTML(el.querySelectorAll('.page'));
   livro.on('flip',e=>{atual=e.data;efeitoVirada(e.data);para();const v=visiveis();cont.textContent=`${e.data+1} / 16`;narra(v||[e.data])});
   livro.on('changeOrientation',visiveis);
@@ -266,6 +266,17 @@ function visiveis(){
   marca(document.getElementById('livro'),vis);
   return vis;
 }
+// clique na página: na página dupla, só a da direita avança e só a da esquerda volta
+document.getElementById('palco').addEventListener('click',e=>{
+  if(!livro||e.target.closest('button,a,.resposta'))return;
+  const r=document.querySelector('#palco .stf__parent,#livro')?.getBoundingClientRect();if(!r)return;
+  const x=(e.clientX-r.left)/r.width;
+  if(livro.getOrientation()==='portrait'){if(x>.35)livro.flipNext();else livro.flipPrev();return}
+  const i=livro.getCurrentPageIndex(),capa=i===0,fim=i===15;
+  if(capa){if(x>.5)livro.flipNext();return}
+  if(fim){if(x<.5)livro.flipPrev();return}
+  if(x>.5)livro.flipNext();else livro.flipPrev();
+});
 document.getElementById('ant').onclick=()=>{if(document.body.classList.contains('deslizar'))vai(-1);else livro&&livro.flipPrev()};
 document.getElementById('prox').onclick=()=>{if(document.body.classList.contains('deslizar'))vai(1);else livro&&livro.flipNext()};
 
