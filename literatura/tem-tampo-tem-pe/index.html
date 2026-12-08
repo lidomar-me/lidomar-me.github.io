@@ -15,19 +15,19 @@
 :root{--creme:#f5eedf;--papel:#fbf6ec;--marrom:#6b4a2f;--azul:#4f86ad;--menta:#8fcfc4;--coral:#e0705a;--mostarda:#d9a441;--madeira:#c9a37a;--noite:#2f4656}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%,#fffaf0 0%,#efe3cc 70%,#e4d3b5 100%);color:var(--marrom);font-family:Andika,system-ui,sans-serif;overflow:hidden}
-header{position:fixed;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:20}
+header{position:fixed;top:0;left:0;right:0;height:calc(54px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)!important;display:flex;align-items:center;justify-content:space-between;padding:0 14px;z-index:20}
 header h1{font:600 17px/1 Fredoka,sans-serif;margin:0;letter-spacing:.2px;opacity:.85}
 .chips{display:flex;gap:8px}
 .chip{border:0;border-radius:999px;padding:9px 14px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
 .chip[aria-pressed=true]{background:var(--marrom);color:var(--papel)}
-#palco{position:absolute;inset:58px 8px 108px 8px;display:flex;align-items:center;justify-content:center}
+#palco{position:absolute;inset:calc(58px + env(safe-area-inset-top)) 8px calc(108px + env(safe-area-inset-bottom)) 8px;display:flex;align-items:center;justify-content:center}
 #livro{margin:0 auto}
-footer{position:fixed;bottom:0;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:20}
+footer{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;gap:16px;z-index:20}
 .nav{width:46px;height:46px;border-radius:50%;border:0;background:#fffc;color:var(--marrom);font:600 22px Fredoka;cursor:pointer;box-shadow:0 2px 8px #6b4a2f30}
 #contador{font:600 14px Fredoka;min-width:70px;text-align:center;opacity:.75}
-@media (hover:hover) and (pointer:fine){#contador{visibility:hidden}}
+#contador{visibility:hidden}
 .sair{border:0;border-radius:999px;padding:9px 15px;background:#fff9;color:var(--marrom);font:600 14px Fredoka,sans-serif;cursor:pointer;box-shadow:0 1px 4px #6b4a2f22}
-.som{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:21;white-space:nowrap}
+.som{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:21;white-space:nowrap}
 .dica{bottom:112px!important}
 .som[aria-pressed=false]{background:#fff9;color:var(--marrom);opacity:.75}
 .modos{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:center;gap:10px;z-index:6}
@@ -120,7 +120,7 @@ body.deslizar #trilho{display:flex;position:absolute;inset:58px 0 108px 0;overfl
   <span id="contador">1 / 16</span>
   <button class="nav" id="prox" aria-label="Próxima página">›</button>
 </footer>
-<div class="dica" id="dica">Vire a página para ouvir a narração 🔊</div>
+<div class="dica" id="dica">Vire a página para ouvir a história 🔊</div>
 
 <script src="js/page-flip.browser.js"></script>
 <script>
@@ -188,13 +188,13 @@ function paginaHTML(p){
 <h3>O álbum: 24 faixas</h3><ol>${lista}</ol>
 <p><a class="site" href="https://lidomar.art" target="_blank" rel="noopener"><img src="img/icone.png" alt="">Ouça o álbum completo em lidomar.art</a></p>
 <p class="credito">Texto, música e direção: Lidomar · Ilustrações criadas por Lidomar com Midjourney · Narração gerada com ElevenLabs · Inspirado em Ayn Rand e Yuval Noah Harari · © 2026 Lidomar</p>
-<button class="ouvir" data-audio="audio/narracao-p15.mp3" aria-label="Ouvir esta página" style="left:auto;right:4%;bottom:auto;top:4%">${ICON_PLAY}</button></div>`;
+</div>`;
   }
   let fx='';
   if(p.fx){const [t,q,x0,x1,y0,y1,d]=p.fx;for(let i=0;i<q;i++){const x=x0+(x1-x0)*(q>1?i/(q-1):0),y=y0+Math.random()*(y1-y0);const tx=t==='nota'?(i%2?'♪':'♫'):t==='coracao'?'♥':'';fx+=`<i class="${t}" style="left:${x}%;top:${y}%;animation-delay:${(Math.random()*d+.4).toFixed(2)}s">${tx}</i>`}}
   const faixas=(p.faixas||[]).map(f=>`<button class="faixa" data-audio="audio/refrao-${f}.mp3" aria-label="Ouvir o refrão de ${FAIXAS[f]}" title="${f} ${FAIXAS[f]}">${f.slice(3)}</button>`).join('');
   const modos=false?`<div class="modos"><button class="chip" data-modo="f" aria-pressed="${!document.body.classList.contains('deslizar')}">Folhear</button><button class="chip" data-modo="d" aria-pressed="${document.body.classList.contains('deslizar')}">Deslizar</button></div>`:'';
-  const ouvir=p.n>=2?`<button class="ouvir" data-audio="audio/narracao-p${String(p.n).padStart(2,'0')}.mp3" aria-label="Ouvir esta página">${ICON_PLAY}</button>`:'';
+  const ouvir='';
   return `<div class="pg"><img class="arte" src="img/${p.img}.webp" alt="${p.alt}" draggable="false"><div class="fx">${fx}</div>${p.bloco?`<span class="bloco" style="background:${COR[p.bloco]}"></span>`:''}${p.html||''}${modos}${ouvir}${faixas?`<div class="faixas">${faixas}</div>`:''}</div>`;
 }
 function criaPaginas(alvo,embrulho){
@@ -214,17 +214,16 @@ function toca(bt){
 }
 let somAuto=true;try{somAuto=localStorage.getItem('temtampo-som')!=='0'}catch(e){}
 let filaN=[],tAuto;
-function narra(indices){clearTimeout(tAuto);filaN=[];if(!somAuto)return;
-  const raiz=document.body.classList.contains('deslizar')?trilho:document.getElementById('livro');
-  const pags=raiz.querySelectorAll('.page');
-  filaN=indices.map(i=>pags[i]&&pags[i].querySelector('.ouvir')).filter(Boolean);
-  tAuto=setTimeout(proxNarr,1300);}
-function proxNarr(){const b=filaN.shift();if(!b||!somAuto)return;para();voz.src=b.dataset.audio;voz.currentTime=0;voz.play().then(()=>{b.classList.add('tocando');botaoAtivo=b}).catch(()=>{});}
+function narra(indices){clearTimeout(tAuto);filaN=[];visAtual=indices;if(!somAuto)return;
+  filaN=indices.map(i=>P[i]&&P[i].n>=2?`audio/narracao-p${String(P[i].n).padStart(2,'0')}.mp3`:null).filter(Boolean);
+  tAuto=setTimeout(proxNarr,atraso);atraso=1300;}
+let visAtual=[0],atraso=1300;
+function proxNarr(){const src=filaN.shift();if(!src||!somAuto)return;para();voz.src=src;voz.currentTime=0;voz.play().catch(()=>{});}
 voz.addEventListener('ended',()=>{if(filaN.length)setTimeout(proxNarr,500)});
 // iPhone: libera o áudio no primeiro toque para a narração poder tocar sozinha depois
 let liberado=false;function libera(){if(liberado)return;liberado=true;try{voz.muted=true;voz.src='audio/sol-mi.mp3';const pr=voz.play();if(pr)pr.then(()=>{voz.pause();voz.muted=false}).catch(()=>{voz.muted=false})}catch(e){voz.muted=false}}
 ['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,libera,{once:true,capture:true}));
-function ligaSom(on){somAuto=on;const b=document.getElementById('bt-som');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Som ligado':'Som desligado';b.firstChild.textContent=on?'🔊 ':'🔈 ';try{localStorage.setItem('temtampo-som',on?'1':'0')}catch(e){}if(!on){filaN=[];clearTimeout(tAuto);para()}}
+function ligaSom(on,toque){somAuto=on;const b=document.getElementById('bt-som');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Som ligado':'Som desligado';b.firstChild.textContent=on?'🔊 ':'🔈 ';try{localStorage.setItem('temtampo-som',on?'1':'0')}catch(e){}if(!on){filaN=[];clearTimeout(tAuto);para()}else if(toque){atraso=0;narra(visAtual)}}
 function efeitoVirada(i){efeito.src=i===13?'audio/sol-mi-do.mp3':'audio/sol-mi.mp3';efeito.volume=.7;efeito.play().catch(()=>{})}
 ['mousedown','touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('button,a,.resposta'))e.stopPropagation()},true));
 document.addEventListener('click',e=>{
@@ -282,7 +281,7 @@ function modo(deslizar){
   else montaLivro();
   try{localStorage.setItem('temtampo-modo',deslizar?'d':'f')}catch(e){}
 }
-document.getElementById('bt-som').onclick=()=>ligaSom(!somAuto);ligaSom(somAuto);
+document.getElementById('bt-som').onclick=()=>ligaSom(!somAuto,true);ligaSom(somAuto);
 document.getElementById('sair').onclick=()=>{let ref='';try{ref=new URL(document.referrer).origin}catch(e){}if(ref===location.origin&&history.length>1)history.back();else location.href='/#literatura'};
 const dica=document.getElementById('dica');function esconderDica(){dica.style.opacity=0}setTimeout(esconderDica,6000);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!document.body.classList.contains('deslizar'))montaLivro()},300)});
