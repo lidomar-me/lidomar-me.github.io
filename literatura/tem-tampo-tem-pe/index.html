@@ -50,8 +50,10 @@ footer{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:6
 .ouvir svg{width:46%;height:46%}
 .ouvir.tocando{animation:pulsa 1.1s ease-in-out infinite;background:var(--azul)}
 @keyframes pulsa{50%{transform:scale(1.09)}}
-.faixas{position:absolute;right:4%;bottom:3.5%;display:flex;gap:6px;z-index:5}
-.faixa{width:calc(var(--bt,50px)*.82);height:calc(var(--bt,50px)*.82);border-radius:50%;border:3px solid #fff;background:var(--menta);color:var(--noite);font:600 calc(var(--bt,50px)*.25) Fredoka;cursor:pointer;box-shadow:0 2px 8px #2f465633;padding:0}
+.faixas{position:absolute;left:50%;right:auto;bottom:6%;transform:translateX(-50%);display:flex;gap:8px;z-index:5;max-width:64%}
+.faixa{touch-action:manipulation;width:calc(var(--bt,50px)*.82);height:calc(var(--bt,50px)*.82);border-radius:50%;border:3px solid #fff;background:var(--menta);color:var(--noite);font:600 calc(var(--bt,50px)*.25) Fredoka;cursor:pointer;box-shadow:0 2px 8px #2f465633;padding:0}
+.faixa .nota-bt{font:600 calc(var(--bt,50px)*.42)/1 Fredoka}
+.compartilhar{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);z-index:6;border:0;border-radius:999px;padding:.55em 1.2em;background:var(--coral);color:#fff;font:600 calc(var(--fs,22px)*.72) Fredoka;cursor:pointer;box-shadow:0 3px 10px #e0705a55;white-space:nowrap;touch-action:manipulation;max-width:60%}
 .faixa.tocando{background:var(--mostarda);animation:pulsa 1.1s ease-in-out infinite}
 .bloco{position:absolute;top:0;right:0;width:9%;height:9%;border-bottom-left-radius:100%;opacity:.9}
 .resposta{border:0;border-radius:999px;padding:.05em .55em;background:var(--menta);color:var(--noite);font:inherit;font-family:Fredoka;font-weight:600;cursor:pointer;min-width:2.4em}
@@ -170,7 +172,7 @@ const P=[
   fx:['rastro',1,0,0,0,0,0],faixas:['33.24']},
  {n:15,adultos:1},
  {n:16,img:'p16',alt:'Quarta capa: o Zuzu acena e dá tchau.',capa:1,
-  html:'<div class="texto topo" style="left:7%;right:30%;text-align:left;font-size:calc(var(--fs) * .8)">O Zuzu chegou de outro planeta e não sabe o que é nada.<br>Bola? Mesa? Saudade?<br>Uma criança ensina ao Zuzu como a cabeça transforma o mundo em ideias. E você descobre a pergunta mais divertida do universo:<br><b>existe… ou foi combinado?</b></div><div style="position:absolute;left:0;right:0;text-align:center;bottom:5%;font:600 calc(var(--fs) * .8) Fredoka;letter-spacing:.25em">LIDOMAR<br><a href="https://lidomar.art" style="color:inherit;letter-spacing:.06em;font-size:.9em">lidomar.art</a></div>',
+  html:'<div class="texto topo" style="left:7%;right:30%;text-align:left;font-size:calc(var(--fs) * .8)">O Zuzu chegou de outro planeta e não sabe o que é nada.<br>Bola? Mesa? Saudade?<br>Uma criança ensina ao Zuzu como a cabeça transforma o mundo em ideias. E você descobre a pergunta mais divertida do universo:<br><b>existe… ou foi combinado?</b></div><div style="position:absolute;left:0;right:0;text-align:center;bottom:5%;font:600 calc(var(--fs) * .8) Fredoka;letter-spacing:.25em">LIDOMAR<br><a href="https://lidomar.art" style="color:inherit;letter-spacing:.06em;font-size:.9em">lidomar.art</a></div><button class="compartilhar" data-compartilhar>Compartilhar o livro</button>',
   fx:['brilho',4,70,90,40,60,1.2]}
 ];
 const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1A9 9 0 0 0 14 3.2z"/></svg>';
@@ -192,7 +194,7 @@ function paginaHTML(p){
   }
   let fx='';
   if(p.fx){const [t,q,x0,x1,y0,y1,d]=p.fx;for(let i=0;i<q;i++){const x=x0+(x1-x0)*(q>1?i/(q-1):0),y=y0+Math.random()*(y1-y0);const tx=t==='nota'?(i%2?'♪':'♫'):t==='coracao'?'♥':'';fx+=`<i class="${t}" style="left:${x}%;top:${y}%;animation-delay:${(Math.random()*d+.4).toFixed(2)}s">${tx}</i>`}}
-  const faixas=(p.faixas||[]).map(f=>`<button class="faixa" data-audio="audio/refrao-${f}.mp3" aria-label="Ouvir o refrão de ${FAIXAS[f]}" title="${f} ${FAIXAS[f]}">${f.slice(3)}</button>`).join('');
+  const faixas=(p.faixas||[]).map(f=>`<button class="faixa" data-audio="audio/refrao-${f}.mp3" aria-label="Ouvir o refrão de ${FAIXAS[f]}" title="${FAIXAS[f]}"><span class="nota-bt" aria-hidden="true">♪</span></button>`).join('');
   const modos=false?`<div class="modos"><button class="chip" data-modo="f" aria-pressed="${!document.body.classList.contains('deslizar')}">Folhear</button><button class="chip" data-modo="d" aria-pressed="${document.body.classList.contains('deslizar')}">Deslizar</button></div>`:'';
   const ouvir='';
   return `<div class="pg"><img class="arte" src="img/${p.img}.webp" alt="${p.alt}" draggable="false"><div class="fx">${fx}</div>${p.bloco?`<span class="bloco" style="background:${COR[p.bloco]}"></span>`:''}${p.html||''}${modos}${ouvir}${faixas?`<div class="faixas">${faixas}</div>`:''}</div>`;
@@ -225,8 +227,14 @@ let liberado=false;function libera(){if(liberado)return;liberado=true;try{voz.mu
 ['pointerdown','touchstart','keydown'].forEach(ev=>addEventListener(ev,libera,{once:true,capture:true}));
 function ligaSom(on,toque){somAuto=on;const b=document.getElementById('bt-som');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Som ligado':'Som desligado';b.firstChild.textContent=on?'🔊 ':'🔈 ';try{localStorage.setItem('temtampo-som',on?'1':'0')}catch(e){}if(!on){filaN=[];clearTimeout(tAuto);para()}else if(toque){atraso=0;narra(visAtual)}}
 function efeitoVirada(i){efeito.src=i===13?'audio/sol-mi-do.mp3':'audio/sol-mi.mp3';efeito.volume=.7;efeito.play().catch(()=>{})}
-['mousedown','touchstart','pointerdown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('button,a,.resposta'))e.stopPropagation()},true));
+['pointerdown','mousedown','touchstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('.faixa, .resposta, .compartilhar, [data-audio], button, a'))e.stopPropagation()},{capture:true,passive:true}));
+const SH={title:'Tem tampo? Tem pé? · A Fábrica de Ideias do Zuzu',url:'https://lidomar.art/literatura/tem-tampo-tem-pe/',
+ text:'Tem tampo? Tem pé? – A Fábrica de Ideias do Zuzu, de Lidomar. O Zuzu chegou de outro planeta e não sabe o nome de nada. Com uma criança, ele descobre como a cabeça junta o que é parecido e guarda o essencial numa palavra, e aprende a pergunta mais divertida do universo: existe ou foi combinado? Um livro ilustrado e sonoro, com narração e os refrões do álbum, para crianças de 2 a 10 anos e adultos com vontade de ser criança.'};
+async function compartilha(){try{if(navigator.share){await navigator.share(SH);return}}catch(e){if(e&&e.name==='AbortError')return}
+  const t=SH.text+' '+SH.url;try{await navigator.clipboard.writeText(t)}catch(e){}
+  window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-compartilhar]')){e.preventDefault();e.stopPropagation();compartilha();return}
   const m=e.target.closest('[data-modo]');if(m){e.preventDefault();e.stopPropagation();modo(m.dataset.modo==='d');return}
   const r=e.target.closest('.resposta');if(r){r.textContent=r.dataset.r;r.classList.add('vista');e.stopPropagation();return}
   const b=e.target.closest('[data-audio]');if(b){e.preventDefault();e.stopPropagation();toca(b);esconderDica()}
@@ -267,8 +275,11 @@ function visiveis(){
   return vis;
 }
 // clique na página: na página dupla, só a da direita avança e só a da esquerda volta
+let ini=null;document.getElementById('palco').addEventListener('pointerdown',e=>{ini=[e.clientX,e.clientY,Date.now()]},true);
 document.getElementById('palco').addEventListener('click',e=>{
   if(!livro||e.target.closest('button,a,.resposta'))return;
+  // arrastar a quina já vira a página: não tratar como clique
+  if(ini&&(Math.hypot(e.clientX-ini[0],e.clientY-ini[1])>10||Date.now()-ini[2]>600))return;
   const r=document.querySelector('#palco .stf__parent,#livro')?.getBoundingClientRect();if(!r)return;
   const x=(e.clientX-r.left)/r.width;
   if(livro.getOrientation()==='portrait'){if(x>.35)livro.flipNext();else livro.flipPrev();return}
