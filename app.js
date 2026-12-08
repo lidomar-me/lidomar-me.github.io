@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612071059'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612080911'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1041,7 +1041,7 @@ const baseURL = () => (SITE_URL || location.href.split('#')[0]);
 function abreShare(x) {
   if (x === 'site') {
     const dd = DEST();
-    shObj = { titulo: trS('Lidomar · música e Cadernos da Obra'), img: dd ? capaX(dd, 720) : D.artista.foto + '-600.webp', link: baseURL(), faixa: null, desc: '', site: true };
+    shObj = { titulo: trS('Lidomar · Música, arte e livros'), img: dd ? capaX(dd, 720) : D.artista.foto + '-600.webp', link: baseURL(), faixa: null, desc: '', site: true };
   }
   if (x === 'site') { $('#shTxtOp').hidden = true; $('#shArt').src = shObj.img; $('#shNome').textContent = shObj.titulo; $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40); atualizaWa(); $('#shPng').hidden = true; $('#shAviso').textContent = ''; limpaMidia(); $('#shVid').hidden = true; pintaFundos(); abre(folha, shVeu); return; }
   const pl = x && x.pl ? plBy(x.pl) : null;
@@ -1058,7 +1058,7 @@ function abreShare(x) {
   pintaFundos(); abre(folha, shVeu);
 }
 const trS = x => (window.I18N && I18N.t) ? I18N.t(x) : x;
-const textoShare = () => { const base = shObj.site ? `${trS('Conheça o site de Lidomar: músicas, álbuns e Cadernos da Obra')}: ${shObj.link}` : shObj.breve ? `${trS('Lançamento de Lidomar')}: "${shObj.titulo}". ${trS('Conheça o Caderno da Obra')}: ${shObj.link}` : shObj.pl ? `Ouça a playlist "${shObj.titulo}", com músicas de Lidomar: ${shObj.link}` : `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
+const textoShare = () => { const base = shObj.site ? `${trS('Te convido a conhecer o meu site: um espaço para ouvir música com calma, apreciar arte gráfica e ler sem pressa.')}\n\n${trS('Cada obra vem inteira: o álbum com faixas completas, as capas e a arte feitas para cada história, o Caderno da Obra, que conta o que inspirou cada canção, e um livro digital ilustrado, para leitura completa ou uma degustação de leitura.')}\n\n${trS('Escolha uma faixa, folheie um livro e fique o tempo que quiser')}: ${shObj.link}` : shObj.breve ? `${trS('Lançamento de Lidomar')}: "${shObj.titulo}". ${trS('Conheça o Caderno da Obra')}: ${shObj.link}` : shObj.pl ? `Ouça a playlist "${shObj.titulo}", com músicas de Lidomar: ${shObj.link}` : `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
 function atualizaWa() { $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(textoShare()); }
 // WhatsApp: no celular abre o app direto (whatsapp://), sem tirar a página do lugar; o app instalado não fica travado na volta
 $('#shWa').setAttribute('target', '_blank'); $('#shWa').setAttribute('rel', 'noopener');
@@ -2828,7 +2828,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612071059');
+    const w = new Worker('mp3w.js?v=202612080911');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

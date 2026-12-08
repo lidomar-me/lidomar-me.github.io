@@ -43,7 +43,7 @@ async function principal({ request, env, next }) {
     try { const o = await env.MEDIA.get('docs/albuns.json'); alb = o ? await o.json() : null; } catch (e) {}
     if (!slug) {
       // página inicial: prévia fixa do site (capa de TRAVEL · Open Road), sem depender do álbum do dia
-      const titulo = 'Lidomar · Música', desc = 'Álbuns-conceito e as coletâneas TRAVEL, Modern Western e MOTION, com faixas completas para ouvir no site.';
+      const titulo = 'Lidomar · Música, arte e livros', desc = 'Álbuns-conceito, arte gráfica, Cadernos da Obra e livros ilustrados para leitura ou degustação de leitura. Um lugar para ir com calma.';
       const img = `${url.origin}/img/og/travel-22-openroad.jpg`;
       const tags = `<meta property="og:type" content="website"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${url.origin}/"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
       return new HTMLRewriter()
