@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tem tampo? Tem pé? · A Fábrica de Ideias do Zuzu · Lidomar</title>
-<meta name="description" content="Livro ilustrado e sonoro de Lidomar para crianças de 2 a 10 anos. O Zuzu chegou de outro planeta e não sabe o que é nada.">
+<meta name="description" content="Livro ilustrado e sonoro de Lidomar para crianças e adultos que têm vontade de ser criança. O Zuzu chegou de outro planeta e não sabe o que é nada.">
 <meta property="og:title" content="Tem tampo? Tem pé? · A Fábrica de Ideias do Zuzu">
-<meta property="og:description" content="Livro ilustrado e sonoro de Lidomar para crianças de 2 a 10 anos.">
+<meta property="og:description" content="Livro ilustrado e sonoro de Lidomar para crianças e adultos que têm vontade de ser criança.">
 <meta property="og:image" content="https://lidomar.art/literatura/tem-tampo-tem-pe/img/p01.webp">
 <style>
 @font-face{font-family:Fredoka;src:url(fonts/fredoka-latin-600-normal.woff2) format('woff2');font-weight:600;font-display:swap}
@@ -228,7 +228,7 @@ function ligaSom(on,toque){somAuto=on;const b=document.getElementById('bt-som');
 function efeitoVirada(i){efeito.src=i===13?'audio/sol-mi-do.mp3':'audio/sol-mi.mp3';efeito.volume=.7;efeito.play().catch(()=>{})}
 ['pointerdown','mousedown','touchstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('#sair'))return;if(e.target.closest('.faixa, .resposta, .compartilhar, [data-audio], button, a'))e.stopPropagation()},{capture:true,passive:true}));
 const SH={title:'Tem tampo? Tem pé? · A Fábrica de Ideias do Zuzu',url:'https://lidomar.art/literatura/tem-tampo-tem-pe/',
- text:"Tem tampo? Tem pé? – A Fábrica de Ideias do Zuzu, de Lidomar.\n\nO Zuzu chegou de outro planeta e não sabe o nome de nada. Com uma criança, ele descobre como a cabeça junta o que é parecido e guarda o essencial numa palavra, e aprende a pergunta mais divertida do universo: existe ou foi combinado?\n\nUm livro ilustrado e sonoro, com narração e os refrões do álbum, para crianças de 2 a 10 anos e adultos com vontade de ser criança.\n\nLeia aqui:"};
+ text:"Tem tampo? Tem pé? – A Fábrica de Ideias do Zuzu, de Lidomar.\n\nO Zuzu chegou de outro planeta e não sabe o nome de nada. Com uma criança, ele descobre como a cabeça junta o que é parecido e guarda o essencial numa palavra, e aprende a pergunta mais divertida do universo: existe ou foi combinado?\n\nUm livro ilustrado e sonoro, com narração e os refrões do álbum, para crianças e adultos que têm vontade de ser criança.\n\nLeia aqui:"};
 async function compartilha(){try{if(navigator.share){await navigator.share(SH);return}}catch(e){if(e&&e.name==='AbortError')return}
   const t=SH.text+' '+SH.url;try{await navigator.clipboard.writeText(t)}catch(e){}
   window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
