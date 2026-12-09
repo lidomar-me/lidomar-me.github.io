@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091123'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091241'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1204,7 +1204,16 @@ async function videoMp4(ab, im, DUR, cfg, aviso) {
   const asc = new Uint8Array([(2 << 3) | (SRI >> 1), ((SRI & 1) << 7) | (ch << 3)]);
   let prim = true;
   const ae = new AudioEncoder({ output: (c, m) => {
-    if (prim) { prim = false; const d = m && m.decoderConfig && m.decoderConfig.description; m = { decoderConfig: { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, description: (d && d.byteLength) ? d : asc } }; }
+    // alguns encoders entregam AAC com cabeçalho ADTS: tira o cabeçalho (o MP4 guarda só o AAC puro)
+    const b = new Uint8Array(c.byteLength); c.copyTo(b);
+    let ascX = null;
+    if (b.length > 9 && b[0] === 0xFF && (b[1] & 0xF6) === 0xF0) {
+      const h = (b[1] & 1) ? 7 : 9, pr = (b[2] >> 6) + 1, sf = (b[2] >> 2) & 15, cc = ((b[2] & 1) << 2) | (b[3] >> 6);
+      ascX = new Uint8Array([(pr << 3) | (sf >> 1), ((sf & 1) << 7) | (cc << 3)]);
+      c = new EncodedAudioChunk({ type: 'key', timestamp: c.timestamp, duration: c.duration || undefined, data: b.subarray(h) });
+    }
+    if (prim) { prim = false; const d = m && m.decoderConfig && m.decoderConfig.description; const ok = d && d.byteLength >= 2 && d.byteLength <= 5; m = { decoderConfig: { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, description: ascX || (ok ? d : asc) } }; }
+    else m = undefined;
     mux.addAudioChunk(c, m);
   }, error: e => { erro = e; } }); ae.configure(cfg.ac);
   // áudio: trecho com fade de entrada (0,6 s) e de saída (1,2 s)
@@ -1254,9 +1263,12 @@ $('#shVid').onclick = async () => {
     try { const { buf } = await trechoAudio(t, DUR); ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); }); } catch (e) {}
     const H = FMT[shDest].H;
     const cfg = ab ? await suportaWebCodecs(H, ab.sampleRate, Math.min(2, ab.numberOfChannels)) : null;
+    // confere se o MP4 tem som de verdade (o iPhone às vezes grava a trilha muda); se não tiver, usa a gravação
+    const temSom = async bl => { try { const a2 = await new Promise((ok, no) => { const pr = ctx.decodeAudioData(bl.slice(0), ok, no); if (pr && pr.catch) pr.catch(no); }); const d = a2.getChannelData(0); let mx = 0; for (let i = 0; i < d.length; i += 64) mx = Math.max(mx, Math.abs(d[i])); return mx > .01; } catch (e) { return false; } };
     if (cfg) {
-      blob = await videoMp4(ab, im, DUR, cfg, aviso); via = 'MP4 · WebCodecs';
-    } else {
+      try { blob = await videoMp4(ab, im, DUR, cfg, aviso); via = 'MP4 · WebCodecs'; if (!(await temSom(await blob.arrayBuffer()))) { blob = null; via = ''; } } catch (e) { blob = null; }
+    }
+    if (!blob) {
       // reserva: MediaRecorder em tempo real
       const tipo = tipoVideo();
       if (!tipo || !HTMLCanvasElement.prototype.captureStream) throw new Error('sem gravação');
@@ -1288,6 +1300,7 @@ $('#shVid').onclick = async () => {
       rodando = false; rec.stop(); try { fonte.stop && fonte.stop(); } catch (e) {} if (el) el.pause(); await fim;
       ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm'; via = (ext === 'mp4' ? 'MP4' : 'WebM') + ' · gravação' + (ab ? '' : ' (áudio do player)');
       blob = new Blob(partes, { type: tipo.split(';')[0] });
+      if (ext === 'mp4' && blob.size && !(await temSom(await blob.arrayBuffer()))) via += ' · sem som';
     }
     if (!blob || !blob.size) throw new Error('vazio');
     shArqInsta = ext === 'mp4';
@@ -2929,7 +2942,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612091123');
+    const w = new Worker('mp3w.js?v=202612091241');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
