@@ -36,6 +36,7 @@
     ['Repetir', 'Repeat', 'Repetir', 'Wiederholen'],
     ['Aleatório', 'Shuffle', 'Aleatorio', 'Zufall'],
     ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'], ['Google', 'Google', 'Google', 'Google'],
+    ['imagem 1080 × 1350', 'image 1080 × 1350', 'imagen 1080 × 1350', 'Bild 1080 × 1350'], ['vídeo 1080 × 1920', 'video 1080 × 1920', 'video 1080 × 1920', 'Video 1080 × 1920'],
     ['Postar em', 'Post to', 'Publicar en', 'Posten in'], ['Imagem', 'Image', 'Imagen', 'Bild'], ['Vídeo', 'Video', 'Vídeo', 'Video'],
     ['Enviar para o Instagram', 'Send to Instagram', 'Enviar a Instagram', 'An Instagram senden'], ['Baixar', 'Download', 'Descargar', 'Herunterladen'],
     ['Link para a figurinha Link do Stories', 'Link for the Stories Link sticker', 'Enlace para el sticker Enlace de las historias', 'Link für den Link-Sticker der Story'],

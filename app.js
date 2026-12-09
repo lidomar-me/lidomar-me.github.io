@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091241'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091334'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1081,7 +1081,8 @@ $('#shFundos').addEventListener('click', e => { const b = e.target.closest('[dat
 $('#shX').onclick = fechaShare; shVeu.onclick = fechaShare;
 $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(shObj.desc && $('#shTxtDesc').checked ? textoShare() : shObj.link); toast(shObj.desc && $('#shTxtDesc').checked ? 'Texto e link copiados' : 'Link copiado'); } catch (e) { $('#shAviso').textContent = 'Copie o link: ' + shObj.link; } };
 /* Compartilhar: o primeiro passo é o DESTINO, que já define formato e tipo de arquivo.
-   Stories 1080×1920 (imagem ou vídeo) · Feed 1080×1350 4:5 (imagem ou vídeo) · Reels 1080×1920 (só vídeo).
+   Stories 1080×1920 (imagem ou vídeo) · Feed 1080×1350 4:5 (só imagem: vídeo no feed vira Reel) · Reels 1080×1920 (só vídeo,
+   conteúdo entre y 285 e 1540 para o recorte 4:5 do feed e as áreas seguras).
    Áreas seguras: Stories/Reels sem nada importante nos 250 px de cima nem nos ~380 px de baixo;
    Feed com título e capa dentro do recorte central 3:4 da grade do perfil. */
 const FMT = {
@@ -1094,7 +1095,7 @@ function pintaFmt() {
   $('#shFmt').hidden = false;
   $('#shFmt').querySelectorAll('[data-fmt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === shDest));
   $('#shImg').hidden = shDest === 'reels';
-  $('#shVid').hidden = !(shObj && shObj.faixa);
+  $('#shVid').hidden = !(shObj && shObj.faixa) || shDest === 'feed';
 }
 $('#shFmt').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (!b) return; shDest = b.dataset.fmt; store.set('shDest', shDest); pintaFmt(); limpaMidia(); $('#shAviso').textContent = ''; });
 /* Cartão em qualquer destino (coordenadas em 1080 de largura): base da imagem e do vídeo */
@@ -1247,6 +1248,7 @@ async function videoMp4(ab, im, DUR, cfg, aviso) {
 /* Vídeo no formato do destino: capa, título, barras de som e a música (15 s) */
 $('#shVid').onclick = async () => {
   const t = shObj.faixa; limpaMidia();
+  if (shDest === 'feed') return;
   if (!t) { $('#shAviso').textContent = trS('Escolha uma música para gerar o vídeo.'); return; }
   // o áudio precisa nascer no toque (regra do iPhone)
   const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
@@ -2942,7 +2944,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612091241');
+    const w = new Worker('mp3w.js?v=202612091334');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
