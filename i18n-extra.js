@@ -36,6 +36,7 @@
     ['Repetir', 'Repeat', 'Repetir', 'Wiederholen'],
     ['Aleatório', 'Shuffle', 'Aleatorio', 'Zufall'],
     ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'], ['Google', 'Google', 'Google', 'Google'],
+    ['Reels / Stories', 'Reels / Stories', 'Reels / Stories', 'Reels / Stories'], ['Feed', 'Feed', 'Feed', 'Feed'], ['Quadrado', 'Square', 'Cuadrado', 'Quadrat'],
     ['Legenda para o post', 'Caption for the post', 'Texto para la publicación', 'Text für den Beitrag'],
     ['Copiar legenda', 'Copy caption', 'Copiar texto', 'Text kopieren'],
     ['Legenda copiada: cole no post', 'Caption copied: paste it in the post', 'Texto copiado: pégalo en la publicación', 'Text kopiert: im Beitrag einfügen'],

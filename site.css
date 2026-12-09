@@ -1315,3 +1315,12 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .sh-legenda b{font:700 14px var(--ui)}
 .sh-legenda textarea{width:100%;font:400 14px/1.45 var(--ui);border:1px solid var(--linha,#ddd);border-radius:12px;padding:10px 12px;background:var(--cartao,#fff);color:inherit;resize:vertical}
 .sh-legenda .btn{align-self:flex-start}
+/* Formato da postagem (Reels/Stories, Feed, Quadrado) */
+.sh-fmt{display:flex;gap:8px;justify-content:center;margin:4px 0 10px;flex-wrap:wrap}
+.sh-fmt[hidden]{display:none}
+.sh-fmt button{display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--linha,#d9cdbd);background:var(--cartao,#fff);color:inherit;border-radius:14px;padding:8px 12px;font:700 13px var(--ui);cursor:pointer}
+.sh-fmt button small{font:500 11px var(--ui);opacity:.65}
+.sh-fmt button[aria-pressed=true]{background:var(--marrom,#6b4a2a);border-color:var(--marrom,#6b4a2a);color:#fff}
+.sh-midia video.sh-post[data-fmt=feed]{aspect-ratio:4/5;width:min(270px,70vw)}
+.sh-midia video.sh-post[data-fmt=quad]{aspect-ratio:1;width:min(280px,72vw)}
+.sh-midia img.sh-post{width:min(260px,66vw);height:auto}

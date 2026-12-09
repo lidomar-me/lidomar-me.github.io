@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091024'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091030'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1043,7 +1043,7 @@ function abreShare(x) {
     const dd = DEST();
     shObj = { titulo: trS('Lidomar · Música, arte e livros'), img: dd ? capaX(dd, 720) : D.artista.foto + '-600.webp', link: baseURL(), faixa: null, desc: '', site: true };
   }
-  if (x === 'site') { $('#shTxtOp').hidden = true; $('#shArt').src = shObj.img; $('#shNome').textContent = shObj.titulo; $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40); atualizaWa(); $('#shPng').hidden = true; $('#shAviso').textContent = ''; limpaMidia(); $('#shVid').hidden = true; pintaFundos(); abre(folha, shVeu); return; }
+  if (x === 'site') { $('#shTxtOp').hidden = true; $('#shArt').src = shObj.img; $('#shNome').textContent = shObj.titulo; $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40); atualizaWa(); $('#shPng').hidden = true; $('#shAviso').textContent = ''; limpaMidia(); $('#shVid').hidden = true; pintaFundos(); pintaFmt(); abre(folha, shVeu); return; }
   const pl = x && x.pl ? plBy(x.pl) : null;
   const t = pl ? null : tid(x), a = pl ? null : t ? t.a : BY[x];
   const tt = pl ? (tid(plIds(pl)[0]) || null) : t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
@@ -1055,7 +1055,7 @@ function abreShare(x) {
   atualizaWa();
   $('#shPng').hidden = true; $('#shAviso').textContent = ''; limpaMidia();
   $('#shVid').hidden = !shObj.faixa;
-  pintaFundos(); abre(folha, shVeu);
+  pintaFundos(); pintaFmt(); abre(folha, shVeu);
 }
 const trS = x => (window.I18N && I18N.t) ? I18N.t(x) : x;
 const textoShare = () => { const base = shObj.site ? `${trS('Te convido a conhecer o meu site: um espaço para ouvir música com calma, apreciar arte gráfica e ler sem pressa.')}\n\n${trS('Cada obra vem inteira: o álbum com faixas completas, as capas e a arte feitas para cada história, o Caderno da Obra, que conta o que inspirou cada canção, e um livro digital ilustrado, para leitura completa ou uma degustação de leitura.')}\n\n${trS('Escolha uma faixa, folheie um livro e fique o tempo que quiser')}: ${shObj.link}` : shObj.breve ? `${trS('Lançamento de Lidomar')}: "${shObj.titulo}". ${trS('Conheça o Caderno da Obra')}: ${shObj.link}` : shObj.pl ? `Ouça a playlist "${shObj.titulo}", com músicas de Lidomar: ${shObj.link}` : `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
@@ -1081,6 +1081,48 @@ function fechaShare() { fecha(folha, shVeu); }
 $('#shFundos').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; shF = +b.dataset.f; pintaFundos(); $('#shPng').hidden = true; });
 $('#shX').onclick = fechaShare; shVeu.onclick = fechaShare;
 $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(shObj.desc && $('#shTxtDesc').checked ? textoShare() : shObj.link); toast(shObj.desc && $('#shTxtDesc').checked ? 'Texto e link copiados' : 'Link copiado'); } catch (e) { $('#shAviso').textContent = 'Copie o link: ' + shObj.link; } };
+/* Formatos de postagem: Reels/Stories 1080×1920, Feed 1080×1350, Quadrado 1080×1080.
+   Por enquanto só nos álbuns de FMT_ALB (teste); depois vale para todos. */
+const FMT_ALB = ['tem-tampo-tem-pe'];
+const FMT = {
+  story: { H: 1920, logo: 230, cs: 800, cy: 760, tf: 72, ty: 1300, ly: 1470, wy: 1600, by: 1700, uy: 1800 },
+  feed: { H: 1350, logo: 110, cs: 640, cy: 520, tf: 64, ty: 950, ly: 1060, wy: 1150, by: 1225, uy: 1300 },
+  quad: { H: 1080, logo: 80, cs: 500, cy: 400, tf: 56, ty: 745, ly: 830, wy: 915, by: 980, uy: 1045 }
+};
+let shFmt = 'story';
+const fmtAtivo = () => { if (!shObj || shObj.pl || shObj.site) return false; const m = String(shObj.link || '').match(/[?&]a=([^&#]+)/); return !!m && FMT_ALB.includes(decodeURIComponent(m[1])); };
+function pintaFmt() { const on = fmtAtivo(); $('#shFmt').hidden = !on; $('#shFmt').querySelectorAll('[data-fmt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === shFmt)); }
+$('#shFmt').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (!b) return; shFmt = b.dataset.fmt; pintaFmt(); limpaMidia(); });
+// cartão em qualquer formato (coordenadas em 1080 de largura)
+function desenhaPost(g, W, H, im, opt = {}) {
+  const L = FMT[opt.fmt || shFmt], f = FUNDOS[shF], k = W / 1080, tx = f[2] ? '#F5EBDD' : '#3A342C';
+  g.save(); g.scale(k, k);
+  const gr = g.createLinearGradient(0, 0, 0, L.H); gr.addColorStop(0, f[0]); gr.addColorStop(1, f[1]); g.fillStyle = gr; g.fillRect(0, 0, 1080, L.H);
+  const s = L.cs * (opt.zoom || 1), x = 540 - s / 2, y = L.cy - s / 2;
+  g.save(); g.shadowColor = 'rgba(40,20,5,.45)'; g.shadowBlur = 60; g.shadowOffsetY = 24; roundRect(g, x, y, s, s, 26); g.fillStyle = '#000'; g.fill(); g.restore();
+  g.save(); roundRect(g, x, y, s, s, 26); g.clip(); if (im) g.drawImage(im, x, y, s, s); g.restore();
+  g.fillStyle = tx; g.textAlign = 'center';
+  g.font = `800 ${L.tf}px Inter, sans-serif`;
+  const pal = String(shObj.titulo).split(' '), ls = []; let l = '';
+  for (const w of pal) { const t2 = l ? l + ' ' + w : w; if (g.measureText(t2).width > 920 && l) { ls.push(l); l = w; } else l = t2; } ls.push(l);
+  const lh = L.tf * 1.15, ln = ls.slice(0, 2); if (ls.length > 2) ln[1] = ln[1].replace(/\s*\S*$/, '') + '…';
+  const ty0 = L.ty - (ln.length - 1) * lh / 2; ln.forEach((t2, i) => g.fillText(t2, 540, ty0 + i * lh));
+  g.font = `600 ${Math.round(L.tf * .6)}px Inter, sans-serif`; g.globalAlpha = .8; g.fillText('Lidomar', 540, L.ly + (ln.length - 1) * lh / 2);
+  g.font = '600 34px Inter, sans-serif'; g.globalAlpha = .7; g.fillText(baseURL().replace(/^https?:\/\//, '').replace(/\/$/, ''), 540, L.uy); g.globalAlpha = 1;
+  g.font = '500 40px Cinzel, Georgia, serif'; g.fillText('L I D O M A R', 540, L.logo);
+  if (opt.prog == null) {
+    const cyp = (L.wy + L.by) / 2;
+    g.beginPath(); g.arc(540, cyp, 50, 0, 7); g.fillStyle = tx; g.fill();
+    g.fillStyle = f[2] ? '#3A342C' : '#FFFFFF'; g.beginPath(); g.moveTo(525, cyp - 27); g.lineTo(525, cyp + 27); g.lineTo(567, cyp); g.closePath(); g.fill();
+  } else {
+    const n = 28, bw = 14, gap = 12, x0 = 540 - (n * (bw + gap) - gap) / 2, hm = L.H < 1500 ? 70 : 110;
+    g.fillStyle = tx;
+    for (let i = 0; i < n; i++) { const v = opt.niveis ? opt.niveis[i] : .3; const h = 14 + v * hm; g.globalAlpha = .55 + v * .45; roundRect(g, x0 + i * (bw + gap), L.wy - h / 2, bw, h, 7); g.fill(); }
+    g.globalAlpha = .25; roundRect(g, 140, L.by, 800, 8, 4); g.fill();
+    g.globalAlpha = 1; roundRect(g, 140, L.by, Math.max(8, 800 * opt.prog), 8, 4); g.fill();
+  }
+  g.restore();
+}
 /* Cartão (imagem 9:16) desenhado em canvas; base da imagem e do vídeo */
 function carregaImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 function desenhaCard(g, W, H, im, opt = {}) {
@@ -1126,6 +1168,15 @@ $('#shImg').onclick = async () => {
   let imA = null, imT = null;
   try { imA = await carregaImg(srcA); } catch (e) {}
   if (srcT && srcT !== srcA) { try { imT = await carregaImg(srcT); } catch (e) {} }
+  if (fmtAtivo()) {
+    const H2 = FMT[shFmt].H, cv2 = document.createElement('canvas'); cv2.width = 1080; cv2.height = H2;
+    desenhaPost(cv2.getContext('2d'), 1080, H2, imA || imT);
+    const b2 = await new Promise(ok => cv2.toBlob(ok, 'image/jpeg', .92));
+    shArq = new File([b2], `lidomar-${slugify(shObj.titulo)}-${shFmt}.jpg`, { type: 'image/jpeg' });
+    const u2 = URL.createObjectURL(b2);
+    mostraMidia(`<img class="sh-post" src="${u2}" alt="Post">${legendaBox()}<div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u2}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div>`);
+    return;
+  }
   const dupla = !!(imA && imT), W = 1080, H = dupla ? 1350 : 1080;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const c = (a && a.cores) || ['#E6C089', '#FBF8F2', '#3A342C', '#6B4A2A'];
@@ -1198,7 +1249,7 @@ $('#shVid').onclick = async () => {
       fonte = ctx.createMediaElementSource(el); iniciar = () => el.play();
     }
     // vídeo vertical 9:16 (Reels/Stories): cartão com a capa, título e barras de som
-    const VW = 720, VH = 1280, cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; const g = cv.getContext('2d');
+    const VW = 720, VH = fmtAtivo() ? Math.round(720 * FMT[shFmt].H / 1080) : 1280, cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; const g = cv.getContext('2d');
     const dest = ctx.createMediaStreamDestination(), ganho = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 256;
     fonte.connect(ganho); ganho.connect(dest); ganho.connect(ctx.destination); ganho.connect(an);
     const fq = new Uint8Array(an.frequencyBinCount), niv = new Array(28).fill(.2);
@@ -1210,7 +1261,7 @@ $('#shVid').onclick = async () => {
     const desenha = p => {
       an.getByteFrequencyData(fq);
       for (let i = 0; i < 28; i++) { const v = fq[Math.min(fq.length - 1, 2 + Math.floor(i * 2.2))] / 255; niv[i] = niv[i] * .6 + v * .4; }
-      desenhaCard(g, VW, VH, im, { prog: p, niveis: niv, zoom: 1 + .04 * p });
+      if (fmtAtivo()) desenhaPost(g, VW, VH, im, { prog: p, niveis: niv, zoom: 1 + .04 * p }); else desenhaCard(g, VW, VH, im, { prog: p, niveis: niv, zoom: 1 + .04 * p });
     };
     desenha(0);
     await ctx.resume();
@@ -1229,7 +1280,7 @@ $('#shVid').onclick = async () => {
     shArq = new File([blob], `lidomar-${slugify(shObj.titulo)}.${ext}`, { type: blob.type });
     const u = URL.createObjectURL(blob);
     $('#shAviso').textContent = '';
-    mostraMidia(`<video class="sh-post" src="${u}" controls playsinline></video>${legendaBox()}<div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de ${Math.round(DUR)} s com a capa e a música, para qualquer canal: Instagram (Stories, Reels), YouTube Shorts, WhatsApp, TikTok e outros.</p>`);
+    mostraMidia(`<video class="sh-post" data-fmt="${fmtAtivo() ? shFmt : 'story'}" src="${u}" controls playsinline></video>${legendaBox()}<div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de ${Math.round(DUR)} s com a capa e a música, para qualquer canal: Instagram (Stories, Reels), YouTube Shorts, WhatsApp, TikTok e outros.</p>`);
   } catch (e) {
     $('#shAviso').textContent = 'Não foi possível gerar o vídeo neste navegador (' + (e && (e.name || e.message) || 'erro') + '). Tente pelo Safari ou use a imagem.';
   } finally { btn.disabled = false; setTimeout(() => { try { ctx.close(); } catch (e) {} }, 500); }
@@ -2861,7 +2912,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612091024');
+    const w = new Worker('mp3w.js?v=202612091030');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
