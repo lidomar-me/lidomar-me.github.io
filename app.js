@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091109'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091123'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1186,7 +1186,7 @@ async function suportaWebCodecs(H, sr, ch) {
     try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) { vc = cfg; break; } } catch (e) {}
   }
   if (!vc) return null;
-  const ac = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128000 };
+  const ac = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128000, aac: { format: 'aac' } };
   try { const r = await AudioEncoder.isConfigSupported(ac); if (!r.supported) return null; } catch (e) { return null; }
   return { vc, ac };
 }
@@ -1198,7 +1198,15 @@ async function videoMp4(ab, im, DUR, cfg, aviso) {
     video: { codec: 'avc', width: 1080, height: H, frameRate: FPS }, audio: { codec: 'aac', numberOfChannels: ch, sampleRate: sr } });
   let erro = null;
   const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { erro = e; } }); ve.configure(cfg.vc);
-  const ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: e => { erro = e; } }); ae.configure(cfg.ac);
+  // O Safari às vezes não entrega a configuração do AAC (AudioSpecificConfig): sem ela o MP4 fica sem som.
+  // Garante a descrição no primeiro bloco (AAC-LC, taxa e canais).
+  const SRI = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000].indexOf(sr);
+  const asc = new Uint8Array([(2 << 3) | (SRI >> 1), ((SRI & 1) << 7) | (ch << 3)]);
+  let prim = true;
+  const ae = new AudioEncoder({ output: (c, m) => {
+    if (prim) { prim = false; const d = m && m.decoderConfig && m.decoderConfig.description; m = { decoderConfig: { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, description: (d && d.byteLength) ? d : asc } }; }
+    mux.addAudioChunk(c, m);
+  }, error: e => { erro = e; } }); ae.configure(cfg.ac);
   // áudio: trecho com fade de entrada (0,6 s) e de saída (1,2 s)
   const tot = Math.min(ab.length, Math.round(DUR * sr)), canais = [];
   for (let c = 0; c < ch; c++) { const src = ab.getChannelData(Math.min(c, ab.numberOfChannels - 1)), d = new Float32Array(tot); for (let i = 0; i < tot; i++) { const s = i / sr; const gn = Math.min(1, s / .6, Math.max(0, (DUR - s) / 1.2)); d[i] = src[i] * gn; } canais.push(d); }
@@ -1238,7 +1246,7 @@ $('#shVid').onclick = async () => {
   const btn = $('#shVid'); btn.disabled = true; pausa();
   const aviso = s => { $('#shAviso').textContent = s; };
   aviso(trS('Preparando o vídeo…'));
-  let el = null, blob = null, ext = 'mp4';
+  let el = null, blob = null, ext = 'mp4', via = '';
   try {
     const capa = t.a ? capaX(t.a, 720) : shObj.img;
     const im = await carregaImg(capa).catch(() => carregaImg(shObj.img));
@@ -1247,7 +1255,7 @@ $('#shVid').onclick = async () => {
     const H = FMT[shDest].H;
     const cfg = ab ? await suportaWebCodecs(H, ab.sampleRate, Math.min(2, ab.numberOfChannels)) : null;
     if (cfg) {
-      blob = await videoMp4(ab, im, DUR, cfg, aviso);
+      blob = await videoMp4(ab, im, DUR, cfg, aviso); via = 'MP4 · WebCodecs';
     } else {
       // reserva: MediaRecorder em tempo real
       const tipo = tipoVideo();
@@ -1278,7 +1286,7 @@ $('#shVid').onclick = async () => {
       quadro();
       await new Promise(ok => setTimeout(ok, DUR * 1000 + 200));
       rodando = false; rec.stop(); try { fonte.stop && fonte.stop(); } catch (e) {} if (el) el.pause(); await fim;
-      ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
+      ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm'; via = (ext === 'mp4' ? 'MP4' : 'WebM') + ' · gravação' + (ab ? '' : ' (áudio do player)');
       blob = new Blob(partes, { type: tipo.split(';')[0] });
     }
     if (!blob || !blob.size) throw new Error('vazio');
@@ -1286,7 +1294,7 @@ $('#shVid').onclick = async () => {
     shArq = new File([blob], `lidomar-${slugify(shObj.titulo)}-${shDest}.${ext}`, { type: blob.type });
     const u = URL.createObjectURL(blob);
     aviso(shArqInsta ? '' : trS('Este navegador não gera vídeo para o Instagram; use o Safari ou poste a imagem.'));
-    mostraMidia(`<video class="sh-post" data-fmt="${shDest}" src="${u}" controls playsinline></video>${blocoEnvio(u)}`);
+    mostraMidia(`<video class="sh-post" data-fmt="${shDest}" src="${u}" controls playsinline></video>${blocoEnvio(u, `<p class="sh-diag">${via}</p>`)}`);
   } catch (e) {
     aviso(trS('Não foi possível gerar o vídeo neste navegador. Tente pelo Safari ou use a imagem.') + ' (' + (e && (e.name || e.message) || 'erro') + ')');
   } finally { btn.disabled = false; setTimeout(() => { try { ctx.close(); } catch (e) {} }, 500); }
@@ -2921,7 +2929,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612091109');
+    const w = new Worker('mp3w.js?v=202612091123');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

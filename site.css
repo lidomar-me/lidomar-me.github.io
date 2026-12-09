@@ -1326,3 +1326,4 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .sh-midia img.sh-post[data-fmt=feed]{width:min(270px,70vw)}
 .sh-fmt-rot{width:100%;text-align:center;font:700 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;opacity:.6}
 .sh-midia img.sh-post{width:min(260px,66vw);height:auto}
+.sh-diag{font:500 11px var(--ui);opacity:.45;text-align:center;margin-top:6px}
