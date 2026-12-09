@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091334'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091634'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1096,7 +1096,12 @@ function pintaFmt() {
   $('#shFmt').querySelectorAll('[data-fmt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === shDest));
   $('#shImg').hidden = shDest === 'reels';
   $('#shVid').hidden = !(shObj && shObj.faixa) || shDest === 'feed';
+  // duração só no Reels (Stories ficam no trecho de 15 s)
+  $('#shDur').hidden = shDest !== 'reels' || !(shObj && shObj.faixa);
+  $('#shDur').querySelectorAll('[data-dur]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.dur === shDur));
 }
+let shDur = +store.get('shDur', 15); if (![15, 60, 90].includes(shDur)) shDur = 15;
+$('#shDur').addEventListener('click', e => { const b = e.target.closest('[data-dur]'); if (!b) return; shDur = +b.dataset.dur; store.set('shDur', shDur); pintaFmt(); limpaMidia(); $('#shAviso').textContent = ''; });
 $('#shFmt').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (!b) return; shDest = b.dataset.fmt; store.set('shDest', shDest); pintaFmt(); limpaMidia(); $('#shAviso').textContent = ''; });
 /* Cartão em qualquer destino (coordenadas em 1080 de largura): base da imagem e do vídeo */
 function carregaImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
@@ -1183,7 +1188,7 @@ async function suportaWebCodecs(H, sr, ch) {
   if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame || !window.AudioData) return null;
   let vc = null;
   for (const codec of ['avc1.640028', 'avc1.4D0028', 'avc1.42E028', 'avc1.640032']) {
-    const cfg = { codec, width: 1080, height: H, bitrate: 6000000, framerate: 30, avc: { format: 'avc' } };
+    const cfg = { codec, width: 1080, height: H, bitrate: 2500000, framerate: 30, avc: { format: 'avc' } };
     try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) { vc = cfg; break; } } catch (e) {}
   }
   if (!vc) return null;
@@ -1253,7 +1258,8 @@ $('#shVid').onclick = async () => {
   // o áudio precisa nascer no toque (regra do iPhone)
   const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
   try { ctx.resume(); } catch (e) {}
-  const DUR = Math.min(15, t.completa ? 15 : Math.max(5, (PV(t) || 15) - .5));
+  const quer = shDest === 'reels' ? shDur : 15;
+  let DUR = t.completa ? Math.min(quer, Math.max(5, (t.seg || quer) - .5)) : Math.min(quer, Math.max(5, (PV(t) || 15) - .5));
   const btn = $('#shVid'); btn.disabled = true; pausa();
   const aviso = s => { $('#shAviso').textContent = s; };
   aviso(trS('Preparando o vídeo…'));
@@ -1263,6 +1269,7 @@ $('#shVid').onclick = async () => {
     const im = await carregaImg(capa).catch(() => carregaImg(shObj.img));
     let ab = null;
     try { const { buf } = await trechoAudio(t, DUR); ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); }); } catch (e) {}
+    if (ab && ab.duration < DUR) DUR = Math.max(3, ab.duration - .1);
     const H = FMT[shDest].H;
     const cfg = ab ? await suportaWebCodecs(H, ab.sampleRate, Math.min(2, ab.numberOfChannels)) : null;
     // confere se o MP4 tem som de verdade (o iPhone às vezes grava a trilha muda); se não tiver, usa a gravação
@@ -1287,7 +1294,7 @@ $('#shVid').onclick = async () => {
       fonte.connect(ganho); ganho.connect(dest); ganho.connect(ctx.destination); ganho.connect(an);
       const fq = new Uint8Array(an.frequencyBinCount), niv = new Array(28).fill(.2);
       const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-      const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 });
+      const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 2500000, audioBitsPerSecond: 128000 });
       const partes = []; rec.ondataavailable = e => { if (e.data && e.data.size) partes.push(e.data); };
       const fim = new Promise(ok => { rec.onstop = ok; });
       const desenha = p => { an.getByteFrequencyData(fq); for (let i = 0; i < 28; i++) { const v = fq[Math.min(fq.length - 1, 2 + Math.floor(i * 2.2))] / 255; niv[i] = niv[i] * .6 + v * .4; } desenhaPost(g, 1080, H, im, { prog: p, niveis: niv, zoom: 1 + .04 * p }); };
@@ -2944,7 +2951,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612091334');
+    const w = new Worker('mp3w.js?v=202612091634');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
