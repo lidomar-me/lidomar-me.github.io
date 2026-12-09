@@ -1309,3 +1309,9 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .lit-item{position:relative}
 .lit-item .lit-sh{position:absolute;top:12px;right:12px;z-index:2;width:46px;height:46px;border-radius:50%;background:rgba(255,253,248,.92);box-shadow:0 4px 12px -4px rgba(0,0,0,.35)}
 .lit-item .lit-card{height:100%}
+.sh-midia .sh-post{aspect-ratio:auto}
+.sh-midia video.sh-post{aspect-ratio:9/16;width:min(240px,62vw)}
+.sh-legenda{display:flex;flex-direction:column;gap:8px;width:100%;max-width:420px;margin:12px auto 4px;text-align:left}
+.sh-legenda b{font:700 14px var(--ui)}
+.sh-legenda textarea{width:100%;font:400 14px/1.45 var(--ui);border:1px solid var(--linha,#ddd);border-radius:12px;padding:10px 12px;background:var(--cartao,#fff);color:inherit;resize:vertical}
+.sh-legenda .btn{align-self:flex-start}
