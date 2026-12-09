@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091030'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091109'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1054,7 +1054,6 @@ function abreShare(x) {
   $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
   atualizaWa();
   $('#shPng').hidden = true; $('#shAviso').textContent = ''; limpaMidia();
-  $('#shVid').hidden = !shObj.faixa;
   pintaFundos(); pintaFmt(); abre(folha, shVeu);
 }
 const trS = x => (window.I18N && I18N.t) ? I18N.t(x) : x;
@@ -1081,21 +1080,27 @@ function fechaShare() { fecha(folha, shVeu); }
 $('#shFundos').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; shF = +b.dataset.f; pintaFundos(); $('#shPng').hidden = true; });
 $('#shX').onclick = fechaShare; shVeu.onclick = fechaShare;
 $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText(shObj.desc && $('#shTxtDesc').checked ? textoShare() : shObj.link); toast(shObj.desc && $('#shTxtDesc').checked ? 'Texto e link copiados' : 'Link copiado'); } catch (e) { $('#shAviso').textContent = 'Copie o link: ' + shObj.link; } };
-/* Formatos de postagem: Reels/Stories 1080×1920, Feed 1080×1350, Quadrado 1080×1080.
-   Por enquanto só nos álbuns de FMT_ALB (teste); depois vale para todos. */
-const FMT_ALB = ['tem-tampo-tem-pe'];
+/* Compartilhar: o primeiro passo é o DESTINO, que já define formato e tipo de arquivo.
+   Stories 1080×1920 (imagem ou vídeo) · Feed 1080×1350 4:5 (imagem ou vídeo) · Reels 1080×1920 (só vídeo).
+   Áreas seguras: Stories/Reels sem nada importante nos 250 px de cima nem nos ~380 px de baixo;
+   Feed com título e capa dentro do recorte central 3:4 da grade do perfil. */
 const FMT = {
-  story: { H: 1920, logo: 230, cs: 800, cy: 760, tf: 72, ty: 1300, ly: 1470, wy: 1600, by: 1700, uy: 1800 },
-  feed: { H: 1350, logo: 110, cs: 640, cy: 520, tf: 64, ty: 950, ly: 1060, wy: 1150, by: 1225, uy: 1300 },
-  quad: { H: 1080, logo: 80, cs: 500, cy: 400, tf: 56, ty: 745, ly: 830, wy: 915, by: 980, uy: 1045 }
+  story: { H: 1920, logo: 320, cs: 740, cy: 750, tf: 70, ty: 1225, ly: 1308, wy: 1400, by: 1488, uy: 1532 },
+  feed: { H: 1350, logo: 110, cs: 640, cy: 520, tf: 64, ty: 950, ly: 1060, wy: 1150, by: 1225, uy: 1300 }
 };
-let shFmt = 'story';
-const fmtAtivo = () => { if (!shObj || shObj.pl || shObj.site) return false; const m = String(shObj.link || '').match(/[?&]a=([^&#]+)/); return !!m && FMT_ALB.includes(decodeURIComponent(m[1])); };
-function pintaFmt() { const on = fmtAtivo(); $('#shFmt').hidden = !on; $('#shFmt').querySelectorAll('[data-fmt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === shFmt)); }
-$('#shFmt').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (!b) return; shFmt = b.dataset.fmt; pintaFmt(); limpaMidia(); });
-// cartão em qualquer formato (coordenadas em 1080 de largura)
+FMT.reels = FMT.story;
+let shDest = store.get('shDest', 'story'); if (!FMT[shDest]) shDest = 'story';
+function pintaFmt() {
+  $('#shFmt').hidden = false;
+  $('#shFmt').querySelectorAll('[data-fmt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === shDest));
+  $('#shImg').hidden = shDest === 'reels';
+  $('#shVid').hidden = !(shObj && shObj.faixa);
+}
+$('#shFmt').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (!b) return; shDest = b.dataset.fmt; store.set('shDest', shDest); pintaFmt(); limpaMidia(); $('#shAviso').textContent = ''; });
+/* Cartão em qualquer destino (coordenadas em 1080 de largura): base da imagem e do vídeo */
+function carregaImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
 function desenhaPost(g, W, H, im, opt = {}) {
-  const L = FMT[opt.fmt || shFmt], f = FUNDOS[shF], k = W / 1080, tx = f[2] ? '#F5EBDD' : '#3A342C';
+  const L = FMT[opt.fmt || shDest], f = FUNDOS[shF], k = W / 1080, tx = f[2] ? '#F5EBDD' : '#3A342C';
   g.save(); g.scale(k, k);
   const gr = g.createLinearGradient(0, 0, 0, L.H); gr.addColorStop(0, f[0]); gr.addColorStop(1, f[1]); g.fillStyle = gr; g.fillRect(0, 0, 1080, L.H);
   const s = L.cs * (opt.zoom || 1), x = 540 - s / 2, y = L.cy - s / 2;
@@ -1104,100 +1109,48 @@ function desenhaPost(g, W, H, im, opt = {}) {
   g.fillStyle = tx; g.textAlign = 'center';
   g.font = `800 ${L.tf}px Inter, sans-serif`;
   const pal = String(shObj.titulo).split(' '), ls = []; let l = '';
-  for (const w of pal) { const t2 = l ? l + ' ' + w : w; if (g.measureText(t2).width > 920 && l) { ls.push(l); l = w; } else l = t2; } ls.push(l);
+  for (const w of pal) { const t2 = l ? l + ' ' + w : w; if (g.measureText(t2).width > 900 && l) { ls.push(l); l = w; } else l = t2; } ls.push(l);
   const lh = L.tf * 1.15, ln = ls.slice(0, 2); if (ls.length > 2) ln[1] = ln[1].replace(/\s*\S*$/, '') + '…';
   const ty0 = L.ty - (ln.length - 1) * lh / 2; ln.forEach((t2, i) => g.fillText(t2, 540, ty0 + i * lh));
   g.font = `600 ${Math.round(L.tf * .6)}px Inter, sans-serif`; g.globalAlpha = .8; g.fillText('Lidomar', 540, L.ly + (ln.length - 1) * lh / 2);
   g.font = '600 34px Inter, sans-serif'; g.globalAlpha = .7; g.fillText(baseURL().replace(/^https?:\/\//, '').replace(/\/$/, ''), 540, L.uy); g.globalAlpha = 1;
   g.font = '500 40px Cinzel, Georgia, serif'; g.fillText('L I D O M A R', 540, L.logo);
   if (opt.prog == null) {
-    const cyp = (L.wy + L.by) / 2;
-    g.beginPath(); g.arc(540, cyp, 50, 0, 7); g.fillStyle = tx; g.fill();
-    g.fillStyle = f[2] ? '#3A342C' : '#FFFFFF'; g.beginPath(); g.moveTo(525, cyp - 27); g.lineTo(525, cyp + 27); g.lineTo(567, cyp); g.closePath(); g.fill();
+    const cyp = (L.wy + L.by) / 2 - 10;
+    g.beginPath(); g.arc(540, cyp, 46, 0, 7); g.fillStyle = tx; g.fill();
+    g.fillStyle = f[2] ? '#3A342C' : '#FFFFFF'; g.beginPath(); g.moveTo(526, cyp - 25); g.lineTo(526, cyp + 25); g.lineTo(565, cyp); g.closePath(); g.fill();
   } else {
-    const n = 28, bw = 14, gap = 12, x0 = 540 - (n * (bw + gap) - gap) / 2, hm = L.H < 1500 ? 70 : 110;
+    const n = 28, bw = 14, gap = 12, x0 = 540 - (n * (bw + gap) - gap) / 2, hm = 90;
     g.fillStyle = tx;
-    for (let i = 0; i < n; i++) { const v = opt.niveis ? opt.niveis[i] : .3; const h = 14 + v * hm; g.globalAlpha = .55 + v * .45; roundRect(g, x0 + i * (bw + gap), L.wy - h / 2, bw, h, 7); g.fill(); }
+    for (let i = 0; i < n; i++) { const v = opt.niveis ? opt.niveis[i] : .3; const h = 12 + v * hm; g.globalAlpha = .55 + v * .45; roundRect(g, x0 + i * (bw + gap), L.wy - h / 2, bw, h, 7); g.fill(); }
     g.globalAlpha = .25; roundRect(g, 140, L.by, 800, 8, 4); g.fill();
     g.globalAlpha = 1; roundRect(g, 140, L.by, Math.max(8, 800 * opt.prog), 8, 4); g.fill();
   }
   g.restore();
 }
-/* Cartão (imagem 9:16) desenhado em canvas; base da imagem e do vídeo */
-function carregaImg(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
-function desenhaCard(g, W, H, im, opt = {}) {
-  const f = FUNDOS[shF], k = W / 1080, tx = f[2] ? '#F5EBDD' : '#3A342C';
-  g.save(); g.scale(k, k);
-  const gr = g.createLinearGradient(0, 0, 0, 1920); gr.addColorStop(0, f[0]); gr.addColorStop(1, f[1]); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
-  const z = opt.zoom || 1, s = 800 * z, x = 540 - s / 2, y = 760 - s / 2;
-  g.save(); g.shadowColor = 'rgba(40,20,5,.45)'; g.shadowBlur = 60; g.shadowOffsetY = 24;
-  roundRect(g, x, y, s, s, 26); g.fillStyle = '#000'; g.fill(); g.restore();
-  g.save(); roundRect(g, x, y, s, s, 26); g.clip(); if (im) g.drawImage(im, x, y, s, s); g.restore();
-  g.fillStyle = tx; g.textAlign = 'center';
-  g.font = '800 72px Inter, sans-serif'; quebra(g, shObj.titulo, 540, 1300, 900, 84);
-  g.font = '600 44px Inter, sans-serif'; g.globalAlpha = .8; g.fillText('Lidomar', 540, 1470);
-  g.font = '600 34px Inter, sans-serif'; g.globalAlpha = .7; g.fillText(baseURL().replace(/^https?:\/\//, '').replace(/\/$/, ''), 540, 1800); g.globalAlpha = 1;
-  g.font = '500 40px Cinzel, Georgia, serif'; g.fillText('L I D O M A R', 540, 230);
-  if (opt.prog == null) {
-    g.beginPath(); g.arc(880, 1560, 58, 0, 7); g.fillStyle = tx; g.fill();
-    g.fillStyle = f[2] ? '#3A342C' : '#FFFFFF'; g.beginPath(); g.moveTo(862, 1528); g.lineTo(862, 1592); g.lineTo(912, 1560); g.closePath(); g.fill();
-  } else {
-    // barras de som + progresso
-    const n = 28, bw = 14, gap = 12, x0 = 540 - (n * (bw + gap) - gap) / 2;
-    g.fillStyle = tx;
-    for (let i = 0; i < n; i++) { const v = opt.niveis ? opt.niveis[i] : .3; const h = 16 + v * 110; g.globalAlpha = .55 + v * .45; roundRect(g, x0 + i * (bw + gap), 1600 - h / 2, bw, h, 7); g.fill(); }
-    g.globalAlpha = .25; roundRect(g, 140, 1700, 800, 8, 4); g.fill();
-    g.globalAlpha = 1; roundRect(g, 140, 1700, Math.max(8, 800 * opt.prog), 8, 4); g.fill();
-  }
-  g.restore();
-}
 function limpaMidia() { const m = $('#shMidia'); if (m) { m.hidden = true; m.innerHTML = ''; } $('#shPng').hidden = true; }
 function mostraMidia(html) { const m = $('#shMidia'); m.innerHTML = html; m.hidden = false; m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+// Só o arquivo: com title/text o Instagram trata o envio de outro jeito (legenda/link já vão copiados)
 async function compartilhaArquivo(file) {
-  const dados = { files: [file], title: shObj.titulo, text: textoShare() };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share(dados); } catch (e) { if (e.name !== 'AbortError') $('#shAviso').textContent = 'Não foi possível abrir o compartilhamento. Use o botão Baixar.'; }
-  } else $('#shAviso').textContent = 'Este navegador não envia arquivos direto. Baixe e poste pelo app.';
+    try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') $('#shAviso').textContent = trS('Não foi possível abrir o compartilhamento. Use o botão Baixar.'); }
+  } else $('#shAviso').textContent = trS('Este navegador não envia arquivos direto. Baixe e poste pelo app.');
 }
-let shArq = null;
-/* Post em imagem: só a capa do álbum e a capa da faixa */
+let shArq = null, shArqInsta = true;
+const nomeDest = () => ({ story: 'Stories', feed: 'Feed', reels: 'Reels' }[shDest]);
+const blocoEnvio = (u, extra = '') => `${shDest === 'story' ? linkBox() : legendaBox()}<div class="sh-mbtn">${shArqInsta ? `<button class="btn cheio" data-sh-enviar>${icon('share')}${trS('Enviar para o Instagram')} · ${nomeDest()}</button>` : ''}<a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}${trS('Baixar')}</a></div>${extra}`;
+/* Imagem no formato do destino (Stories ou Feed) */
 $('#shImg').onclick = async () => {
   limpaMidia(); $('#shAviso').textContent = '';
+  if (shDest === 'reels') return;
   const t = shObj.faixa, a = t ? t.a : null;
-  const srcA = a ? capaX(a, 720) : shObj.img, srcT = t ? art(t, 540) : null;
-  let imA = null, imT = null;
-  try { imA = await carregaImg(srcA); } catch (e) {}
-  if (srcT && srcT !== srcA) { try { imT = await carregaImg(srcT); } catch (e) {} }
-  if (fmtAtivo()) {
-    const H2 = FMT[shFmt].H, cv2 = document.createElement('canvas'); cv2.width = 1080; cv2.height = H2;
-    desenhaPost(cv2.getContext('2d'), 1080, H2, imA || imT);
-    const b2 = await new Promise(ok => cv2.toBlob(ok, 'image/jpeg', .92));
-    shArq = new File([b2], `lidomar-${slugify(shObj.titulo)}-${shFmt}.jpg`, { type: 'image/jpeg' });
-    const u2 = URL.createObjectURL(b2);
-    mostraMidia(`<img class="sh-post" src="${u2}" alt="Post">${legendaBox()}<div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u2}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div>`);
-    return;
-  }
-  const dupla = !!(imA && imT), W = 1080, H = dupla ? 1350 : 1080;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-  const c = (a && a.cores) || ['#E6C089', '#FBF8F2', '#3A342C', '#6B4A2A'];
-  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, c[2] || '#3A342C'); gr.addColorStop(1, c[0] || '#E6C089'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  if (!dupla) { if (imA || imT) g.drawImage(imA || imT, 0, 0, W, H); }
-  else {
-    // capa do álbum grande + capa da faixa sobreposta
-    g.save(); g.filter = 'blur(40px) brightness(.75)'; g.drawImage(imA, -120, -120, W + 240, H + 240); g.restore();
-    const S = 820, x = 70, y = 70;
-    g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 50; g.shadowOffsetY = 20; roundRect(g, x, y, S, S, 22); g.fillStyle = '#000'; g.fill(); g.restore();
-    g.save(); roundRect(g, x, y, S, S, 22); g.clip(); g.drawImage(imA, x, y, S, S); g.restore();
-    const s2 = 520, x2 = W - s2 - 70, y2 = H - s2 - 70;
-    g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 60; g.shadowOffsetY = 24; roundRect(g, x2, y2, s2, s2, 22); g.fillStyle = '#000'; g.fill(); g.restore();
-    g.save(); roundRect(g, x2, y2, s2, s2, 22); g.clip(); g.drawImage(imT, x2, y2, s2, s2); g.restore();
-    g.save(); roundRect(g, x2, y2, s2, s2, 22); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke(); g.restore();
-  }
-  cv.toBlob(b => {
-    if (!b) return; shArq = new File([b], 'lidomar-' + slugify(shObj.titulo) + '.jpg', { type: 'image/jpeg' });
-    const u = URL.createObjectURL(b);
-    mostraMidia(`<img class="sh-post${dupla ? '' : ' quad'}" src="${u}" alt="Post com a capa">${legendaBox()}<div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>${dupla ? 'Capa do álbum com a capa da faixa' : 'Capa do álbum'}, pronta para qualquer canal: Instagram, YouTube, WhatsApp, Facebook e outros.</p>`);
-  }, 'image/jpeg', .92);
+  let im = null; try { im = await carregaImg(a ? capaX(a, 720) : shObj.img); } catch (e) { try { im = await carregaImg(shObj.img); } catch (e2) {} }
+  const H = FMT[shDest].H, cv = document.createElement('canvas'); cv.width = 1080; cv.height = H;
+  desenhaPost(cv.getContext('2d'), 1080, H, im);
+  const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .92));
+  shArq = new File([b], `lidomar-${slugify(shObj.titulo)}-${shDest}.jpg`, { type: 'image/jpeg' }); shArqInsta = true;
+  const u = URL.createObjectURL(b);
+  mostraMidia(`<img class="sh-post" data-fmt="${shDest}" src="${u}" alt="Post">${blocoEnvio(u)}`);
 };
 const slugify = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'faixa';
 function tipoVideo() {
@@ -1221,68 +1174,121 @@ async function trechoAudio(t, dur) {
   const u8 = new Uint8Array(buf), k = inicioQuadro(u8);
   return { buf: buf.slice(k), ini };
 }
-/* Vídeo curto: só a capa do álbum e a música */
+/* MP4 comum (H.264 + AAC, 30 fps constantes) com WebCodecs + mp4-muxer, renderizado quadro a quadro.
+   É o formato que o Instagram aceita sem recusar; o MediaRecorder fica só como reserva. */
+let muxerPronto = null;
+function carregaMuxer() { return muxerPronto || (muxerPronto = new Promise((ok, no) => { if (window.Mp4Muxer) return ok(); const s = document.createElement('script'); s.src = 'vendor/mp4-muxer.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })); }
+async function suportaWebCodecs(H, sr, ch) {
+  if (!window.VideoEncoder || !window.AudioEncoder || !window.VideoFrame || !window.AudioData) return null;
+  let vc = null;
+  for (const codec of ['avc1.640028', 'avc1.4D0028', 'avc1.42E028', 'avc1.640032']) {
+    const cfg = { codec, width: 1080, height: H, bitrate: 6000000, framerate: 30, avc: { format: 'avc' } };
+    try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) { vc = cfg; break; } } catch (e) {}
+  }
+  if (!vc) return null;
+  const ac = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 128000 };
+  try { const r = await AudioEncoder.isConfigSupported(ac); if (!r.supported) return null; } catch (e) { return null; }
+  return { vc, ac };
+}
+async function videoMp4(ab, im, DUR, cfg, aviso) {
+  await carregaMuxer();
+  const H = FMT[shDest].H, FPS = 30, N = Math.round(DUR * FPS), sr = ab.sampleRate, ch = Math.min(2, ab.numberOfChannels);
+  const alvo = new Mp4Muxer.ArrayBufferTarget();
+  const mux = new Mp4Muxer.Muxer({ target: alvo, fastStart: 'in-memory', firstTimestampBehavior: 'offset',
+    video: { codec: 'avc', width: 1080, height: H, frameRate: FPS }, audio: { codec: 'aac', numberOfChannels: ch, sampleRate: sr } });
+  let erro = null;
+  const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: e => { erro = e; } }); ve.configure(cfg.vc);
+  const ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: e => { erro = e; } }); ae.configure(cfg.ac);
+  // áudio: trecho com fade de entrada (0,6 s) e de saída (1,2 s)
+  const tot = Math.min(ab.length, Math.round(DUR * sr)), canais = [];
+  for (let c = 0; c < ch; c++) { const src = ab.getChannelData(Math.min(c, ab.numberOfChannels - 1)), d = new Float32Array(tot); for (let i = 0; i < tot; i++) { const s = i / sr; const gn = Math.min(1, s / .6, Math.max(0, (DUR - s) / 1.2)); d[i] = src[i] * gn; } canais.push(d); }
+  const BL = 1024;
+  for (let i0 = 0; i0 < tot; i0 += BL) {
+    const n = Math.min(BL, tot - i0), buf = new Float32Array(n * ch);
+    for (let c = 0; c < ch; c++) buf.set(canais[c].subarray(i0, i0 + n), c * n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round(i0 / sr * 1e6), data: buf });
+    ae.encode(ad); ad.close();
+  }
+  // vídeo: barras de som a partir do próprio trecho de áudio
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = H; const g = cv.getContext('2d');
+  const niv = new Array(28).fill(.2), por = Math.floor(sr / FPS), m0 = canais[0];
+  for (let f = 0; f < N; f++) {
+    if (erro) throw erro;
+    const ini = f * por, sub = Math.max(1, Math.floor(por / 28));
+    for (let b = 0; b < 28; b++) { let q = 0; const a0 = ini + b * sub; for (let i = a0; i < a0 + sub && i < tot; i++) q += m0[i] * m0[i]; const v = Math.min(1, Math.sqrt(q / sub) * 3.2); niv[b] = niv[b] * .55 + v * .45; }
+    const p = f / (N - 1);
+    desenhaPost(g, 1080, H, im, { prog: p, niveis: niv, zoom: 1 + .04 * p });
+    const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    ve.encode(vf, { keyFrame: f % 60 === 0 }); vf.close();
+    while (ve.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5));
+    if (f % 15 === 0) { aviso(`${trS('Preparando o vídeo…')} ${Math.round(f / N * 100)}%`); await new Promise(r => setTimeout(r, 0)); }
+  }
+  await ve.flush(); await ae.flush(); if (erro) throw erro;
+  mux.finalize(); ve.close(); ae.close();
+  return new Blob([alvo.buffer], { type: 'video/mp4' });
+}
+/* Vídeo no formato do destino: capa, título, barras de som e a música (15 s) */
 $('#shVid').onclick = async () => {
-  const t = shObj.faixa, tipo = tipoVideo(); limpaMidia();
-  if (!t || !tipo || !HTMLCanvasElement.prototype.captureStream) { $('#shAviso').textContent = 'Este navegador não grava vídeo. Use a imagem.'; return; }
+  const t = shObj.faixa; limpaMidia();
+  if (!t) { $('#shAviso').textContent = trS('Escolha uma música para gerar o vídeo.'); return; }
   // o áudio precisa nascer no toque (regra do iPhone)
   const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
   try { ctx.resume(); } catch (e) {}
   const DUR = Math.min(15, t.completa ? 15 : Math.max(5, (PV(t) || 15) - .5));
   const btn = $('#shVid'); btn.disabled = true; pausa();
-  $('#shAviso').textContent = 'Preparando o vídeo…';
-  let el = null;
+  const aviso = s => { $('#shAviso').textContent = s; };
+  aviso(trS('Preparando o vídeo…'));
+  let el = null, blob = null, ext = 'mp4';
   try {
     const capa = t.a ? capaX(t.a, 720) : shObj.img;
     const im = await carregaImg(capa).catch(() => carregaImg(shObj.img));
-    // fonte de áudio: trecho decodificado; se falhar, o próprio arquivo tocando
-    let fonte, iniciar;
-    try {
-      const { buf } = await trechoAudio(t, DUR);
-      const ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); });
-      const s = ctx.createBufferSource(); s.buffer = ab; fonte = s; iniciar = () => s.start(0, 0, DUR);
-    } catch (e1) {
-      el = new Audio(); el.src = AUD(t); el.preload = 'auto'; el.playsInline = true;
-      await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = no; });
-      const ini = t.completa ? Math.min((t.seg || 60) * .3, Math.max(0, (t.seg || 0) - DUR)) : OF(t);
-      el.currentTime = ini; await new Promise(ok => { el.onseeked = ok; setTimeout(ok, 1500); });
-      fonte = ctx.createMediaElementSource(el); iniciar = () => el.play();
+    let ab = null;
+    try { const { buf } = await trechoAudio(t, DUR); ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); }); } catch (e) {}
+    const H = FMT[shDest].H;
+    const cfg = ab ? await suportaWebCodecs(H, ab.sampleRate, Math.min(2, ab.numberOfChannels)) : null;
+    if (cfg) {
+      blob = await videoMp4(ab, im, DUR, cfg, aviso);
+    } else {
+      // reserva: MediaRecorder em tempo real
+      const tipo = tipoVideo();
+      if (!tipo || !HTMLCanvasElement.prototype.captureStream) throw new Error('sem gravação');
+      let fonte, iniciar;
+      if (ab) { const s = ctx.createBufferSource(); s.buffer = ab; fonte = s; iniciar = () => s.start(0, 0, DUR); }
+      else {
+        el = new Audio(); el.src = AUD(t); el.preload = 'auto'; el.playsInline = true;
+        await new Promise((ok, no) => { el.onloadedmetadata = ok; el.onerror = no; });
+        el.currentTime = t.completa ? Math.min((t.seg || 60) * .3, Math.max(0, (t.seg || 0) - DUR)) : OF(t); await new Promise(ok => { el.onseeked = ok; setTimeout(ok, 1500); });
+        fonte = ctx.createMediaElementSource(el); iniciar = () => el.play();
+      }
+      const cv = document.createElement('canvas'); cv.width = 1080; cv.height = H; const g = cv.getContext('2d');
+      const dest = ctx.createMediaStreamDestination(), ganho = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 256;
+      fonte.connect(ganho); ganho.connect(dest); ganho.connect(ctx.destination); ganho.connect(an);
+      const fq = new Uint8Array(an.frequencyBinCount), niv = new Array(28).fill(.2);
+      const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 });
+      const partes = []; rec.ondataavailable = e => { if (e.data && e.data.size) partes.push(e.data); };
+      const fim = new Promise(ok => { rec.onstop = ok; });
+      const desenha = p => { an.getByteFrequencyData(fq); for (let i = 0; i < 28; i++) { const v = fq[Math.min(fq.length - 1, 2 + Math.floor(i * 2.2))] / 255; niv[i] = niv[i] * .6 + v * .4; } desenhaPost(g, 1080, H, im, { prog: p, niveis: niv, zoom: 1 + .04 * p }); };
+      desenha(0); await ctx.resume();
+      const t0c = ctx.currentTime;
+      ganho.gain.setValueAtTime(0, t0c); ganho.gain.linearRampToValueAtTime(1, t0c + .6); ganho.gain.setValueAtTime(1, t0c + DUR - 1.2); ganho.gain.linearRampToValueAtTime(0, t0c + DUR);
+      rec.start(250); await iniciar();
+      const t0 = performance.now(); let rodando = true;
+      const quadro = () => { if (!rodando) return; const p = Math.min(1, (performance.now() - t0) / 1000 / DUR); desenha(p); aviso(`${trS('Gravando o vídeo…')} ${Math.ceil(DUR * (1 - p))} s`); requestAnimationFrame(quadro); };
+      quadro();
+      await new Promise(ok => setTimeout(ok, DUR * 1000 + 200));
+      rodando = false; rec.stop(); try { fonte.stop && fonte.stop(); } catch (e) {} if (el) el.pause(); await fim;
+      ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
+      blob = new Blob(partes, { type: tipo.split(';')[0] });
     }
-    // vídeo vertical 9:16 (Reels/Stories): cartão com a capa, título e barras de som
-    const VW = 720, VH = fmtAtivo() ? Math.round(720 * FMT[shFmt].H / 1080) : 1280, cv = document.createElement('canvas'); cv.width = VW; cv.height = VH; const g = cv.getContext('2d');
-    const dest = ctx.createMediaStreamDestination(), ganho = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 256;
-    fonte.connect(ganho); ganho.connect(dest); ganho.connect(ctx.destination); ganho.connect(an);
-    const fq = new Uint8Array(an.frequencyBinCount), niv = new Array(28).fill(.2);
-    const vs = cv.captureStream(30);
-    const stream = new MediaStream([...vs.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-    const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 2000000, audioBitsPerSecond: 128000 });
-    const partes = []; rec.ondataavailable = e => { if (e.data && e.data.size) partes.push(e.data); };
-    const fim = new Promise(ok => { rec.onstop = ok; });
-    const desenha = p => {
-      an.getByteFrequencyData(fq);
-      for (let i = 0; i < 28; i++) { const v = fq[Math.min(fq.length - 1, 2 + Math.floor(i * 2.2))] / 255; niv[i] = niv[i] * .6 + v * .4; }
-      if (fmtAtivo()) desenhaPost(g, VW, VH, im, { prog: p, niveis: niv, zoom: 1 + .04 * p }); else desenhaCard(g, VW, VH, im, { prog: p, niveis: niv, zoom: 1 + .04 * p });
-    };
-    desenha(0);
-    await ctx.resume();
-    const t0c = ctx.currentTime;
-    ganho.gain.setValueAtTime(0, t0c); ganho.gain.linearRampToValueAtTime(1, t0c + .6);
-    ganho.gain.setValueAtTime(1, t0c + DUR - 1.2); ganho.gain.linearRampToValueAtTime(0, t0c + DUR);
-    rec.start(250); await iniciar();
-    const t0 = performance.now(); let rodando = true;
-    const quadro = () => { if (!rodando) return; const p = Math.min(1, (performance.now() - t0) / 1000 / DUR); desenha(p); $('#shAviso').textContent = `Gravando o vídeo… ${Math.ceil(DUR * (1 - p))} s`; requestAnimationFrame(quadro); };
-    quadro();
-    await new Promise(ok => setTimeout(ok, DUR * 1000 + 200));
-    rodando = false; rec.stop(); try { fonte.stop && fonte.stop(); } catch (e) {} if (el) el.pause(); await fim;
-    const ext = tipo.startsWith('video/mp4') ? 'mp4' : 'webm';
-    const blob = new Blob(partes, { type: tipo.split(';')[0] });
-    if (!blob.size) throw new Error('vazio');
-    shArq = new File([blob], `lidomar-${slugify(shObj.titulo)}.${ext}`, { type: blob.type });
+    if (!blob || !blob.size) throw new Error('vazio');
+    shArqInsta = ext === 'mp4';
+    shArq = new File([blob], `lidomar-${slugify(shObj.titulo)}-${shDest}.${ext}`, { type: blob.type });
     const u = URL.createObjectURL(blob);
-    $('#shAviso').textContent = '';
-    mostraMidia(`<video class="sh-post" data-fmt="${fmtAtivo() ? shFmt : 'story'}" src="${u}" controls playsinline></video>${legendaBox()}<div class="sh-mbtn"><button class="btn cheio" data-sh-enviar>${icon('share')}Enviar / postar</button><a class="btn contorno" href="${u}" download="${esc(shArq.name)}">${icon('dl')}Baixar</a></div><p>Vídeo de ${Math.round(DUR)} s com a capa e a música, para qualquer canal: Instagram (Stories, Reels), YouTube Shorts, WhatsApp, TikTok e outros.</p>`);
+    aviso(shArqInsta ? '' : trS('Este navegador não gera vídeo para o Instagram; use o Safari ou poste a imagem.'));
+    mostraMidia(`<video class="sh-post" data-fmt="${shDest}" src="${u}" controls playsinline></video>${blocoEnvio(u)}`);
   } catch (e) {
-    $('#shAviso').textContent = 'Não foi possível gerar o vídeo neste navegador (' + (e && (e.name || e.message) || 'erro') + '). Tente pelo Safari ou use a imagem.';
+    aviso(trS('Não foi possível gerar o vídeo neste navegador. Tente pelo Safari ou use a imagem.') + ' (' + (e && (e.name || e.message) || 'erro') + ')');
   } finally { btn.disabled = false; setTimeout(() => { try { ctx.close(); } catch (e) {} }, 500); }
 };
 // Legenda pronta para o post (o Instagram ignora o texto do compartilhamento: vai copiada)
@@ -1290,13 +1296,16 @@ function legendaPost() {
   const t = shObj.faixa, a = t ? t.a : null;
   const desc = (shObj.desc || (a && a.desc) || '').trim();
   const ori = t && a ? `${trS('Do álbum')} ${nomeA(a)}, ${trS('de Lidomar')}.` : '';
-  return [shObj.titulo + ' · Lidomar', [desc, ori].filter(Boolean).join(' '), `${trS('Ouça completo em')} lidomar.art`, '#lidomar #musicaautoral #novamusica'].filter(Boolean).join('\n\n');
+  return [shObj.titulo + ' · Lidomar', [desc, ori].filter(Boolean).join(' '), `${trS('Ouça completo: link na bio')} · lidomar.art`, '#lidomar #musicaautoral #novamusica'].filter(Boolean).join('\n\n');
 }
 const legendaBox = () => `<div class="sh-legenda"><b>${trS('Legenda para o post')}</b><textarea readonly rows="6">${esc(legendaPost())}</textarea><button class="btn contorno" data-sh-legenda>${trS('Copiar legenda')}</button></div>`;
+const linkBox = () => `<div class="sh-legenda"><b>${trS('Link para a figurinha Link do Stories')}</b><textarea readonly rows="2">${esc(shObj.link)}</textarea><button class="btn contorno" data-sh-link>${trS('Copiar link')}</button></div>`;
+async function copiaLink(aviso) { try { await navigator.clipboard.writeText(shObj.link); if (aviso) toast(trS('Link copiado: no Instagram, toque em figurinhas → Link e cole')); return true; } catch (e) { return false; } }
 async function copiaLegenda(aviso) { try { await navigator.clipboard.writeText(legendaPost()); if (aviso) toast(trS('Legenda copiada: cole no post')); return true; } catch (e) { return false; } }
 $('#shMidia').addEventListener('click', async e => {
   if (e.target.closest('[data-sh-legenda]')) { copiaLegenda(true); return; }
-  if (e.target.closest('[data-sh-enviar]') && shArq) { await copiaLegenda(true); compartilhaArquivo(shArq); }
+  if (e.target.closest('[data-sh-link]')) { copiaLink(true); return; }
+  if (e.target.closest('[data-sh-enviar]') && shArq) { if (shDest === 'story') await copiaLink(true); else await copiaLegenda(true); compartilhaArquivo(shArq); }
 });
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function quebra(g, s, x, y, max, lh) { const w = s.split(' '); let l = ''; const ls = []; for (const p of w) { const tt = l ? l + ' ' + p : p; if (g.measureText(tt).width > max && l) { ls.push(l); l = p; } else l = tt; } ls.push(l); ls.forEach((L, i) => g.fillText(L, x, y + i * lh)); }
@@ -2912,7 +2921,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612091030');
+    const w = new Worker('mp3w.js?v=202612091109');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

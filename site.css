@@ -1322,5 +1322,7 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .sh-fmt button small{font:500 11px var(--ui);opacity:.65}
 .sh-fmt button[aria-pressed=true]{background:var(--marrom,#6b4a2a);border-color:var(--marrom,#6b4a2a);color:#fff}
 .sh-midia video.sh-post[data-fmt=feed]{aspect-ratio:4/5;width:min(270px,70vw)}
-.sh-midia video.sh-post[data-fmt=quad]{aspect-ratio:1;width:min(280px,72vw)}
+.sh-midia video.sh-post[data-fmt=story],.sh-midia video.sh-post[data-fmt=reels]{aspect-ratio:9/16;width:min(240px,62vw)}
+.sh-midia img.sh-post[data-fmt=feed]{width:min(270px,70vw)}
+.sh-fmt-rot{width:100%;text-align:center;font:700 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;opacity:.6}
 .sh-midia img.sh-post{width:min(260px,66vw);height:auto}
