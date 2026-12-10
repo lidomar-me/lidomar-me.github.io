@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612091634'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612100651'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -743,8 +743,34 @@ setInterval(() => {
   if (document.hidden || userPause || au.paused || !P.iniciou || au.ended || au.seeking || interrompido) { vigiaT0 = -1; return; }
   const t = au.currentTime;
   if (Math.abs(t - vigiaT0) > 0.05) { vigiaT0 = t; vigiaDesde = Date.now(); return; }
-  if (Date.now() - vigiaDesde > 4000 && Date.now() - vigiaUlt > 10000) relanca('vigia');
+  if (Date.now() - vigiaDesde > 4000 && Date.now() - vigiaUlt > 10000) { if (!contBuraco('vigia', true)) relanca('vigia'); }
 }, 1000);
+/* Buracos no fluxo contínuo (iPhone): com pouca memória (ex.: ditado ou outro app pesado) o sistema pode apagar
+   trechos já preparados à frente; a música para e volta a cada buraco. Ao notar o vão (ou o fluxo seco),
+   refaz o fluxo a partir do ponto atual — só com o app na tela, para não cortar o som em segundo plano. */
+let buracoUlt = 0;
+function contBuraco(ev, parado) {
+  if (!CONT.on || au.paused || userPause || document.hidden || au.seeking || Date.now() - buracoUlt < 15000) return false;
+  const t = tid(atual()), g = contSeg(t); if (!t || !g) return false;
+  const bf = au.buffered, c = au.currentTime; let fimR = c, depois = false, rs = '';
+  // (emendas minúsculas entre envios contam como contínuas; só vão de mais de 0,3 s é buraco)
+  for (let k = 0; k < bf.length; k++) {
+    const a = bf.start(k), b = bf.end(k); rs += a.toFixed(1) + '-' + b.toFixed(1) + ' ';
+    if (b < c) continue;
+    if (a <= fimR + 0.3) fimR = Math.max(fimR, b); else depois = true;
+  }
+  const falta = fimR - c;
+  // vão à frente com dados depois dele, ou o trecho acabou e o tempo não anda
+  if (!((depois && falta < 4) || (parado && falta < 1))) return false;
+  if (c - g.ini > PV(t) - 1.5) return false;   // fim da faixa: a troca normal resolve
+  buracoUlt = Date.now();
+  diag('cont-buraco', ev + ' id=' + t.id + ' t=' + c.toFixed(1) + ' falta=' + falta.toFixed(1) + ' buf=' + rs + ' rs' + au.readyState);
+  EQJ.reset(); contInicia(t, Math.max(0, c - g.ini - 0.3));
+  const p = au.play(); if (p) p.catch(() => { pendPlay = true; ui(); });
+  return true;
+}
+setInterval(() => contBuraco('intervalo'), 1000);
+au.addEventListener('waiting', () => { if (CONT.on) setTimeout(() => { if (au.readyState < 3) contBuraco('waiting', true); }, 2500); });
 try {
   const sess = navigator.audioSession;
   if (sess && sess.addEventListener) sess.addEventListener('statechange', () => {
@@ -792,7 +818,7 @@ window.addEventListener('focus', () => { retoma(); destrava('foco'); }); window.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (pendRec) { pendRec = false; recupera('error'); }
-  else { retoma(); destrava('visivel'); }
+  else { retoma(); destrava('visivel'); setTimeout(() => contBuraco('visivel'), 1500); }
 });
 // Mantém o controle de mídia do celular (tela bloqueada e notificação) em dia
 ['play', 'playing', 'pause', 'ended'].forEach(ev => au.addEventListener(ev, () => { try { navigator.mediaSession.playbackState = au.paused ? 'paused' : 'playing'; } catch (e) {} }));
@@ -2951,7 +2977,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612091634');
+    const w = new Worker('mp3w.js?v=202612100651');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
