@@ -1366,3 +1366,10 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .api-lista li.off{opacity:.5}
 .api-lista code{font-size:12px;background:rgba(0,0,0,.05);padding:2px 6px;border-radius:6px;word-break:break-all}
 .api-lista .btn{padding:4px 10px;font-size:12px}
+/* capa das curtidas com a arte das primeiras faixas */
+.cur-mosaico{position:relative;display:flex;overflow:hidden;background:#C0392B}
+.cur-mosaico img{width:100%;height:100%;object-fit:cover;display:block}
+.cur-mosaico.duas img{width:50%}
+.cur-mosaico.duas img+img{border-left:2px solid #fff}
+.cur-selo{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.25);color:#C0392B}
+.cur-area .cur-selo svg{position:static;width:18px;height:18px;opacity:1;margin:0}
