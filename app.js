@@ -414,7 +414,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111049'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111103'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1471,15 +1471,16 @@ function baixadasHTML() {
 }
 // Suas músicas: as curtidas recolhidas numa capa (um botão abre a lista) e, abaixo, as baixadas por álbum
 // capa das curtidas: arte de até três faixas curtidas (capas diferentes), com o coração no canto
-function curCapa() {
-  const arts = []; for (const id of curLista()) { const u = art(tid(id), 540); if (u && !arts.includes(u)) arts.push(u); if (arts.length === 3) break; }
-  if (!arts.length) return `<span class="capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>`;
-  return `<span class="capa cur-mosaico n${arts.length}" aria-hidden="true">${arts.map(u => `<img src="${u}" alt="" loading="lazy">`).join('')}<i class="cur-selo">${icon('heart-on')}</i></span>`;
+function curCapa() {   // até três capas quadradas (capas diferentes), no mesmo formato das músicas baixadas
+  const L = []; for (const id of curLista()) { const t = tid(id), u = art(t, 540); if (u && !L.some(x => x[1] === u)) L.push([t, u]); if (L.length === 3) break; }
+  if (!L.length) return `<div class="off-albs cur-albs"><span class="capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span></div>`;
+  return `<div class="off-albs cur-albs">${L.map(([t, u]) => `<a class="off-alb" href="#curtidas-faixas"><img class="capa" src="${u}" alt="" loading="lazy"><b>${esc(t.title)}</b><span>${esc(nomeA(t.a))}</span></a>`).join('')}</div>`;
 }
 function curHub() {
-  const n = curLista().length;
+  const n = curLista().length, seg = curLista().reduce((s, id) => s + (tid(id).seg || 0), 0);
   return `<div class="wrap cur-hub"><h1 id="albTit" class="cur-hub-tit">Suas músicas</h1>${contaBox()}
-    <div class="cur-areas"><div class="cur-area">${curCapa()}<b>Suas curtidas</b><span class="cur-area-sub">${n} faixa${n === 1 ? '' : 's'}</span><a class="btn cheio" href="#curtidas-faixas">Abrir</a></div></div></div>
+    <div class="cur-sec"><div class="secao-tit"><h2>Suas curtidas</h2></div><p class="alb-linha baixadas-sub">${n} faixa${n === 1 ? '' : 's'}${n ? ' · ' + min(seg) : ''}</p>
+    ${curCapa()}<a class="btn cheio cur-abrir" href="#curtidas-faixas">Abrir</a></div></div>
    ${baixadasHTML()}${maisOuvidasHTML()}`;
 }
 function curtidasPg() {
@@ -3013,7 +3014,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111049');
+    const w = new Worker('mp3w.js?v=202612111103');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

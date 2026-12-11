@@ -1376,3 +1376,8 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 /* faixa: (i) maior */
 .linha .info-btn{width:30px;height:30px;font-size:16px}
 @media(max-width:640px){.linha .info-btn{width:28px;height:28px;font-size:15px}}
+/* Suas curtidas: capas quadradas como nas baixadas */
+.cur-sec .secao-tit{margin-bottom:8px}.cur-sec .secao-tit h2{font-size:22px}
+.cur-albs .capa-tipo.cur-capa{width:100%;aspect-ratio:1;border-radius:10px}
+.cur-albs .cur-capa svg{position:static;width:40%;height:40%;opacity:1;margin:0}
+.cur-abrir{display:flex;justify-content:center;max-width:320px;margin-top:2px}
