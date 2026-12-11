@@ -24,6 +24,27 @@ export async function confereGoogle(tok, env) {
   } catch (e) { return null; }
 }
 
+// Entrar com a Apple: identificador do serviço (Services ID) cadastrado no Apple Developer
+export const APPLE_CLIENT_ID = 'art.lidomar.login';
+let aCerts = null, aAt = 0;
+async function certsApple() {
+  if (aCerts && Date.now() - aAt < 3600e3) return aCerts;
+  const r = await fetch('https://appleid.apple.com/auth/keys');
+  aCerts = (await r.json()).keys || []; aAt = Date.now(); return aCerts;
+}
+// Confere o id_token da Apple (assinatura, emissor, público, validade e nonce) e devolve o "sub" ou null
+export async function confereApple(tok, env, nonce) {
+  try {
+    const [h, p, s] = String(tok).split('.'), head = JSON.parse(new TextDecoder().decode(b64u(h))), pl = JSON.parse(new TextDecoder().decode(b64u(p)));
+    const k = (await certsApple()).find(x => x.kid === head.kid); if (!k) return null;
+    const key = await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64u(s), enc.encode(h + '.' + p))) return null;
+    if (pl.iss !== 'https://appleid.apple.com' || pl.aud !== (env.APPLE_CLIENT_ID || APPLE_CLIENT_ID) || pl.exp * 1000 < Date.now()) return null;
+    if (nonce && pl.nonce !== nonce) return null;
+    return pl.sub ? String(pl.sub) : null;
+  } catch (e) { return null; }
+}
+
 // Chave secreta das sessões: criada sozinha no R2 na primeira vez (fora da área pública)
 let chave = null;
 async function chaveSessao(env) {

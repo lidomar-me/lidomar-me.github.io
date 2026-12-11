@@ -138,7 +138,7 @@ function contaUI() {
 }
 async function contaInicia() {
   if (!/^https:|localhost/.test(location.protocol + location.hostname) || location.hostname.endsWith('github.io')) return;
-  try { const ac = new AbortController(); setTimeout(() => ac.abort(), 6000); const r = await fetch('/api/conta', { credentials: 'same-origin', signal: ac.signal }); if (r.ok) { const d = await r.json(); store.set('contaGuard', d && d.conectado ? { conectado: true, marca: d.marca || '', ouvidas: d.ouvidas || {} } : null); aplicaConta(d); } }
+  try { const ac = new AbortController(); setTimeout(() => ac.abort(), 6000); const r = await fetch('/api/conta', { credentials: 'same-origin', signal: ac.signal }); if (r.ok) { const d = await r.json(); await entrouApple(d); store.set('contaGuard', d && d.conectado ? { conectado: true, marca: d.marca || '', ouvidas: d.ouvidas || {} } : null); aplicaConta(d); } }
   catch (e) { const g = store.get('contaGuard', null); if (g && g.conectado) { CONTA.semRede = true; aplicaConta({ ...g, curtidas: [...curtidas] }); return; } }   // sem internet: usa a conta guardada neste aparelho
   if (!CONTA.pronta) { CONTA.pronta = true; contaUI(); }
   if (!CONTA.on && store.get('gUsou', 0)) entraSozinho();
@@ -165,14 +165,32 @@ async function entrouGoogle(resp) {
 async function sairConta() {
   try { await fetch('/api/conta/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
-  CONTA.on = false; store.set('gUsou', 0); store.set('contaGuard', null); toast(OFFS.size ? 'Você saiu. As curtidas e as músicas baixadas continuam neste aparelho; as baixadas voltam a aparecer quando você entrar.' : 'Você saiu. As curtidas continuam neste aparelho.'); contaUI();
+  CONTA.on = false; store.set('gUsou', 0); store.set('contaGuard', null); store.set('contaVia', ''); toast(OFFS.size ? 'Você saiu. As curtidas e as músicas baixadas continuam neste aparelho; as baixadas voltam a aparecer quando você entrar.' : 'Você saiu. As curtidas continuam neste aparelho.'); contaUI();
 }
 const CONTA_VANT = `<ul class="conta-vant"><li>${icon('heart-on')}<span><b>Curtidas em qualquer aparelho</b> no celular, no computador e no tablet</span></li><li>${icon('play')}<span><b>Continue de onde parou</b> comece no celular e termine no computador</span></li><li>${icon('star')}<span><b>Suas mais ouvidas</b> a sua trilha pessoal, montada sozinha</span></li><li>${icon('dl')}<span><b>Ouça off-line</b> baixe álbuns, playlists e curtidas para o app instalado</span></li></ul>
   <p class="conta-priv">${icon('lock')} <b>Sem coleta de dados pessoais.</b> Não guardamos seu nome, e-mail nem foto: sua conta vira só um código anônimo. <a href="/privacidade">Como funciona</a></p>`;
+/* ---- Entrar com a Apple (redirecionamento pela Apple; volta com ?entrou=apple) ----
+   Fica escondido até o Services ID estar configurado no Apple Developer (APPLE_PRONTO); para testar antes: ?apple=1 */
+const APPLE_PRONTO = false;
+if (new URLSearchParams(location.search).get('apple') === '1') store.set('appleTeste', 1);
+const APPLE_ON = APPLE_PRONTO || !!store.get('appleTeste', 0);
+const ENTROU = new URLSearchParams(location.search).get('entrou');
+if (ENTROU) { const u = new URL(location.href); u.searchParams.delete('entrou'); history.replaceState(null, '', u.pathname + u.search + location.hash); }
+const APPLE_LOGO = '<svg class="a-logo" viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9 1.6 0 2 .9 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-3-4.3zM11.5 3c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.2 1.1.1 2.3-.6 3-1.5z"/></svg>';
+const appleBtn = () => APPLE_ON ? `<a class="a-btn" href="/api/conta/apple?volta=${encodeURIComponent(/^#[\w-]{0,60}$/.test(location.hash) ? location.hash : '#curtidas')}" data-apple>${APPLE_LOGO}<span>Continuar com a Apple</span></a>` : '';
+// ao voltar da Apple: junta as curtidas deste aparelho com as da conta
+async function entrouApple(d) {
+  if (ENTROU === 'cancelado') return;
+  if (ENTROU === 'erro') { toast('Não foi possível entrar com a Apple'); return; }
+  if (ENTROU !== 'apple' || !d || !d.conectado) return;
+  const uni = [...new Set([...(d.curtidas || []), ...curtidas])];
+  try { const r = await fetch('/api/conta', { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ curtidas: uni }) }); if (r.ok) d.curtidas = (await r.json()).curtidas || uni; } catch (e) { d.curtidas = uni; }
+  store.set('contaVia', 'apple'); toast('Curtidas guardadas na sua conta Apple');
+}
 function contaBox() {
   // quem já entrou não vê o informativo (sair fica no menu); antes de saber se há conta, não mostra nada
   if (!CONTA.pronta || CONTA.on) return '';
-  return `<div class="conta-box"><p><b>Entre com o Google e leve sua música com você.</b></p>${CONTA_VANT}<div id="gBtn" class="g-btn"></div></div>`;
+  return `<div class="conta-box"><p><b>${APPLE_ON ? 'Entre com o Google ou a Apple e leve sua música com você.' : 'Entre com o Google e leve sua música com você.'}</b></p>${CONTA_VANT}<div id="gBtn" class="g-btn"></div>${appleBtn()}</div>`;
 }
 /* ---- Audição: estatística anônima por faixa + "continuar de onde parou" e "mais ouvidas" na conta ---- */
 const OUV = { id: null, seg: 0, ct: null, total: 0 };
@@ -415,7 +433,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111220'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111413'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -3015,7 +3033,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111220');
+    const w = new Worker('mp3w.js?v=202612111413');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
