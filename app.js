@@ -138,7 +138,8 @@ function contaUI() {
 }
 async function contaInicia() {
   if (!/^https:|localhost/.test(location.protocol + location.hostname) || location.hostname.endsWith('github.io')) return;
-  try { const r = await fetch('/api/conta', { credentials: 'same-origin' }); if (r.ok) aplicaConta(await r.json()); } catch (e) {}
+  try { const ac = new AbortController(); setTimeout(() => ac.abort(), 6000); const r = await fetch('/api/conta', { credentials: 'same-origin', signal: ac.signal }); if (r.ok) { const d = await r.json(); store.set('contaGuard', d && d.conectado ? { conectado: true, marca: d.marca || '', ouvidas: d.ouvidas || {} } : null); aplicaConta(d); } }
+  catch (e) { const g = store.get('contaGuard', null); if (g && g.conectado) { CONTA.semRede = true; aplicaConta({ ...g, curtidas: [...curtidas] }); return; } }   // sem internet: usa a conta guardada neste aparelho
   if (!CONTA.pronta) { CONTA.pronta = true; contaUI(); }
   if (!CONTA.on && store.get('gUsou', 0)) entraSozinho();
 }
@@ -164,7 +165,7 @@ async function entrouGoogle(resp) {
 async function sairConta() {
   try { await fetch('/api/conta/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
-  CONTA.on = false; store.set('gUsou', 0); toast(OFFS.size ? 'Você saiu. As curtidas e as músicas baixadas continuam neste aparelho; as baixadas voltam a aparecer quando você entrar.' : 'Você saiu. As curtidas continuam neste aparelho.'); contaUI();
+  CONTA.on = false; store.set('gUsou', 0); store.set('contaGuard', null); toast(OFFS.size ? 'Você saiu. As curtidas e as músicas baixadas continuam neste aparelho; as baixadas voltam a aparecer quando você entrar.' : 'Você saiu. As curtidas continuam neste aparelho.'); contaUI();
 }
 const CONTA_VANT = `<ul class="conta-vant"><li>${icon('heart-on')}<span><b>Curtidas em qualquer aparelho</b> no celular, no computador e no tablet</span></li><li>${icon('play')}<span><b>Continue de onde parou</b> comece no celular e termine no computador</span></li><li>${icon('star')}<span><b>Suas mais ouvidas</b> a sua trilha pessoal, montada sozinha</span></li><li>${icon('dl')}<span><b>Ouça off-line</b> baixe álbuns, playlists e curtidas para o app instalado</span></li></ul>
   <p class="conta-priv">${icon('lock')} <b>Sem coleta de dados pessoais.</b> Não guardamos seu nome, e-mail nem foto: sua conta vira só um código anônimo. <a href="/privacidade">Como funciona</a></p>`;
@@ -414,7 +415,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111103'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111220'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1478,7 +1479,7 @@ function curCapa() {   // até três capas quadradas (capas diferentes), no mesm
 }
 function curHub() {
   const n = curLista().length, seg = curLista().reduce((s, id) => s + (tid(id).seg || 0), 0);
-  return `<div class="wrap cur-hub"><h1 id="albTit" class="cur-hub-tit">Suas músicas</h1>${contaBox()}
+  return `<div class="wrap cur-hub"><h1 id="albTit" class="sr-only">Suas músicas</h1>${contaBox()}
     <div class="cur-sec"><div class="secao-tit"><h2>Suas curtidas</h2></div><p class="alb-linha baixadas-sub">${n} faixa${n === 1 ? '' : 's'}${n ? ' · ' + min(seg) : ''}</p>
     ${curCapa()}<a class="btn cheio cur-abrir" href="#curtidas-faixas">Abrir</a></div></div>
    ${baixadasHTML()}${maisOuvidasHTML()}`;
@@ -1935,7 +1936,7 @@ function rota() {
   else if (h === 'sobre') { nav = 'sobre'; html = sobre(); titulo = 'Sobre · Lidomar'; }
   else if (h === 'literatura' || h === 'livros') { nav = 'inicio'; html = literatura(); titulo = 'Literatura · Lidomar'; }
   else { html = home(); if (h === 'ouvir') alvo = 'sec-ouvir'; }
-  if (h && h !== 'inicio' && h !== 'ouvir') html = voltarBar(h) + html;
+  if (h && h !== 'inicio' && h !== 'ouvir' && h !== 'curtidas' && h !== 'baixadas') html = voltarBar(h) + html;
   main.innerHTML = html;
   if (!tocando()) document.title = titulo;
   $$('[data-nav]').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -3014,7 +3015,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111103');
+    const w = new Worker('mp3w.js?v=202612111220');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

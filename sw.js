@@ -43,32 +43,41 @@ self.addEventListener('fetch', e => {
   }
   if (url.pathname.startsWith('/audio/')) return;
 
-  // página: rede primeiro; sem internet, a última guardada
+  // página: rede primeiro, mas com sinal fraco ou sem internet não espera mais que 3 s: abre a última guardada
+  // (sem isso, no 4G sem sinal o iPhone fica com a tela branca esperando a rede)
   if (req.mode === 'navigate') {
+    const rede = fetch(req).then(async r => { if (r.ok && url.pathname === '/') { const c = await caches.open(APP); await c.put(url.origin + '/', r.clone()); } return r; });
+    e.waitUntil(rede.catch(() => {}));
     e.respondWith((async () => {
-      try {
-        const r = await fetch(req);
-        if (r.ok && url.pathname === '/') { const c = await caches.open(APP); c.put(url.origin + '/', r.clone()); }
-        return r;
-      } catch (err) {
-        return (await caches.match(url.origin + '/', { cacheName: APP })) || (await caches.match(url.origin + '/index.html', { cacheName: APP })) || Response.error();
-      }
+      const guardada = () => caches.match(url.origin + '/', { cacheName: APP }).then(r => r || caches.match(url.origin + '/index.html', { cacheName: APP }));
+      const g = await guardada();
+      if (!g) { try { return await rede; } catch (err) { return Response.error(); } }
+      return Promise.race([rede.then(r => r.ok ? r : g, () => g), espera(3000).then(() => g)]);
     })());
     return;
   }
 
-  // scripts, estilos, imagens: rede primeiro; sem internet, o que estiver guardado
+  // scripts e estilos com versão (?v=...) não mudam: se já estão guardados, abrem do aparelho na hora
+  if (url.searchParams.has('v') && /\.(js|css)$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(APP), g = await c.match(req.url);
+      if (g) return g;
+      try { const r = await fetch(req); if (r.ok) poe(c, req.url, r.clone()); return r; }
+      catch (err) { return (await c.match(req.url, { ignoreSearch: true })) || Response.error(); }
+    })());
+    return;
+  }
+
+  // o resto (imagens, manifesto...): rede primeiro, até 4 s; sem resposta, o que estiver guardado
   e.respondWith((async () => {
-    try {
-      const r = await fetch(req);
-      if (r.ok && /\.(js|css|webmanifest)$/.test(url.pathname)) { const c = await caches.open(APP); poe(c, req.url, r.clone()); }
-      return r;
-    } catch (err) {
-      const c = await caches.open(APP);
-      return (await c.match(req.url)) || (await c.match(req.url, { ignoreSearch: true })) || (await caches.match(req.url, { cacheName: OFF, ignoreSearch: true })) || Response.error();
-    }
+    const c = await caches.open(APP);
+    const rede = fetch(req).then(r => { if (r.ok && /\.(js|css|webmanifest)$/.test(url.pathname)) poe(c, req.url, r.clone()); return r; });
+    const g = () => c.match(req.url).then(r => r || c.match(req.url, { ignoreSearch: true })).then(r => r || caches.match(req.url, { cacheName: OFF, ignoreSearch: true }));
+    try { return await Promise.race([rede, espera(4000).then(async () => (await g()) || rede)]); }
+    catch (err) { return (await g()) || Response.error(); }
   })());
 });
+const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
 // responde só o trecho pedido (Range), como um servidor faria
 async function trecho(req, r) {
