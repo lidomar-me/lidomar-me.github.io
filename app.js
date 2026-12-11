@@ -137,6 +137,7 @@ function contaUI() {
 async function contaInicia() {
   if (!/^https:|localhost/.test(location.protocol + location.hostname) || location.hostname.endsWith('github.io')) return;
   try { const r = await fetch('/api/conta', { credentials: 'same-origin' }); if (r.ok) aplicaConta(await r.json()); } catch (e) {}
+  if (!CONTA.pronta) { CONTA.pronta = true; contaUI(); }
   if (!CONTA.on && store.get('gUsou', 0)) entraSozinho();
 }
 let gisP = null;
@@ -166,10 +167,9 @@ async function sairConta() {
 const CONTA_VANT = `<ul class="conta-vant"><li>${icon('heart-on')}<span><b>Curtidas em qualquer aparelho</b> no celular, no computador e no tablet</span></li><li>${icon('play')}<span><b>Continue de onde parou</b> comece no celular e termine no computador</span></li><li>${icon('star')}<span><b>Suas mais ouvidas</b> a sua trilha pessoal, montada sozinha</span></li><li>${icon('dl')}<span><b>Ouça off-line</b> baixe álbuns, playlists e curtidas para o app instalado</span></li></ul>
   <p class="conta-priv">${icon('lock')} <b>Sem coleta de dados pessoais.</b> Não guardamos seu nome, e-mail nem foto: sua conta vira só um código anônimo. <a href="/privacidade">Como funciona</a></p>`;
 function contaBox() {
-  if (!CONTA.pronta && !CF) return '';
-  return CONTA.on
-    ? `<div class="conta-box on"><p>${icon('heart-on')} Suas curtidas, o ponto onde você parou e as suas mais ouvidas ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar.</p><button class="btn contorno" data-sair-conta>Sair</button></div>`
-    : `<div class="conta-box"><p><b>Entre com o Google e leve sua música com você.</b></p>${CONTA_VANT}<div id="gBtn" class="g-btn"></div></div>`;
+  // quem já entrou não vê o informativo (sair fica no menu); antes de saber se há conta, não mostra nada
+  if (!CONTA.pronta || CONTA.on) return '';
+  return `<div class="conta-box"><p><b>Entre com o Google e leve sua música com você.</b></p>${CONTA_VANT}<div id="gBtn" class="g-btn"></div></div>`;
 }
 /* ---- Audição: estatística anônima por faixa + "continuar de onde parou" e "mais ouvidas" na conta ---- */
 const OUV = { id: null, seg: 0, ct: null, total: 0 };
@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111037'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111042'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -3011,7 +3011,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111037');
+    const w = new Worker('mp3w.js?v=202612111042');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
