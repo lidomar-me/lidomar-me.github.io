@@ -36,7 +36,7 @@
     ['Repetir', 'Repeat', 'Repetir', 'Wiederholen'],
     ['Aleatório', 'Shuffle', 'Aleatorio', 'Zufall'],
     ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'], ['Google', 'Google', 'Google', 'Google'],
-    ['Suas músicas', 'Your music', 'Tu música', 'Deine Musik'], ['Abrir', 'Open', 'Abrir', 'Öffnen'],
+    ['álbum completo', 'full album', 'álbum completo', 'ganzes Album'], ['faixas', 'tracks', 'pistas', 'Titel'],
     ['Músicas baixadas','Downloaded songs', 'Canciones descargadas', 'Heruntergeladene Songs'], ['Tocar as baixadas', 'Play downloads', 'Reproducir descargadas', 'Downloads abspielen'], ['tocam sem internet', 'play without internet', 'suenan sin internet', 'laufen ohne Internet'],
     ['Toque em baixar numa faixa, álbum, playlist ou nas curtidas para ouvir sem internet. Elas aparecem aqui.', 'Tap download on a track, album, playlist or your likes to listen without internet. They show up here.', 'Toca descargar en una pista, álbum, playlist o en tus favoritas para escuchar sin internet. Aparecen aquí.', 'Tippe bei einem Titel, Album, einer Playlist oder deinen Favoriten auf Herunterladen, um ohne Internet zu hören. Sie erscheinen hier.'],
     ['Duração do vídeo','Video length', 'Duración del video', 'Videolänge'], ['Duração do Reels', 'Reels length', 'Duración del Reels', 'Reels-Länge'],
