@@ -126,6 +126,8 @@ function sincCur() {
 }
 function aplicaConta(d) {
   CONTA.on = !!(d && d.conectado); CONTA.pronta = true;
+  // músicas baixadas ficam no aparelho ao sair da conta e voltam ao entrar de novo; se entrar outra conta, são apagadas
+  if (CONTA.on && d.marca) { const dono = store.get('offDono', ''); if (dono && dono !== d.marca && OFFS.size) offApagaTudo(); store.set('offDono', d.marca); }
   if (CONTA.on) { curtidas = new Set((d.curtidas || []).filter(tid)); store.set('curtidas', [...curtidas]); CONTA.ouvidas = d.ouvidas || {}; setTimeout(() => continuaOferece(d.continua), 1500); }
   contaUI();
 }
@@ -162,7 +164,7 @@ async function entrouGoogle(resp) {
 async function sairConta() {
   try { await fetch('/api/conta/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
   try { google.accounts.id.disableAutoSelect(); } catch (e) {}
-  CONTA.on = false; store.set('gUsou', 0); const tinha = OFFS.size; await offApagaTudo(); toast(tinha ? 'Você saiu. As curtidas continuam neste aparelho; as músicas baixadas foram apagadas.' : 'Você saiu. As curtidas continuam neste aparelho.'); contaUI();
+  CONTA.on = false; store.set('gUsou', 0); toast(OFFS.size ? 'Você saiu. As curtidas e as músicas baixadas continuam neste aparelho; as baixadas voltam a aparecer quando você entrar.' : 'Você saiu. As curtidas continuam neste aparelho.'); contaUI();
 }
 const CONTA_VANT = `<ul class="conta-vant"><li>${icon('heart-on')}<span><b>Curtidas em qualquer aparelho</b> no celular, no computador e no tablet</span></li><li>${icon('play')}<span><b>Continue de onde parou</b> comece no celular e termine no computador</span></li><li>${icon('star')}<span><b>Suas mais ouvidas</b> a sua trilha pessoal, montada sozinha</span></li><li>${icon('dl')}<span><b>Ouça off-line</b> baixe álbuns, playlists e curtidas para o app instalado</span></li></ul>
   <p class="conta-priv">${icon('lock')} <b>Sem coleta de dados pessoais.</b> Não guardamos seu nome, e-mail nem foto: sua conta vira só um código anônimo. <a href="/privacidade">Como funciona</a></p>`;
@@ -412,7 +414,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111042'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111049'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -3011,7 +3013,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111042');
+    const w = new Worker('mp3w.js?v=202612111049');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
