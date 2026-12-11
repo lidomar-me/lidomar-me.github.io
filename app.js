@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111008'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111013'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1390,11 +1390,12 @@ function colCard(c, exp = false) {
   return `<a class="col-card" href="#c-${c.slug}" style="${cores(as[0])}"${exp ? ` data-col-exp="${c.slug}" aria-expanded="false"` : ''}><span class="mosaico">${as.slice(0, 4).map(a => capaImg(a, 320, 'mos')).join('')}</span>
     <span class="col-txt"><span class="rot">Coletânea <span class="info-btn" role="button" tabindex="0" data-info-c="${esc(c.slug)}" aria-label="Sobre ${esc(c.titulo)}">i</span></span><b>${esc(c.titulo)}</b><span>${esc(c.sub)}</span><small>${as.length} álbuns · ${pub ? pub + ' no ar' : 'em breve'}</small></span></a>`;
 }
+const tg = (ic, rot, cls = '') => `<i class="tg${cls}" role="img" title="${rot}" aria-label="${rot}"><svg><use href="#i-${ic}"/></svg></i>`;
 function linhaT(t, opts = {}) {
   const ok = tocavel(t);
   return `<li class="linha ${ok ? '' : 'off'}" data-id="${esc(t.id)}" ${ok ? `tabindex="0" role="button" aria-label="Tocar ${esc(t.title)}"` : ''}>
     ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
-    <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.completa ? ' <i class="tag-comp">completa</i>' : ''}${t.sync ? ' <i class="tag-comp">letra</i>' : ''}${OFFS.has(t.id) ? ' <i class="tag-comp tag-off">off-line</i>' : ''}</small></span>
+    <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.sync ? tg('letra', 'Letra sincronizada') : ''}${OFFS.has(t.id) ? tg('dl-ok', 'Baixada: toca off-line') : ''}${t.completa && ok ? tg('unlock', 'Música completa disponível') : tg('lock', ok ? 'Só a prévia' : 'Ainda indisponível', ' tg-fecha')}</small></span>
     <span class="dur">${ok ? (t.dur || '') : ''}</span>
     <span class="lin-acoes">${ok ? infoBtn(t.id) + likeBtn(t.id) + `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : t.desc ? infoBtn(t.id) : ''}</span></li>`;
 }
@@ -1466,11 +1467,18 @@ function baixadasHTML() {
     <div class="off-tocar">${metal(56, 'data-play-off', 'Tocar as baixadas')}<button class="btn contorno off-shuf" data-shuf-off><img src="img/shuf-on.webp" alt="" width="28" height="28">${trS('Aleatório')}</button></div>
     <div class="off-albs">${albs}</div>${offBox()}</div>`;
 }
+// Suas músicas: as curtidas recolhidas numa capa (um botão abre a lista) e, abaixo, as baixadas por álbum
+function curHub() {
+  const n = curLista().length;
+  return `<div class="wrap cur-hub"><h1 id="albTit" class="cur-hub-tit">Suas músicas</h1>${contaBox()}
+    <div class="cur-areas"><div class="cur-area"><span class="capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span><b>Suas curtidas</b><span class="cur-area-sub">${n} faixa${n === 1 ? '' : 's'}</span><a class="btn cheio" href="#curtidas-faixas">Abrir</a></div></div></div>
+   ${baixadasHTML()}${maisOuvidasHTML()}`;
+}
 function curtidasPg() {
   const ids = curLista(), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
   return `<div class="alb-topo plist-topo"><div class="alb-cab">
     <span class="alb-capa capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>
-    <a class="alb-col" href="#inicio">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
+    <a class="alb-col" href="#curtidas">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
     <p class="alb-linha">${ids.length} faixa${ids.length === 1 ? '' : 's'}${ids.length ? ' · ' + min(seg) : ''}</p>
     ${ids.length ? ctlLinha('cur', metal(68, 'data-play-cur', 'Tocar as curtidas')) : ''}
     ${ids.length ? `<div class="alb-cad-linha dupla"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button>${offBtn('cur')}</div>` : ''}
@@ -1479,8 +1487,7 @@ function curtidasPg() {
    <div class="wrap">${contaBox()}</div>
    <ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>
    ${ids.length ? '' : '<p class="alb-desc" style="text-align:center">Toque no coração de uma faixa para guardá-la aqui.</p>'}
-   ${baixadasHTML()}
-   ${maisOuvidasHTML()}`;
+   `;
 }
 // Músicas baixadas (só com a conta Google): o que está neste aparelho para ouvir sem internet
 const offLista = () => [...OFFS].filter(id => tocavel(tid(id)));
@@ -1910,7 +1917,8 @@ function rota() {
     nav = 'discografia'; [html, titulo] = cxRota(cadDe(m[1]), m[2]);
   } else if ((m = h.match(/^a-(.+)$/)) && BY[m[1]]) { if (m[1] === 'parabolas') { location.replace('#parabolas'); return; } nav = 'discografia'; html = albumPg(m[1]); titulo = nomeA(BY[m[1]]) + ' · Lidomar'; }
   else if ((m = h.match(/^c-(.+)$/)) && COL[m[1]]) { nav = 'discografia'; html = colecao(m[1]); titulo = COL[m[1]].titulo + ' · Lidomar'; }
-  else if (h === 'curtidas' || h === 'curtidas-faixas' || h === 'baixadas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; if (h === 'baixadas' && CONTA.on) alvo = 'baixadas'; }
+  else if (h === 'curtidas' || h === 'baixadas') { nav = 'inicio'; html = curHub(); titulo = 'Suas músicas · Lidomar'; if (h === 'baixadas' && CONTA.on) alvo = 'baixadas'; }
+  else if (h === 'curtidas-faixas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; }
   else if (h === 'metricas') { nav = 'inicio'; html = metricasPg(); titulo = 'Métricas de audição · Lidomar'; }
   else if ((m = h.match(/^p-(.+)$/)) && plBy(m[1])) { nav = 'inicio'; html = playlistPg(m[1]); titulo = plBy(m[1]).titulo + ' · Lidomar'; }
   else if (h === 'discografia' || h === 'musica') { nav = 'discografia'; html = discografia(); titulo = 'Música · Lidomar'; }
@@ -2997,7 +3005,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111008');
+    const w = new Worker('mp3w.js?v=202612111013');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
