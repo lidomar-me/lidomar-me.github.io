@@ -132,7 +132,7 @@ function aplicaConta(d) {
 function gContaMenu() { const b = document.querySelector('[data-gconta]'); if (b) { b.setAttribute('aria-checked', !!CONTA.on); b.title = CONTA.on ? 'Conectado: toque para sair da conta' : 'Desconectado: toque para entrar com o Google'; } }
 function contaUI() {
   curN(); ui(); gContaMenu();
-  if (location.hash === '#curtidas') { const y = scrollY; rota(); scrollTo(0, y); }
+  if (/^#(curtidas|curtidas-faixas|baixadas)$/.test(location.hash)) { const y = scrollY; rota(); scrollTo(0, y); }
 }
 async function contaInicia() {
   if (!/^https:|localhost/.test(location.protocol + location.hostname) || location.hostname.endsWith('github.io')) return;
@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612110924'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111002'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1452,31 +1452,44 @@ function singleCard(s, i) {
   return `<a class="alb-card" href="#a-${a.slug}">${capaImg(a, 320)}${lk}<b>${esc(a.titulo)}</b><span>Single · ${a.status === 'publicado' ? a.ano : 'em breve'}</span>${selo(a)}</a>`;
 }
 function curN() { const n = $('#curN'); if (n) { n.textContent = curtidas.size || ''; n.hidden = !curtidas.size; } }
+/* Curtidas: duas áreas recolhidas (capa + um botão); as faixas ficam nas páginas de cada área */
+const curLista = () => [...curtidas].filter(id => tocavel(tid(id)));
+function curHub() {
+  const n1 = curLista().length, n2 = offLista().length;
+  const card = (cls, ic, tit, sub, href) => `<div class="cur-area"><span class="capa capa-tipo ${cls}" aria-hidden="true">${icon(ic)}</span><b>${tit}</b><span class="cur-area-sub">${sub}</span><a class="btn cheio" href="${href}">Abrir</a></div>`;
+  const nf = n => `${n} faixa${n === 1 ? '' : 's'}`;
+  return `<div class="wrap cur-hub"><h1 id="albTit" class="cur-hub-tit">Suas músicas</h1>${contaBox()}
+    <div class="cur-areas">${card('cur-capa', 'heart-on', 'Suas curtidas', nf(n1), '#curtidas-faixas')}${CONTA.on ? card('off-capa', 'dl', 'Músicas baixadas', nf(n2) + (n2 ? ' · ' + trS('tocam sem internet') : ''), '#baixadas') : ''}</div></div>`;
+}
+function baixadasPg() {
+  if (!CONTA.on) return curHub();
+  const ids = offLista(), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
+  return `<div class="alb-topo plist-topo"><div class="alb-cab">
+    <span class="alb-capa capa capa-tipo off-capa" aria-hidden="true">${icon('dl')}</span>
+    <a class="alb-col" href="#curtidas">Suas músicas</a><h1 id="albTit">Músicas baixadas</h1>
+    <p class="alb-linha">${ids.length} faixa${ids.length === 1 ? '' : 's'}${ids.length ? ' · ' + min(seg) + ' · ' + trS('tocam sem internet') : ''}</p>
+    ${ids.length ? ctlLinha('off', metal(68, 'data-play-off', 'Tocar as baixadas')) : ''}
+   </div></div>
+   ${ids.length ? `<div class="compacto" id="compacto"><b>Músicas baixadas</b>${metal(44, 'data-play-off', 'Tocar as baixadas')}</div>` : ''}
+   <div class="wrap">${offBox()}</div>
+   ${ids.length ? `<ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>` : `<p class="alb-desc" style="text-align:center">${trS('Toque em baixar numa faixa, álbum, playlist ou nas curtidas para ouvir sem internet. Elas aparecem aqui.')}</p>`}`;
+}
 function curtidasPg() {
-  const ids = [...curtidas].filter(id => tocavel(tid(id))), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
+  const ids = curLista(), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
   return `<div class="alb-topo plist-topo"><div class="alb-cab">
     <span class="alb-capa capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>
-    <a class="alb-col" href="#inicio">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
+    <a class="alb-col" href="#curtidas">${CONTA.on ? 'Na sua conta Google' : 'Neste aparelho'}</a><h1 id="albTit">Suas curtidas</h1>
     <p class="alb-linha">${ids.length} faixa${ids.length === 1 ? '' : 's'}${ids.length ? ' · ' + min(seg) : ''}</p>
     ${ids.length ? ctlLinha('cur', metal(68, 'data-play-cur', 'Tocar as curtidas')) : ''}
     ${ids.length ? `<div class="alb-cad-linha dupla"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button>${offBtn('cur')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>Suas curtidas</b>${metal(44, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
-   <div class="wrap">${contaBox()}</div>
    <ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>
    ${ids.length ? '' : '<p class="alb-desc" style="text-align:center">Toque no coração de uma faixa para guardá-la aqui.</p>'}
-   ${baixadasHTML()}
    ${maisOuvidasHTML()}`;
 }
 // Músicas baixadas (só com a conta Google): o que está neste aparelho para ouvir sem internet
 const offLista = () => [...OFFS].filter(id => tocavel(tid(id)));
-function baixadasHTML() {
-  if (!CONTA.on) return '';
-  const ids = offLista(), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
-  return `<div class="wrap" id="baixadas"><div class="secao-tit baixadas-tit"><h2>Músicas baixadas</h2>${ids.length ? metal(44, 'data-play-off', 'Tocar as baixadas') : ''}</div>
-    ${ids.length ? `<p class="alb-linha baixadas-sub">${ids.length} faixa${ids.length === 1 ? '' : 's'} · ${min(seg)} · ${trS('tocam sem internet')}</p>${offBox()}` : `<p class="alb-desc">${trS('Toque em baixar numa faixa, álbum, playlist ou nas curtidas para ouvir sem internet. Elas aparecem aqui.')}</p>`}</div>
-   ${ids.length ? `<ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>` : ''}`;
-}
 function maisOuvidasHTML() {
   if (!CONTA.on || !CONTA.ouvidas) return '';
   const ou = CONTA.ouvidas, top = Object.keys(ou).filter(id => tocavel(tid(id))).sort((a, b) => (ou[b].n - ou[a].n) || (ou[b].seg - ou[a].seg)).slice(0, 10);
@@ -1903,7 +1916,9 @@ function rota() {
     nav = 'discografia'; [html, titulo] = cxRota(cadDe(m[1]), m[2]);
   } else if ((m = h.match(/^a-(.+)$/)) && BY[m[1]]) { if (m[1] === 'parabolas') { location.replace('#parabolas'); return; } nav = 'discografia'; html = albumPg(m[1]); titulo = nomeA(BY[m[1]]) + ' · Lidomar'; }
   else if ((m = h.match(/^c-(.+)$/)) && COL[m[1]]) { nav = 'discografia'; html = colecao(m[1]); titulo = COL[m[1]].titulo + ' · Lidomar'; }
-  else if (h === 'curtidas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; }
+  else if (h === 'curtidas') { nav = 'inicio'; html = curHub(); titulo = 'Suas músicas · Lidomar'; }
+  else if (h === 'curtidas-faixas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; }
+  else if (h === 'baixadas') { nav = 'inicio'; html = baixadasPg(); titulo = 'Músicas baixadas · Lidomar'; }
   else if (h === 'metricas') { nav = 'inicio'; html = metricasPg(); titulo = 'Métricas de audição · Lidomar'; }
   else if ((m = h.match(/^p-(.+)$/)) && plBy(m[1])) { nav = 'inicio'; html = playlistPg(m[1]); titulo = plBy(m[1]).titulo + ' · Lidomar'; }
   else if (h === 'discografia' || h === 'musica') { nav = 'discografia'; html = discografia(); titulo = 'Música · Lidomar'; }
@@ -2989,7 +3004,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612110924');
+    const w = new Worker('mp3w.js?v=202612111002');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
