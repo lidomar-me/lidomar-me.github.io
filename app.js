@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111013'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111024'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1509,7 +1509,7 @@ function discografia() {
   const linha = (id, tit, itens, extra = '') => `<div class="disco-sec"><div class="secao-tit"><h2>${tit}</h2><button class="lnk-tudo" data-tudo="${id}" aria-expanded="false">Mostrar tudo</button></div><div class="fileira disco-fil" id="${id}">${itens}</div>${extra}</div>`;
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Discografia</span><h1 class="pg-tit">Música</h1>
-   ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a><button class="btn contorno" data-na-abre>${icon('plus')}Novo álbum</button>${pendGit().length ? `<button class="btn cheio" data-migra>${icon('plus')}Levar ${pendGit().length} faixas do GitHub para a Cloudflare</button>` : ''}<span class="adm-status" id="admStatus" role="status"></span></div><div id="naPainel"></div><div id="ordPainel"></div>` : ''}
+   ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-api-abre>${icon('link')}Chaves da API</button><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a><button class="btn contorno" data-na-abre>${icon('plus')}Novo álbum</button>${pendGit().length ? `<button class="btn cheio" data-migra>${icon('plus')}Levar ${pendGit().length} faixas do GitHub para a Cloudflare</button>` : ''}<span class="adm-status" id="admStatus" role="status"></span></div><div id="naPainel"></div><div id="ordPainel"></div><div id="apiPainel"></div>` : ''}
    <label class="busca"><svg><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Buscar faixa ou álbum" autocomplete="off" aria-label="Buscar faixa ou álbum"></label>
    <div id="buscaRes"></div>
    <div id="discoCorpo">
@@ -3005,7 +3005,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111013');
+    const w = new Worker('mp3w.js?v=202612111024');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3349,4 +3349,25 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 curN();
 rota();
 contaInicia();
+/* ---- Chaves da API pública (só no modo de administração) ---- */
+async function apiPainel() {
+  const el = $('#apiPainel'); if (!el) return;
+  el.innerHTML = '<p class="adm-status">Carregando as chaves…</p>';
+  let d; try { const r = await fetch('/api/admin/chaves', { credentials: 'same-origin', cache: 'no-store' }); if (!r.ok) throw new Error(r.status); d = await r.json(); } catch (e) { el.innerHTML = '<p class="adm-status">Não foi possível ler as chaves (' + esc(String(e.message || e)) + ').</p>'; return; }
+  const L = (d.chaves || []).slice().reverse();
+  el.innerHTML = `<div class="api-pn"><h3>Chaves da API</h3><p class="api-aj">Cada site parceiro recebe uma chave. Ele envia no cabeçalho <code>X-API-Key</code> (ou em <code>?chave=</code>). Documentação: <a href="/api/v1" target="_blank">lidomar.art/api/v1</a></p>
+    <form class="api-nova" data-api-nova><input name="nome" placeholder="Nome do site parceiro" maxlength="80" required><button class="btn cheio">${icon('plus')}Criar chave</button></form>
+    <ul class="api-lista">${L.map(c => `<li class="${c.ativa === false ? 'off' : ''}"><b>${esc(c.nome)}</b><code>${esc(c.chave)}</code><span>${c.ativa === false ? 'desativada' : 'ativa desde ' + new Date(c.criada).toLocaleDateString('pt-BR')}</span>${c.ativa === false ? '' : `<button class="btn contorno" data-api-copia="${esc(c.chave)}">Copiar</button><button class="btn contorno" data-api-desliga="${esc(c.chave)}">Desativar</button>`}</li>`).join('') || '<li>Nenhuma chave ainda.</li>'}</ul></div>`;
+}
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-api-abre]')) { const el = $('#apiPainel'); if (el && el.innerHTML) { el.innerHTML = ''; return; } apiPainel(); return; }
+  const c = e.target.closest('[data-api-copia]'); if (c) { try { await navigator.clipboard.writeText(c.dataset.apiCopia); toast('Chave copiada.'); } catch (er) { toast('Não consegui copiar.'); } return; }
+  const d = e.target.closest('[data-api-desliga]'); if (d) { if (!confirm('Desativar esta chave? O site parceiro deixa de receber as músicas.')) return; await fetch('/api/admin/chaves?chave=' + encodeURIComponent(d.dataset.apiDesliga), { method: 'DELETE', credentials: 'same-origin' }); toast('Chave desativada.'); apiPainel(); }
+});
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('[data-api-nova]'); if (!f) return; e.preventDefault();
+  const r = await fetch('/api/admin/chaves', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: f.nome.value }) });
+  if (!r.ok) { toast('Não foi possível criar a chave.'); return; }
+  const v = await r.json(); try { await navigator.clipboard.writeText(v.chave); toast('Chave criada e copiada.'); } catch (er) { toast('Chave criada.'); } apiPainel();
+});
 }
