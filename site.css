@@ -1342,8 +1342,8 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .off-alb b{font:700 13px/1.2 var(--ui)}
 .off-alb span{font:500 12px var(--ui);opacity:.65}
 /* Selos mínimos da faixa: letra, off-line e cadeado (aberto = completa; fechado = só prévia ou em breve) */
-.tg{display:inline-flex;align-items:center;vertical-align:-2px;margin-left:6px;color:var(--destaque);font-style:normal}
-.tg svg{width:13px;height:13px}
+.tg{display:inline-flex;align-items:center;vertical-align:-4px;margin-left:7px;color:var(--destaque);font-style:normal}
+.tg svg{width:18px;height:18px}
 .tg-fecha{opacity:.45;color:inherit}
 /* Suas músicas: curtidas recolhidas numa capa */
 .cur-hub{padding:22px 16px 6px}
@@ -1367,9 +1367,13 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .api-lista code{font-size:12px;background:rgba(0,0,0,.05);padding:2px 6px;border-radius:6px;word-break:break-all}
 .api-lista .btn{padding:4px 10px;font-size:12px}
 /* capa das curtidas com a arte das primeiras faixas */
-.cur-mosaico{position:relative;display:flex;overflow:hidden;background:#C0392B}
-.cur-mosaico img{width:100%;height:100%;object-fit:cover;display:block}
-.cur-mosaico.duas img{width:50%}
-.cur-mosaico.duas img+img{border-left:2px solid #fff}
+.cur-mosaico{position:relative;display:grid;gap:2px;overflow:hidden;background:#fff}
+.cur-mosaico img{width:100%;height:100%;min-height:0;object-fit:cover;display:block}
+.cur-mosaico.n2{grid-template-columns:1fr 1fr}
+.cur-mosaico.n3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.cur-mosaico.n3 img:first-child{grid-row:1 / span 2}
 .cur-selo{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.25);color:#C0392B}
 .cur-area .cur-selo svg{position:static;width:18px;height:18px;opacity:1;margin:0}
+/* faixa: (i) maior */
+.linha .info-btn{width:30px;height:30px;font-size:16px}
+@media(max-width:640px){.linha .info-btn{width:28px;height:28px;font-size:15px}}

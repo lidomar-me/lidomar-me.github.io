@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111034'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612111037'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1468,11 +1468,11 @@ function baixadasHTML() {
     <div class="off-albs">${albs}</div>${offBox()}</div>`;
 }
 // Suas músicas: as curtidas recolhidas numa capa (um botão abre a lista) e, abaixo, as baixadas por álbum
-// capa das curtidas: arte da primeira faixa curtida, ou das duas primeiras (de capas diferentes), com o coração no canto
+// capa das curtidas: arte de até três faixas curtidas (capas diferentes), com o coração no canto
 function curCapa() {
-  const arts = []; for (const id of curLista()) { const u = art(tid(id), 540); if (u && !arts.includes(u)) arts.push(u); if (arts.length === 2) break; }
+  const arts = []; for (const id of curLista()) { const u = art(tid(id), 540); if (u && !arts.includes(u)) arts.push(u); if (arts.length === 3) break; }
   if (!arts.length) return `<span class="capa capa-tipo cur-capa" aria-hidden="true">${icon('heart-on')}</span>`;
-  return `<span class="capa cur-mosaico${arts.length > 1 ? ' duas' : ''}" aria-hidden="true">${arts.map(u => `<img src="${u}" alt="" loading="lazy">`).join('')}<i class="cur-selo">${icon('heart-on')}</i></span>`;
+  return `<span class="capa cur-mosaico n${arts.length}" aria-hidden="true">${arts.map(u => `<img src="${u}" alt="" loading="lazy">`).join('')}<i class="cur-selo">${icon('heart-on')}</i></span>`;
 }
 function curHub() {
   const n = curLista().length;
@@ -3011,7 +3011,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612111034');
+    const w = new Worker('mp3w.js?v=202612111037');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
