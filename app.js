@@ -412,7 +412,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612100651'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612110924'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -850,6 +850,7 @@ function ui() {
   $$('[data-play-album]').forEach(b => b.classList.toggle('tocando', on && P.origem === 'a:' + b.dataset.playAlbum));
   $$('[data-play-col]').forEach(b => b.classList.toggle('tocando', on && P.origem === 'c:' + b.dataset.playCol));
   $$('[data-play-pl]').forEach(b => b.classList.toggle('tocando', on && P.origem === 'p:' + b.dataset.playPl));
+  $$('[data-play-off]').forEach(b => b.classList.toggle('tocando', on && P.origem === 'off'));
   $$('[data-play=dia]').forEach(b => b.classList.toggle('tocando', on && id === faixaDoDia()));
   $$('.linha[data-id]').forEach(l => l.classList.toggle('atual', l.dataset.id === id && P.iniciou));
   $$('.aba[data-id]').forEach(l => l.classList.toggle('toca', l.dataset.id === id && P.iniciou));
@@ -1461,10 +1462,20 @@ function curtidasPg() {
     ${ids.length ? `<div class="alb-cad-linha dupla"><button class="ic-btn like" data-cur-tudo aria-pressed="true" aria-label="Tirar todas das curtidas">${icon('heart-on')}</button>${offBtn('cur')}</div>` : ''}
    </div></div>
    ${ids.length ? `<div class="compacto" id="compacto"><b>Suas curtidas</b>${metal(44, 'data-play-cur', 'Tocar as curtidas')}</div>` : ''}
-   <div class="wrap">${contaBox()}${offBox()}</div>
+   <div class="wrap">${contaBox()}</div>
    <ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>
    ${ids.length ? '' : '<p class="alb-desc" style="text-align:center">Toque no coração de uma faixa para guardá-la aqui.</p>'}
+   ${baixadasHTML()}
    ${maisOuvidasHTML()}`;
+}
+// Músicas baixadas (só com a conta Google): o que está neste aparelho para ouvir sem internet
+const offLista = () => [...OFFS].filter(id => tocavel(tid(id)));
+function baixadasHTML() {
+  if (!CONTA.on) return '';
+  const ids = offLista(), seg = ids.reduce((s, id) => s + (tid(id).seg || 0), 0);
+  return `<div class="wrap" id="baixadas"><div class="secao-tit baixadas-tit"><h2>Músicas baixadas</h2>${ids.length ? metal(44, 'data-play-off', 'Tocar as baixadas') : ''}</div>
+    ${ids.length ? `<p class="alb-linha baixadas-sub">${ids.length} faixa${ids.length === 1 ? '' : 's'} · ${min(seg)} · ${trS('tocam sem internet')}</p>${offBox()}` : `<p class="alb-desc">${trS('Toque em baixar numa faixa, álbum, playlist ou nas curtidas para ouvir sem internet. Elas aparecem aqui.')}</p>`}</div>
+   ${ids.length ? `<ol class="lista">${ids.map(id => linhaT(tid(id), { sub: nomeA(tid(id).a) })).join('')}</ol>` : ''}`;
 }
 function maisOuvidasHTML() {
   if (!CONTA.on || !CONTA.ouvidas) return '';
@@ -1535,7 +1546,7 @@ function iniciaOrig(orig, shuf) {
   const s = orig.slice(2);
   if (shuf) { P.shuffleManual = true; store.set('shuf', true); }
   if (orig[0] === 'a') tocaAlbum(s, null, !!shuf);
-  else { let ids = []; if (orig === 'cur') ids = [...curtidas].filter(id => tocavel(tid(id))); else if (orig[0] === 'c') ids = (COL[s] ? COL[s].albuns : []).map(x => BY[x]).filter(a => a && a.status === 'publicado').flatMap(faixasDe); else { const pl = plBy(s); ids = pl ? plIds(pl) : []; } if (!ids.length) return; if (shuf) { montaFila(ids, ids[Math.floor(Math.random() * ids.length)], true); P.origem = orig; carrega(atual()); } else tocaLista(ids, ids[0], orig); }
+  else { let ids = []; if (orig === 'cur') ids = [...curtidas].filter(id => tocavel(tid(id))); else if (orig === 'off') ids = offLista(); else if (orig[0] === 'c') ids = (COL[s] ? COL[s].albuns : []).map(x => BY[x]).filter(a => a && a.status === 'publicado').flatMap(faixasDe); else { const pl = plBy(s); ids = pl ? plIds(pl) : []; } if (!ids.length) return; if (shuf) { montaFila(ids, ids[Math.floor(Math.random() * ids.length)], true); P.origem = orig; carrega(atual()); } else tocaLista(ids, ids[0], orig); }
   if (!mqWide.matches) abrePlayer();
 }
 function albumPg(slug) {
@@ -1925,6 +1936,7 @@ main.addEventListener('click', e => {
   if ((b = q('[data-alb-shuf]'))) { const o = b.dataset.albShuf; if (P.origem === o && P.iniciou) { setShuffle(!P.shuffle); ui(); } else iniciaOrig(o, true); return; }
   if ((b = q('[data-play-album]'))) { const s = b.dataset.playAlbum; if (P.origem === 'a:' + s && P.iniciou) return alterna(); tocaAlbum(s); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-cur]')) || (b = q('[data-shuf-cur]'))) { let ids = [...curtidas].filter(id => tocavel(tid(id))); if (!ids.length) return; if (b.dataset.shufCur != null) ids = embaralha(ids); else if (P.origem === 'cur' && P.iniciou) return alterna(); tocaLista(ids, ids[0], 'cur'); if (!mqWide.matches) abrePlayer(); return; }
+  if ((b = q('[data-play-off]'))) { const ids = offLista(); if (!ids.length) return; if (P.origem === 'off' && P.iniciou) return alterna(); tocaLista(ids, ids[0], 'off'); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-play-sorte]'))) { const id = b.dataset.playSorte; if (P.origem === 's:' + id && P.iniciou) return alterna(); tocaLista([id], id, 's:' + id); if (!mqWide.matches) abrePlayer(); return; }
   if ((b = q('[data-sortear]'))) { sorteia(); reHero(); return; }
   if ((b = q('[data-sair-conta]'))) return sairConta();
@@ -2977,7 +2989,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612100651');
+    const w = new Worker('mp3w.js?v=202612110924');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

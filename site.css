@@ -1327,3 +1327,9 @@ body:has(.cad.menu-on) .voltar-bar{visibility:hidden}
 .sh-fmt-rot{width:100%;text-align:center;font:700 12px var(--ui);letter-spacing:.08em;text-transform:uppercase;opacity:.6}
 .sh-midia img.sh-post{width:min(260px,66vw);height:auto}
 .sh-diag{font:500 11px var(--ui);opacity:.45;text-align:center;margin-top:6px}
+/* Curtidas: seção Músicas baixadas */
+.baixadas-tit{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.baixadas-sub{margin:-4px 0 10px;text-align:left}
+#baixadas{margin-top:26px;padding:0 16px}
+#baixadas .secao-tit{margin-bottom:8px}
+#baixadas .secao-tit h2{font-size:22px}
