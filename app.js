@@ -315,7 +315,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612122007', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612122020', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -455,9 +455,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612122007').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612122020').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612122007'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612122020'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1534,7 +1534,7 @@ function baixadasHTML() {
   return `<div class="wrap" id="baixadas"><div class="secao-tit baixadas-tit"><h2>Músicas baixadas</h2></div>
     <p class="alb-linha baixadas-sub">${ids.length} faixa${ids.length === 1 ? '' : 's'} · ${min(seg)} · ${trS('tocam sem internet')}</p>
     <div class="off-tocar">${metal(56, 'data-play-off', 'Tocar as baixadas')}<button class="btn contorno off-shuf" data-shuf-off><img src="img/shuf-on.webp" alt="" width="28" height="28">${trS('Aleatório')}</button></div>
-    <div class="off-albs">${albs}</div>${offBox()}</div>`;
+    <div class="off-albs">${albs}</div>${offBox()}<p class="teste-link"><a href="#teste-offline">Não toca sem internet? Testar este aparelho</a></p></div>`;
 }
 // Suas músicas: as curtidas recolhidas numa capa (um botão abre a lista) e, abaixo, as baixadas por álbum
 // capa das curtidas: arte de até três faixas curtidas (capas diferentes), com o coração no canto
@@ -1995,6 +1995,7 @@ function rota() {
   } else if ((m = h.match(/^a-(.+)$/)) && BY[m[1]]) { if (m[1] === 'parabolas') { location.replace('#parabolas'); return; } nav = 'discografia'; html = albumPg(m[1]); titulo = nomeA(BY[m[1]]) + ' · Lidomar'; }
   else if ((m = h.match(/^c-(.+)$/)) && COL[m[1]]) { nav = 'discografia'; html = colecao(m[1]); titulo = COL[m[1]].titulo + ' · Lidomar'; }
   else if (h === 'curtidas' || h === 'baixadas') { nav = 'inicio'; html = curHub(); titulo = 'Suas músicas · Lidomar'; if (h === 'baixadas' && CONTA.on) alvo = 'baixadas'; }
+  else if (h === 'teste-offline') { nav = 'inicio'; html = testeOffPg(); titulo = 'Teste do off-line · Lidomar'; }
   else if (h === 'curtidas-faixas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; }
   else if (h === 'metricas') { nav = 'inicio'; html = metricasPg(); titulo = 'Métricas de audição · Lidomar'; }
   else if ((m = h.match(/^p-(.+)$/)) && plBy(m[1])) { nav = 'inicio'; html = playlistPg(m[1]); titulo = plBy(m[1]).titulo + ' · Lidomar'; }
@@ -3082,7 +3083,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612122007');
+    const w = new Worker('mp3w.js?v=202612122020');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3362,7 +3363,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612122007' }).src.replace(/app\.js/, 'mp3s.js?v=202612122007'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612122020' }).src.replace(/app\.js/, 'mp3s.js?v=202612122020'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
@@ -3447,5 +3448,41 @@ document.addEventListener('submit', async e => {
   const r = await fetch('/api/admin/chaves', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: f.nome.value }) });
   if (!r.ok) { toast('Não foi possível criar a chave.'); return; }
   const v = await r.json(); try { await navigator.clipboard.writeText(v.chave); toast('Chave criada e copiada.'); } catch (er) { toast('Chave criada.'); } apiPainel();
+});
+/* ---- Teste do off-line neste aparelho (#teste-offline): mostra na tela o que falta para tocar sem internet ---- */
+function testeOffPg() {
+  return `<section class="band"><div class="wrap"><span class="rot">Músicas baixadas</span><h1 class="pg-tit">Teste do off-line</h1>
+    <p class="lit-intro">Toque em Testar com o modo avião ligado. Depois mande um print do resultado.</p>
+    <p><button class="btn cheio" data-teste-off>Testar</button> <button class="btn contorno" data-teste-copia>Copiar</button></p>
+    <pre id="testeOut" class="teste-out">—</pre></div></section>`;
+}
+async function testeOff() {
+  const out = $('#testeOut'), L = []; const p = (k, v) => { L.push(k + ': ' + v); out.textContent = L.join('\n'); };
+  const passo = async (k, f) => { try { const t0 = Date.now(); const v = await Promise.race([f(), new Promise((_, n) => setTimeout(() => n(new Error('demorou 8 s')), 8000))]); p(k, (v === undefined ? 'ok' : v) + ' (' + (Date.now() - t0) + ' ms)'); return v; } catch (e) { p(k, 'FALHOU ' + (e && (e.name || '') + ' ' + (e.message || e))); return null; } };
+  p('versão', ([...document.scripts].find(x => /app\.js/.test(x.src)) || {}).src.split('v=')[1]);
+  p('aparelho', /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone/iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'outro');
+  p('app instalado', matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'sim' : 'não');
+  p('internet (navegador diz)', navigator.onLine ? 'sim' : 'não');
+  p('sw controlando', navigator.serviceWorker && navigator.serviceWorker.controller ? 'sim' : 'NÃO');
+  p('conta', CONTA.on ? 'conectada' + (CONTA.semRede ? ' (guardada)' : '') : 'não');
+  p('fluxo contínuo', CONT.on ? 'ligado' : (window.__semContinuo ? 'desistiu' : 'desligado') + ' · MSX=' + !!MSX);
+  p('dados prontos', docsOk ? 'sim' : 'não');
+  const ids = [...OFFS]; p('baixadas (lista)', ids.length);
+  await passo('cache lido-off (arquivos)', async () => (await (await caches.open('lido-off')).keys()).length);
+  await passo('cache app: página / mp3s / lame', async () => { const c = await caches.open('lido-app'), k = (await c.keys()).map(r => new URL(r.url).pathname); return [k.includes('/'), k.includes('/mp3s.js'), k.includes('/vendor/lame.min.js')].map(x => x ? 'sim' : 'NÃO').join(' / ') + ' · total ' + k.length; });
+  const t = tid(ids.find(id => tocavel(tid(id)))); if (!t) { p('faixa de teste', 'nenhuma baixada'); return; }
+  p('faixa de teste', t.title + ' (' + t.id + ')');
+  await passo('arquivo no cache', async () => { const u = new URL(t.audio, location.href), r = await caches.match(u.origin + u.pathname, { cacheName: 'lido-off' }); if (!r) throw new Error('não está no cache'); return Math.round((await r.clone().blob()).size / 1024) + ' KB'; });
+  const ab = await passo('pedir pelo app (?off=1)', async () => { const r = await fetch(AUD(t)); if (!r.ok) throw new Error('status ' + r.status); const b = await r.arrayBuffer(); window.__testeAb = b; return r.status + ' · ' + Math.round(b.byteLength / 1024) + ' KB'; });
+  await passo('pedir trecho (Range)', async () => { const r = await fetch(AUD(t), { headers: { Range: 'bytes=0-1023' } }); return r.status + ' · ' + (await r.arrayBuffer()).byteLength + ' B'; });
+  await passo('decodificar 300 KB', async () => { const C = new (window.AudioContext || window.webkitAudioContext)(); const b = window.__testeAb.slice(0, 300000); const d = await new Promise((ok, n) => { const pr = C.decodeAudioData(b, ok, n); if (pr && pr.catch) pr.catch(n); }); C.close && C.close(); return d.duration.toFixed(1) + ' s'; });
+  await passo('codificador (Worker)', async () => { const L1 = new Float32Array(1152 * 4), R1 = new Float32Array(1152 * 4); const b = await encoda(L1, R1, true); return 'ok ' + (b && (b.byteLength || b.length)); });
+  await passo('tocar o arquivo guardado (blob)', async () => { const u = await offBlob(t); if (!u) throw new Error('sem blob'); const a = new Audio(u); a.volume = 0.05; await a.play(); await new Promise(ok => setTimeout(ok, 1500)); const x = a.currentTime; a.pause(); return 'andou ' + x.toFixed(1) + ' s'; });
+  await passo('tocar pelo endereço (?off=1)', async () => { const a = new Audio(AUD(t)); a.volume = 0.05; await a.play(); await new Promise(ok => setTimeout(ok, 1500)); const x = a.currentTime; a.pause(); return 'andou ' + x.toFixed(1) + ' s'; });
+  p('registros guardados', (store.get('diagFila', []) || []).map(x => x.onde + ': ' + String(x.msg).slice(0, 140)).join('\n  ') || 'nenhum');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-teste-off]')) { testeOff(); return; }
+  if (e.target.closest('[data-teste-copia]')) { const t = ($('#testeOut') || {}).textContent || ''; try { navigator.clipboard.writeText(t); toast('Resultado copiado.'); } catch (er) {} }
 });
 }

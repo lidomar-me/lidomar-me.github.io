@@ -1399,3 +1399,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
 @media(max-width:340px){.linha .dur{display:none}}
 .alb-antes{font:600 13px var(--ui);color:var(--destaque);margin:4px 0 0}
+.teste-out{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;background:#fff;border:1px solid #d9cdbd;border-radius:12px;padding:12px;margin-top:12px;max-height:none}
+.teste-link{font:500 13px var(--ui);margin-top:10px}.teste-link a{color:var(--destaque)}
