@@ -315,7 +315,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612122020', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612122028', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -455,9 +455,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612122020').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612122028').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612122020'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612122028'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -3083,7 +3083,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612122020');
+    const w = new Worker('mp3w.js?v=202612122028');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3363,7 +3363,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612122020' }).src.replace(/app\.js/, 'mp3s.js?v=202612122020'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612122028' }).src.replace(/app\.js/, 'mp3s.js?v=202612122028'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
@@ -3479,6 +3479,20 @@ async function testeOff() {
   await passo('codificador (Worker)', async () => { const L1 = new Float32Array(1152 * 4), R1 = new Float32Array(1152 * 4); const b = await encoda(L1, R1, true); return 'ok ' + (b && (b.byteLength || b.length)); });
   await passo('tocar o arquivo guardado (blob)', async () => { const u = await offBlob(t); if (!u) throw new Error('sem blob'); const a = new Audio(u); a.volume = 0.05; await a.play(); await new Promise(ok => setTimeout(ok, 1500)); const x = a.currentTime; a.pause(); return 'andou ' + x.toFixed(1) + ' s'; });
   await passo('tocar pelo endereço (?off=1)', async () => { const a = new Audio(AUD(t)); a.volume = 0.05; await a.play(); await new Promise(ok => setTimeout(ok, 1500)); const x = a.currentTime; a.pause(); return 'andou ' + x.toFixed(1) + ' s'; });
+  await new Promise(ok => {   // o caminho de verdade: o player do site tocando a faixa
+    const ev = [], t0 = Date.now(), reg = e => ev.push(((Date.now() - t0) / 1000).toFixed(1) + ' ' + e.type + ' rs' + au.readyState + ' ns' + au.networkState + (au.error ? ' err' + au.error.code : '') + ' t=' + au.currentTime.toFixed(1));
+    const tipos = ['loadstart', 'loadedmetadata', 'canplay', 'playing', 'waiting', 'stalled', 'error', 'emptied', 'pause', 'abort', 'suspend'];
+    tipos.forEach(x => au.addEventListener(x, reg));
+    p('player do site', 'tocando ' + t.title + '…');
+    try { tocaLista([t.id], t.id, 'teste'); } catch (e) { ev.push('erro ' + e); }
+    setTimeout(() => {
+      tipos.forEach(x => au.removeEventListener(x, reg));
+      p('player do site', (au.currentTime > 0.8 ? 'TOCOU ' : 'NÃO TOCOU ') + 't=' + au.currentTime.toFixed(1) + ' fluxo=' + (CONT.on ? 'ligado' : 'desligado') + ' src=' + String(au.getAttribute('src') || au.src).slice(0, 45) + ' rs' + au.readyState + ' ns' + au.networkState + (au.error ? ' err' + au.error.code + ' ' + (au.error.message || '') : ''));
+      p('eventos', '\n  ' + ev.slice(0, 25).join('\n  '));
+      try { pausa(); } catch (e) {}
+      ok();
+    }, 9000);
+  });
   p('registros guardados', (store.get('diagFila', []) || []).map(x => x.onde + ': ' + String(x.msg).slice(0, 140)).join('\n  ') || 'nenhum');
 }
 document.addEventListener('click', e => {
