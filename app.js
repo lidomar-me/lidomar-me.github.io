@@ -18,7 +18,7 @@ const TR = {};
 for (const a of ALB) for (const t of a.faixas) { t.id = a.slug + ':' + t.n; Object.defineProperty(t, 'a', { value: a }); TR[t.id] = t; }
 const tid = id => TR[id];
 const ptr = n => PT[n - 1];
-const tocavel = t => !!(t && t.audio && t.a.status === 'publicado');
+const tocavel = t => !!(t && t.audio && (t.a.status === 'publicado' || t.antecipada));   // antecipada: faixa liberada antes do lançamento do álbum
 const PLAY = Object.values(TR).filter(tocavel).map(t => t.id);
 /* Singles: cada um vira um "álbum" de uma faixa, editável pelo dono */
 const SG = D.singles.map((s, i) => ({ slug: 'single-' + i, single: i, titulo: s[0], rotulo: 'Single', ano: 2026, status: 'em-breve', cores: ['#E8DCCB', '#F3ECE1', '#3B3026', '#2A221B'], links: [], faixas: [], qtd: 1 }));
@@ -433,7 +433,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612121658'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612121729'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -1593,7 +1593,7 @@ function iniciaOrig(orig, shuf) {
 }
 function albumPg(slug) {
   const a = BY[slug]; if (!a) return home();
-  const ok = a.status === 'publicado', ids = faixasDe(a), c = a.coletanea && COL[a.coletanea];
+  const ok = a.status === 'publicado', ids = faixasDe(a), tem = ok || ids.length > 0, c = a.coletanea && COL[a.coletanea];
   const irmaos = c ? c.albuns.filter(s => s !== slug).map(s => BY[s]) : a.single != null ? SG.filter(x => x !== a) : ALB.filter(x => !x.coletanea && x.slug !== slug && x.status === 'publicado');
   return `<div class="alb-topo" style="${cores(a)}"><div class="alb-share-top">${shareBtn(slug)}</div><div class="alb-cab">
     ${capaImg(a, 720, 'alb-capa', 'width="236" height="236"')}
@@ -1603,7 +1603,8 @@ function albumPg(slug) {
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
 
-    ${ok ? ctlLinha('a:' + slug, metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')) : ''}
+    ${!ok && ids.length ? `<p class="alb-antes">${ids.length} faixa${ids.length === 1 ? '' : 's'} já para ouvir, antes do lançamento</p>` : ''}
+    ${tem ? ctlLinha('a:' + slug, metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')) : ''}
     ${ok || a.folhear ? `<div class="alb-cad-linha">${ok ? offBtn('a:' + slug) : ''}${a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear<i class="fx"> o Caderno da Obra</i></span></button>` : cadBase(a) ? `<a class="alb-flip" href="#${cadBase(a)}">${icon('book')}<span>Caderno da Obra</span></a>` : ''}${cadPdfBtn(a)}</div>` : ''}
     ${livroDe(slug) ? `<a class="alb-livro" href="${esc(livroDe(slug).url)}">${icon('book')}<span>Ler o livro</span></a>` : ''}
    </div></div>
@@ -1911,7 +1912,7 @@ function cxFaixa(C, n) {
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
      <h1>${esc(f.titulo)}</h1>
      <p class="fx-meta">${[f.ato && `<b>${esc(f.ato)}</b>`, f.genero && esc(f.genero), f.dur && esc(f.dur)].filter(Boolean).join(' · ')}</p>
-     <div class="fx-acoes">${t && A.status === 'publicado' ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + infoBtn(id) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
+     <div class="fx-acoes">${t && tocavel(t) ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + infoBtn(id) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
     </div><img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220"></header>
    <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
@@ -3033,7 +3034,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612121658');
+    const w = new Worker('mp3w.js?v=202612121729');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });

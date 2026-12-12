@@ -1398,3 +1398,4 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .linha .dur{font-size:12px}
 }
 @media(max-width:340px){.linha .dur{display:none}}
+.alb-antes{font:600 13px var(--ui);color:var(--destaque);margin:4px 0 0}

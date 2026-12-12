@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>O Banquete das Respostas · Lidomar</title>
+<meta name="description" content="Um livro para ler, tocar e ouvir. Uma jovem escultora prestes a desistir janta com Michelangelo, Monet, Beethoven, Hokusai, Nise da Silveira e outros mestres que nunca se encontraram. Livro do álbum Respostas Geniais, de Lidomar.">
+<meta property="og:title" content="O Banquete das Respostas · Lidomar">
+<meta property="og:description" content="Um livro para ler, tocar e ouvir. E há um lugar posto para você.">
+<meta property="og:image" content="https://lidomar.art/img/og/banquete-das-respostas.jpg">
+<meta name="theme-color" content="#1a2240">
+<style>
+:root{--noite:#1a2240;--ouro:#c9a45c;--papel:#f3efe6;--tinta:#2b2620}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 35%,#27305a 0%,#1a2240 60%,#121833 100%);color:var(--papel);font-family:Georgia,'EB Garamond',serif;overflow:hidden;-webkit-text-size-adjust:100%}
+.chip{border:0;border-radius:999px;padding:9px 15px;background:#f3efe61f;color:var(--papel);font:600 14px Georgia,serif;cursor:pointer;box-shadow:0 1px 6px #0004;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;touch-action:manipulation}
+.chip[aria-pressed=false]{opacity:.7}
+.sair{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;z-index:9999}
+.pdf{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:50}
+#palco{position:absolute;inset:calc(62px + env(safe-area-inset-top)) 8px calc(112px + env(safe-area-inset-bottom)) 8px;display:flex;align-items:center;justify-content:center}
+#livro{margin:0 auto}
+footer{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;gap:18px;z-index:20}
+.nav{width:46px;height:46px;border-radius:50%;border:0;background:#f3efe6;color:var(--noite);font:600 24px Georgia;cursor:pointer;box-shadow:0 2px 10px #0006}
+.barra{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:nowrap;z-index:21;padding:0 8px}
+.som{white-space:nowrap}
+#extras{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
+#extras::-webkit-scrollbar{display:none}
+@media(max-width:560px){.barra:has(#extras:not(:empty)) .som span{display:none}.barra:has(#extras:not(:empty)) .som{padding:9px 12px}}
+.page{background:var(--papel);overflow:hidden}
+.pg{position:relative;width:100%;height:100%;overflow:hidden;background:var(--papel)}
+.pg>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.lk{position:absolute;display:block;z-index:4;border-radius:8px}
+.pauta{position:absolute;z-index:5;border:0;background:transparent;cursor:pointer;border-radius:10px;padding:0}
+.pauta::after{content:'♪ toque';position:absolute;right:-2%;top:-14%;font:italic 600 calc(var(--fs,14px)*.8) Georgia;color:#8f6d2a;opacity:.85}
+.pauta.tocando{background:#c9a45c22;box-shadow:0 0 0 2px #c9a45c66}
+.nota-furo{position:absolute;z-index:6;border:0;background:transparent;border-radius:50%;cursor:pointer;padding:0}
+.nota-furo.acesa{background:radial-gradient(circle,#c9a45c88,#c9a45c00 70%)}
+.faixa{display:flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:5px 13px 5px 5px;background:var(--ouro);color:var(--noite);font:700 13px Georgia;cursor:pointer;box-shadow:0 2px 8px #0005;touch-action:manipulation;text-align:left;white-space:nowrap;min-height:42px;flex:none}
+.faixa i{width:32px;height:32px;border-radius:50%;background:var(--noite);color:var(--ouro);display:grid;place-items:center;font-style:normal;font-size:1.05em}
+.faixa.tocando i{animation:pulsa 1.1s ease-in-out infinite}
+@keyframes pulsa{50%{transform:scale(1.12)}}
+.compartilhar{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);z-index:6;border:0;border-radius:999px;padding:.6em 1.3em;background:var(--ouro);color:var(--noite);font:700 calc(var(--fs,14px)*1.1) Georgia;cursor:pointer;box-shadow:0 3px 12px #0005;white-space:nowrap;touch-action:manipulation}
+.legenda{position:fixed;left:50%;bottom:calc(116px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#121833e6;color:#f3ead6;padding:7px 14px;border-radius:999px;font:italic 14px Georgia;z-index:30;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.legenda.on{opacity:1}
+.dica{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);background:#121833e6;color:#f3ead6;padding:8px 14px;border-radius:999px;font:14px Georgia;z-index:30;transition:opacity .6s;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.faixa.tocando i{animation:none}}
+</style>
+</head>
+<body>
+<a class="chip sair" id="sair" href="/#literatura" aria-label="Sair do livro">✕ Sair</a>
+<a class="chip pdf" href="O_Banquete_das_Respostas.pdf" target="_blank" rel="noopener" aria-label="Baixar o livro em PDF">PDF</a>
+<div id="palco"><div id="livro"></div></div>
+<div class="barra"><button class="chip som" id="bt-som" aria-pressed="false">🔈 <span>Som desligado</span></button><div id="extras"></div></div>
+<footer>
+  <button class="nav" id="ant" aria-label="Página anterior">‹</button>
+  <button class="nav" id="prox" aria-label="Próxima página">›</button>
+</footer>
+<div class="legenda" id="legenda" aria-live="polite"></div>
+<div class="dica" id="dica">Toque na pauta ♪ para ouvir a flauta</div>
+
+<script src="/vendor/page-flip.browser.js"></script>
+<script>
+/* O Banquete das Respostas · livro digital (v1): as páginas do livro, os links e os sons do lote 1.
+   Regra da casa: nenhum som toca sozinho; tudo vem do álbum 35, Respostas Geniais. */
+const N=99;
+const S=f=>'sons/'+f+'.mp3';
+const CHEGADA=['flauta-re','flauta-fa','flauta-sol','flauta-la'], RESOLVE=['flauta-re','flauta-fas','flauta-sol','flauta-la','flauta-re-agudo'];
+// sons por página (número da página do PDF)
+const PAUTA={3:{seq:['motivo-3501'],leg:'(o motivo ao piano: ré · fá · sol · lá)'},
+  11:{seq:CHEGADA,leg:'(a flauta de osso: ré · fá · sol · lá, e o quinto furo mudo)',furos:1},
+  80:{seq:RESOLVE,leg:'(o quinto furo soa: ré · fá# · sol · lá · ré)'}};
+const BOTOES={
+  2:[['flauta-re','A flauta','(uma nota da flauta de osso)']],
+  13:[['refrao-3501','01 O Bloco','(refrão de O Bloco)'],['refrao-3502','02 A Flauta de Osso','(refrão de A Flauta de Osso)']],
+  79:[['g21-piano-3524','O piano de Casals','(o piano da manhã)']],
+  83:[['refrao-3524','24 O Que Sobra','(refrão de O Que Sobra)'],['resolucao-3524','O pouso','(o pouso no ré)']],
+  84:[['resolucao-3524','A flauta','(ré · fá# · sol · lá · ré, bem baixinho)']]};
+let MAPA=null;
+
+function paginaHTML(i){
+  const n=i+1,m=MAPA.pags[i]||{l:[],pauta:[]};
+  const pc=(b)=>`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%`;
+  let h=`<div class="pg"><img src="img/p${String(n).padStart(2,'0')}.webp" alt="Página ${n} de O Banquete das Respostas" ${i<4?'':'loading="lazy"'} draggable="false">`;
+  for(const l of m.l){const a=l[4];
+    if(a.u){const u=a.u.replace(/^https?:\/\/(www\.)?lidomar\.(art|me)/,'');h+=`<a class="lk" style="${pc(l)}" href="${u.startsWith('/')||u.startsWith('#')?(u.startsWith('#')?'/'+u:u):a.u}" ${u===a.u?'target="_blank" rel="noopener"':''} aria-label="Abrir no site"></a>`}
+    else if(a.p)h+=`<a class="lk" style="${pc(l)}" href="#" data-pag="${a.p}" aria-label="Ir para a página ${a.p}"></a>`}
+  (m.pauta||[]).forEach(b=>{const cfg=PAUTA[n]||{seq:CHEGADA,leg:'(a flauta de osso: ré · fá · sol · lá, sem resolver)'};
+    h+=`<button class="pauta" style="${pc(b)}" data-seq="${cfg.seq.join(',')}" data-leg="${cfg.leg}" aria-label="Tocar a pauta"></button>`;
+    if(cfg.furos){[41.9,48.2,54.5,61.2].forEach((x,k)=>{h+=`<button class="nota-furo" style="left:${x-3}%;top:${b[1]+b[3]*.15}%;width:6%;height:${b[3]*.6}%" data-seq="${CHEGADA[k]}" data-leg="(furo ${k+1}: ${['ré','fá','sol','lá'][k]})" aria-label="Furo ${k+1}"></button>`})}});
+  if(n===N)h+=`<button class="compartilhar" data-compartilhar>Compartilhar o livro</button>`;
+  return h+'</div>';
+}
+
+// ---- som: desligado até o primeiro toque; depois, a escolha do leitor ----
+let som=false,escolheu=false;try{const v=localStorage.getItem('banquete-som');if(v!==null){escolheu=true;som=v==='1'}}catch(e){}
+const leg=document.getElementById('legenda');let tLeg;
+function legenda(t){if(!t)return;leg.textContent=t;leg.classList.add('on');clearTimeout(tLeg);tLeg=setTimeout(()=>leg.classList.remove('on'),2600)}
+const tocando=new Set();let fila=[],botao=null;
+function paraTudo(){fila.forEach(clearTimeout);fila=[];tocando.forEach(a=>{a.pause()});tocando.clear();if(botao)botao.classList.remove('tocando');botao=null}
+function soa(f,vol=1){const a=new Audio(S(f));a.volume=vol;tocando.add(a);a.addEventListener('ended',()=>tocando.delete(a));a.play().catch(()=>{});return a}
+function tocaSeq(el){
+  if(botao===el){paraTudo();return}
+  paraTudo();if(!som){ligaSom(true)}
+  const seq=el.dataset.seq.split(',');botao=el;el.classList.add('tocando');legenda(el.dataset.leg);
+  if(seq.length===1){const a=soa(seq[0]);a.addEventListener('ended',()=>{if(botao===el){el.classList.remove('tocando');botao=null}});return}
+  seq.forEach((f,k)=>fila.push(setTimeout(()=>{soa(f);if(k===seq.length-1)fila.push(setTimeout(()=>{if(botao===el){el.classList.remove('tocando');botao=null}},1800))},k*620)));
+  if(el.classList.contains('pauta')&&el.closest('.pg')&&PAUTA[11]&&el.dataset.seq===CHEGADA.join(','))fila.push(setTimeout(()=>legenda('(o quinto furo fica mudo)'),seq.length*620+400));
+}
+function ligaSom(on){som=on;escolheu=true;const b=document.getElementById('bt-som');b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=on?'Som ligado':'Som desligado';b.firstChild.textContent=on?'🔊 ':'🔈 ';try{localStorage.setItem('banquete-som',on?'1':'0')}catch(e){}if(!on)paraTudo()}
+document.getElementById('bt-som').onclick=()=>ligaSom(!som);
+// primeiro toque no livro liga o som (se o leitor ainda não escolheu)
+addEventListener('pointerdown',e=>{if(!escolheu&&!e.target.closest('#sair,#bt-som'))ligaSom(true)},{capture:true,once:true});
+function virada(i){if(!som)return;const n=i+1;if(n===84){soa('resolucao-3524',.45);legenda('(ré · fá# · sol · lá · ré, bem baixinho)');return}soa('motivo-virada-3501',.3)}
+
+// ---- compartilhar ----
+const SH={title:'O Banquete das Respostas · Lidomar',url:'https://lidomar.art/literatura/banquete-das-respostas/',
+ text:"O Banquete das Respostas, de Lidomar.\n\nUma jovem escultora está prestes a desistir. Na noite em que pensa largar tudo, recebe um convite sem remetente: traga a sua pergunta. À mesa estão Michelangelo, Monet, Beethoven, Hokusai, Nise da Silveira e outros mestres que nunca se encontraram.\n\nUm livro para ler, tocar e ouvir, com a música do álbum Respostas Geniais. E há um lugar posto para você.\n\nLeia aqui:"};
+async function compartilha(){try{if(navigator.share){await navigator.share(SH);return}}catch(e){if(e&&e.name==='AbortError')return}
+  const t=SH.text+' '+SH.url;try{await navigator.clipboard.writeText(t)}catch(e){}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
+
+// toques em botões e links não viram a página
+['pointerdown','mousedown','touchstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('#sair'))return;if(e.target.closest('#palco button, #palco a, #extras button'))e.stopPropagation()},{capture:true,passive:true}));
+document.addEventListener('click',e=>{
+  if(e.target.closest('#sair'))return;
+  if(e.target.closest('[data-compartilhar]')){e.preventDefault();e.stopPropagation();compartilha();return}
+  const p=e.target.closest('[data-pag]');if(p){e.preventDefault();e.stopPropagation();vaiPara(+p.dataset.pag-1);return}
+  const s=e.target.closest('[data-seq]');if(s){e.preventDefault();e.stopPropagation();tocaSeq(s);esconde();return}
+  if(e.target.closest('#palco a.lk')){e.stopPropagation();paraTudo()}
+},true);
+
+// ---- folhear ----
+let livro=null,atual=0;try{const q=new URLSearchParams(location.search).get('p');if(q)atual=Math.max(0,Math.min(N-1,+q-1))}catch(e){}
+function tamanho(){
+  const r=document.getElementById('palco').getBoundingClientRect(),prop=MAPA.w/MAPA.h;
+  let h=r.height,w=Math.floor(h*prop);
+  const duplo=r.width>=w*2+16;
+  if(!duplo&&w>r.width){w=Math.floor(r.width);h=Math.floor(w/prop)}
+  document.documentElement.style.setProperty('--fs',Math.max(11,Math.round(w*.036))+'px');
+  return[w,Math.floor(h)];
+}
+function montaLivro(){
+  if(livro){try{atual=livro.getCurrentPageIndex();livro.destroy()}catch(e){}livro=null;document.getElementById('palco').innerHTML='<div id="livro"></div>'}
+  const el=document.getElementById('livro');
+  for(let i=0;i<N;i++){const d=document.createElement('div');d.className='page';if(i===0||i===N-1)d.dataset.density='hard';d.innerHTML=paginaHTML(i);el.appendChild(d)}
+  const [w,h]=tamanho();
+  livro=new St.PageFlip(el,{width:w,height:h,size:'fixed',showCover:true,usePortrait:true,maxShadowOpacity:.35,mobileScrollSupport:false,clickEventForward:true,disableFlipByClick:true,flippingTime:750,startPage:atual});
+  livro.loadFromHTML(el.querySelectorAll('.page'));
+  livro.on('flip',e=>{atual=e.data;paraTudo();virada(e.data);extras()});
+  livro.on('changeOrientation',extras);extras();
+}
+// botões de som da(s) página(s) à vista, fora da página para não cobrir o texto
+function extras(){if(!livro)return;const i=livro.getCurrentPageIndex(),ret=livro.getOrientation()==='portrait';
+  const vis=ret||i===0?[i]:(i%2?[i,i+1]:[i-1,i]);
+  document.getElementById('extras').innerHTML=vis.flatMap(k=>BOTOES[k+1]||[]).map(([f,r,l])=>`<button class="faixa" data-seq="${f}" data-leg="${l}"><i aria-hidden="true">♪</i>${r}</button>`).join('')}
+function vaiPara(i){if(!livro)return;i=Math.max(0,Math.min(N-1,i));livro.turnToPage(i);atual=i;extras()}
+function volta(){if(!livro)return;const i=livro.getCurrentPageIndex();if(i<=0)return;
+  if(livro.getOrientation()==='portrait'){const pal=document.getElementById('palco');pal.style.transition='opacity .18s';pal.style.opacity=0;
+    setTimeout(()=>{livro.turnToPage(i-1);atual=i-1;paraTudo();virada(i-1);extras();pal.style.opacity=1},180)}
+  else livro.flipPrev()}
+// clique na página: na página dupla, a da direita avança e a da esquerda volta
+let ini=null;document.getElementById('palco').addEventListener('pointerdown',e=>{ini=[e.clientX,e.clientY,Date.now()]},true);
+document.getElementById('palco').addEventListener('click',e=>{
+  if(!livro||e.target.closest('button,a'))return;
+  if(ini&&(Math.hypot(e.clientX-ini[0],e.clientY-ini[1])>10||Date.now()-ini[2]>600))return;
+  const r=document.querySelector('#palco .stf__parent,#livro')?.getBoundingClientRect();if(!r)return;
+  const x=(e.clientX-r.left)/r.width;
+  if(livro.getOrientation()==='portrait'){if(x>.35)livro.flipNext();else volta();return}
+  const i=livro.getCurrentPageIndex();
+  if(i===0){if(x>.5)livro.flipNext();return}
+  if(x>.5)livro.flipNext();else volta();
+});
+document.getElementById('ant').onclick=volta;
+document.getElementById('prox').onclick=()=>livro&&livro.flipNext();
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')livro&&livro.flipNext();else if(e.key==='ArrowLeft')volta()});
+// Sair: link de verdade; no toque do celular vai direto
+document.getElementById('sair').addEventListener('touchend',e=>{e.preventDefault();location.href='/#literatura'},{passive:false});
+const dica=document.getElementById('dica');function esconde(){dica.style.opacity=0}setTimeout(esconde,6000);
+let rt,larg=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(innerWidth-larg)>40||!matchMedia('(pointer:coarse)').matches){larg=innerWidth;montaLivro()}},300)});
+ligaSom(som);escolheu=(()=>{try{return localStorage.getItem('banquete-som')!==null}catch(e){return false}})();
+fetch('mapa.json').then(r=>r.json()).then(m=>{MAPA=m;montaLivro()});
+</script>
+</body>
+</html>

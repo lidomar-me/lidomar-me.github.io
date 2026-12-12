@@ -69,7 +69,7 @@ export async function catalogo(env, request) {
   const capa = a => a.capaUrl ? { grande: abs(a.capaUrl), pequena: abs(a.capaUrl) } : a.capa ? { grande: abs(a.capa + '-720.webp'), pequena: abs(a.capa + '-320.webp') } : null;
   const albRes = a => ({ slug: a.slug, titulo: a.titulo, subtitulo: a.sub || null, tipo: a.rotulo || 'Álbum', ano: a.ano || null, status: a.status, coletanea: a.coletanea || null, faixas: a.faixas.length, capa: capa(a), pagina: ORIGEM + '/#a-' + a.slug });
   const faixa = (a, t) => {
-    const pub = a.status === 'publicado' && !!t.audio, comp = pub && !!t.completa;
+    const pub = (a.status === 'publicado' || !!t.antecipada) && !!t.audio, comp = pub && !!t.completa;
     const cf = (CAD[a.slug] || {})[t.n];
     return {
       id: a.slug + ':' + t.n, numero: t.n, titulo: t.title, artista: 'Lidomar',
