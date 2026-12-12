@@ -315,7 +315,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612122028', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612122040', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -455,9 +455,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612122028').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612122040').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612122028'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612122040'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -595,7 +595,22 @@ function tocaDia() {
 }
 function alterna() {
   if (!P.iniciou) return tocaDia();
-  if (au.paused) { const p = au.play(); if (p) p.catch(() => {}); } else pausa();
+  if (au.paused) { if (reanima('play')) return; const p = au.play(); if (p) p.catch(() => {}); } else pausa();
+}
+/* Áudio "morto": com o app parado muito tempo (ou sem internet), o iPhone fecha o fluxo e o player fica sem fonte
+   (networkState 3). Dar play nele não faz nada. Refaz a fonte da faixa atual no ponto onde parou. */
+const POSV = { id: null, x: 0 };
+au.addEventListener('timeupdate', () => { const id = atual(), t = tid(id); if (!t || au.paused) return; const x = au.currentTime - OF(t); if (x >= 0 && x < (t.seg || 1e5)) { POSV.id = id; POSV.x = x; } });
+function audioMorto() { return au.networkState === 3 || au.networkState === 0 || !!au.error || (CONT.on && CONT.ms && CONT.ms.readyState === 'closed') || (au.readyState === 0 && !!au.getAttribute('src')); }
+function reanima(motivo) {
+  const id = atual(), t = tid(id); if (!t || !tocavel(t) || !audioMorto()) return false;
+  const x = POSV.id === id ? POSV.x : 0;
+  diag('reanima', motivo + ' id=' + id + ' x=' + x.toFixed(1) + ' rs' + au.readyState + ' ns' + au.networkState + (au.error ? ' err' + au.error.code : '') + (CONT.on ? ' cont ms=' + (CONT.ms && CONT.ms.readyState) : '') + (navigator.onLine === false ? ' sem-rede' : ''));
+  userPause = false; fimGuard = false;
+  if (CONT.on || contPode(t)) { EQJ.reset(); contInicia(t, x); }
+  else { au.src = AUD(t); au.addEventListener('loadedmetadata', () => { try { au.currentTime = OF(t) + x; } catch (e) {} }, { once: true }); }
+  const p = au.play(); if (p) p.catch(() => { pendPlay = true; ui(); });
+  return true;
 }
 function tocaOuAlterna(id) {
   const t = tid(id); if (!tocavel(t)) return;
@@ -905,7 +920,7 @@ function sessao(t) {
     const abs = u => new URL(u, location.href).href;
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'Lidomar', album: nomeA(t.a),
       artwork: (src => [{ src, sizes: '540x540', type: /\.jpe?g/.test(src) ? 'image/jpeg' : /^data:image\/svg/.test(src) ? 'image/svg+xml' : 'image/webp' }])(abs(art(t, 540))) });
-    const h = { play: () => { intReg('ms-play'); const pr = au.play(); if (pr) pr.catch(e => intReg('ms-play-recusado ' + ((e && e.name) || ''))); }, pause: () => { intIni('ms-pause'); pausa(); msPausaEm = Date.now(); }, stop: () => { intIni('ms-stop'); pausa(); }, previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
+    const h = { play: () => { intReg('ms-play'); if (reanima('ms-play')) return; const pr = au.play(); if (pr) pr.catch(e => intReg('ms-play-recusado ' + ((e && e.name) || ''))); }, pause: () => { intIni('ms-pause'); pausa(); msPausaEm = Date.now(); }, stop: () => { intIni('ms-stop'); pausa(); }, previoustrack: anterior, nexttrack: () => proxima(), seekto: e => { au.currentTime = OF(t) + e.seekTime; } };
     for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch (e) {} }
   } catch (e) {}
 }
@@ -3083,7 +3098,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612122028');
+    const w = new Worker('mp3w.js?v=202612122040');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3363,7 +3378,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612122028' }).src.replace(/app\.js/, 'mp3s.js?v=202612122028'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612122040' }).src.replace(/app\.js/, 'mp3s.js?v=202612122040'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
