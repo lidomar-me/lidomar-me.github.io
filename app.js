@@ -433,7 +433,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612121729'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612121947'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -799,6 +799,18 @@ try {
     else { intReg('sessao-' + sess.state); if (interrompido) { interrompido = false; destrava('sessao-' + sess.state); } }
   });
 } catch (e) {}
+/* Fechar o app com música tocando: o sistema pausa o áudio ao fechar, e a retomada automática (abaixo) não pode
+   religar a música num app que já foi fechado — antes, ela voltava a tocar e só parava pelo bloqueio de tela. */
+let FECHADO = false;
+function fechaTudo(motivo) {
+  if (FECHADO) return; FECHADO = true; userPause = true; pendPlay = false;
+  try { diag('fechou', motivo + (au.paused ? ' pausado' : ' tocando') + ' t=' + au.currentTime.toFixed(0)); } catch (e) {}
+  try { au.pause(); } catch (e) {}
+  try { if ('mediaSession' in navigator) { navigator.mediaSession.playbackState = 'none'; navigator.mediaSession.metadata = null; } } catch (e) {}
+}
+addEventListener('pagehide', e => { if (!e.persisted) fechaTudo('pagehide'); });
+document.addEventListener('freeze', () => fechaTudo('freeze'));
+addEventListener('pageshow', e => { if (e.persisted) FECHADO = false; });
 /* Retomada automática fora do app: Bluetooth (carro ligando ou desligando), fim de ligação, fim do ditado.
    Depois de uma pausa que não veio do ouvinte, tenta voltar algumas vezes nos minutos seguintes, mas nunca
    enquanto o sistema ainda segura o áudio (ligação ou ditado em andamento), para não cortar o ditado. */
@@ -808,7 +820,7 @@ try {
   let ext0 = 0, extTs = [];
   const segura = () => { try { return !!(sess && sess.state === 'interrupted'); } catch (e) { return false; } };
   const tenta = motivo => {
-    if (!ext0 || userPause || !au.paused || au.ended || !P.iniciou) return;
+    if (!ext0 || FECHADO || userPause || !au.paused || au.ended || !P.iniciou) return;
     if (Date.now() - ext0 > 20 * 60e3) { ext0 = 0; return; }
     if (segura()) return;
     intReg('auto-tenta ' + motivo);
@@ -3034,7 +3046,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612121729');
+    const w = new Worker('mp3w.js?v=202612121947');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
