@@ -433,7 +433,7 @@ const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612121947'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
+  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612121959'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
   return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
@@ -712,7 +712,7 @@ function recupera(motivo) {
   const id = atual(), t = tid(id); if (!t || !au.src) return;
   if (document.hidden) { pendRec = true; return; }
   if (CONT.on) { contDesiste(t, 'media error ' + (au.error ? au.error.code + ' ' + (au.error.message || '') : '')); return; }
-  if (Date.now() - ultRec < 4000 || falhas >= 3) { if (motivo === 'error') toast('Não foi possível carregar esta faixa.'); return; }
+  if (Date.now() - ultRec < 4000 || falhas >= 3) { if (motivo === 'error') toast(navigator.onLine === false && !OFFS.has(atual()) ? 'Sem internet: esta faixa não está baixada.' : 'Não foi possível carregar esta faixa.'); return; }
   falhas++; ultRec = Date.now();
   const pos = au.currentTime, src = au.getAttribute('src');
   au.src = src; au.addEventListener('loadedmetadata', () => { try { au.currentTime = pos; } catch (e) {} }, { once: true });
@@ -3046,7 +3046,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612121947');
+    const w = new Worker('mp3w.js?v=202612121959');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3325,7 +3325,8 @@ document.addEventListener('click', e => {
 // o app passa a abrir e tocar o que foi baixado mesmo sem internet
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
-    const urls = ['/', ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js' }).src.replace(/app\.js/, 'mp3s.js'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
