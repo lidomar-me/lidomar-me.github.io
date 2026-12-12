@@ -300,7 +300,24 @@ const diagJa = new Set();
 function diag(onde, err) {   // envia o erro técnico (sem dados pessoais) para diagnóstico
   const msg = typeof err === 'string' ? err.slice(0, 3800) : (err && (err.name || err.message) ? (err.name || '') + ': ' + (err.message || '') + ' | ' : '') + String((err && err.stack) || err).slice(0, 700) + (au.error ? ' | media ' + au.error.code + ' ' + (au.error.message || '') : '') + (CONT.ms ? ' | ms ' + CONT.ms.readyState : ''), k = onde + msg;
   if (diagJa.has(k) || diagJa.size > 8) return; diagJa.add(k);
-  try { fetch('/api/diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ onde, msg }) }); } catch (e) {}
+  diagEnvia({ onde, msg: (navigator.onLine === false ? '[sem rede] ' : '') + msg, em: new Date().toISOString() });
+}
+// sem internet o diagnóstico fica guardado no aparelho e vai quando a rede voltar
+function diagEnvia(x) {
+  const guarda = () => { try { const f = store.get('diagFila', []); f.push(x); store.set('diagFila', f.slice(-15)); } catch (e) {} };
+  if (navigator.onLine === false) return guarda();
+  try { fetch('/api/diag', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ onde: x.onde, msg: (x.em ? '(' + x.em + ') ' : '') + x.msg }) }).then(r => { if (!r.ok) guarda(); }, guarda); } catch (e) { guarda(); }
+}
+function diagEsvazia() { if (navigator.onLine === false) return; const f = store.get('diagFila', []); if (!f.length) return; store.set('diagFila', []); f.forEach(diagEnvia); }
+addEventListener('online', () => setTimeout(diagEsvazia, 2000)); setTimeout(diagEsvazia, 5000);
+// detalhes quando uma faixa não carrega sem internet (para achar o que faltou no aparelho)
+async function diagOff(onde, t) {
+  try {
+    const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
+    const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612122007', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
+  } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
 const contSeg = t => { const g = t && CONT.on ? CONT.segs.get(t.id) : null; return g && !g.pend ? g : null; };
 const OF = t => { const g = contSeg(t); return g ? g.ini : (t && t.of) || 0; };
@@ -386,6 +403,7 @@ function contInicia(t, desde = 0) {
 }
 function contDesiste(t, motivo) {   // se o navegador recusar o fluxo contínuo, volta ao modo normal no mesmo ponto
   if (motivo) diag('continuo', motivo);
+  if (navigator.onLine === false) diagOff('off-continuo', t);
   const pos = t && CONT.on ? Math.max(0, au.currentTime - OF(t)) : 0, tocava = !au.paused;
   contFecha(); window.__semContinuo = true;
   if (t && au.dataset.id === t.id) {
@@ -432,9 +450,18 @@ const RATE = 44100, ENC_ATRASO = 1105 / RATE;
 const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
 let decCtx = null;
 const ENC = { w: null, seq: 0, pend: new Map() };
+// O codificador roda num Worker. No iPhone, o Worker e o importScripts dele podem não passar pelo sw.js:
+// sem internet, não carregariam. Por isso o código é lido pela página (que passa pelo sw.js e acha a cópia
+// guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
+async function criaEnc() {
+  try {
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612122007').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
+  } catch (e) { return new Worker('mp3s.js?v=202612122007'); }
+}
 function encoda(L, R, novo) {
-  if (!ENC.w) { ENC.w = new Worker('mp3s.js?v=202612121959'); ENC.w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; }
-  return new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); ENC.w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); });
+  if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
+  return ENC.p.then(w => new Promise(ok => { const id = ++ENC.seq; ENC.pend.set(id, ok); w.postMessage({ id, L, R, novo }, [L.buffer, R.buffer]); }));
 }
 async function pcmQuadros(X, k0, k1) {   // PCM dos quadros [k0, k1), com quadros extras antes para o decodificador aquecer
   const a = Math.max(0, k0 - 4), b = Math.min(X.Q.offs.length, k1 + 2);
@@ -708,10 +735,19 @@ au.addEventListener('seeking', () => { if (mixT && !mixando && au.currentTime - 
 // Recuperação de falha de carregamento. Com o app em segundo plano (iPhone e Android) não recarrega nada:
 // recarregar o áudio ali faz o sistema bloquear a volta do som. Espera o usuário voltar ao app.
 let falhas = 0, ultRec = 0, pendRec = false, pendPlay = false;
+const OFFB = { tentou: new Set(), url: null };
+async function offBlob(t) {
+  try { const u = new URL(t.audio, location.href), r = await caches.match(u.origin + u.pathname, { cacheName: 'lido-off' }); if (!r) return null;
+    if (OFFB.url) URL.revokeObjectURL(OFFB.url); OFFB.url = URL.createObjectURL(await r.blob()); return OFFB.url; } catch (e) { return null; }
+}
+au.addEventListener('playing', () => { OFFB.tentou.clear(); });
 function recupera(motivo) {
   const id = atual(), t = tid(id); if (!t || !au.src) return;
   if (document.hidden) { pendRec = true; return; }
   if (CONT.on) { contDesiste(t, 'media error ' + (au.error ? au.error.code + ' ' + (au.error.message || '') : '')); return; }
+  if (navigator.onLine === false) diagOff('off-falha', t);
+  // sem internet, faixa baixada: o player do iPhone pode não pedir o arquivo ao sw.js; entrega o arquivo guardado direto
+  if (OFFS.has(id) && !String(au.src).startsWith('blob:') && !OFFB.tentou.has(id)) { OFFB.tentou.add(id); offBlob(t).then(u => { if (!u || atual() !== id) return; const pos = au.currentTime; au.src = u; au.addEventListener('loadedmetadata', () => { try { au.currentTime = pos; } catch (e) {} }, { once: true }); const pr = au.play(); if (pr) pr.catch(() => {}); }); return; }
   if (Date.now() - ultRec < 4000 || falhas >= 3) { if (motivo === 'error') toast(navigator.onLine === false && !OFFS.has(atual()) ? 'Sem internet: esta faixa não está baixada.' : 'Não foi possível carregar esta faixa.'); return; }
   falhas++; ultRec = Date.now();
   const pos = au.currentTime, src = au.getAttribute('src');
@@ -750,7 +786,7 @@ function relanca(motivo) {   // o mesmo que o ouvinte apertar pausa e play — s
   const pr = au.play(); if (pr) pr.then(() => { pendPlay = false; diag('volta-ok', motivo); }).catch(recusou);
 }
 let avisoPend = false;
-function avisaVolta() { avisoPend = false; if (au.paused && !userPause) toast('A música parou com a ligação.', { rot: 'Continuar', fn: alterna }); }
+function avisaVolta() { avisoPend = false; if (au.readyState === 0 || au.error || navigator.onLine === false) return; if (au.paused && !userPause) toast('A música parou com a ligação.', { rot: 'Continuar', fn: alterna }); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && avisoPend) setTimeout(avisaVolta, 600); });
 function destrava(motivo) {
   if (userPause || !P.iniciou) return;
@@ -3046,7 +3082,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612121959');
+    const w = new Worker('mp3w.js?v=202612122007');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3326,7 +3362,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js' }).src.replace(/app\.js/, 'mp3s.js'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612122007' }).src.replace(/app\.js/, 'mp3s.js?v=202612122007'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
