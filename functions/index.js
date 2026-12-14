@@ -37,7 +37,7 @@ function textoInicio(D) {
 function ldAlbum(D, a, img) {
   const fx = a.faixas || [];
   return ld({ '@context': 'https://schema.org', '@type': 'MusicAlbum', '@id': `${SITE}/?a=${a.slug}`, name: a.titulo, alternativeHeadline: a.sub || undefined, url: `${SITE}/?a=${a.slug}`,
-    image: img, description: (a.desc || '').slice(0, 500) || undefined, datePublished: a.ano ? String(a.ano) : undefined, inLanguage: 'pt-BR', albumProductionType: 'https://schema.org/StudioAlbum',
+    image: img, description: (a.desc || '').slice(0, 500) || undefined, datePublished: a.ano ? String(a.ano) : undefined, genre: (a.seo && a.seo.g) || undefined, inLanguage: 'pt-BR', albumProductionType: 'https://schema.org/StudioAlbum',
     byArtist: artista(D), numTracks: fx.length, sameAs: (a.links || []).map(l => l[1]).filter(u => /^https:/.test(u)),
     track: { '@type': 'ItemList', numberOfItems: fx.length, itemListElement: fx.map((t, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'MusicRecording', name: t.title, duration: t.seg ? iso(t.seg) : undefined, byArtist: { '@id': SITE + '/#artista' }, inAlbum: { '@id': `${SITE}/?a=${a.slug}` } } })) } });
 }
@@ -93,7 +93,7 @@ async function principal({ request, env, next }) {
     }
     const a = (D.albuns || []).find(x => x.slug === slug && (x.status === 'publicado' || x.status === 'em-breve'));
     if (!a) return new HTMLRewriter().on('head', { element: e => e.append(canon(`${SITE}/`), { html: true }) }).transform(res);
-    const titulo = `Lidomar · ${a.titulo}`, desc = a.slug === 'parabolas' ? 'Doze canções inspiradas nas parábolas de Jesus, com Caderno da Obra.' : ([a.sub, a.desc].filter(Boolean).join(' · ').slice(0, 160) || 'Álbum de Lidomar') + (a.status === 'publicado' ? ` · ${a.faixas.length} faixas para ouvir no site.` : ' · Lançamento em breve, com o Caderno da Obra já no site.');
+    const sx = a.seo || {}, titulo = sx.t || `Lidomar · ${a.titulo}`, desc = sx.d ? sx.d + (a.status !== 'publicado' && !/breve/.test(sx.d) ? ' Lançamento em breve.' : '') : a.slug === 'parabolas' ? 'Doze canções inspiradas nas parábolas de Jesus, com Caderno da Obra.' : ([a.sub, a.desc].filter(Boolean).join(' · ').slice(0, 160) || 'Álbum de Lidomar') + (a.status === 'publicado' ? ` · ${a.faixas.length} faixas para ouvir no site.` : ' · Lançamento em breve, com o Caderno da Obra já no site.');
     // capa: a enviada pelo painel; senão a imagem de prévia do repositório; senão Parábolas
     const ed = ((alb && alb.edit) || {})[a.slug] || {};
     let img = /^\/_blob\/[\w.-]+$/.test(ed.capa || '') ? url.origin + ed.capa : `${url.origin}/img/og/${a.slug}.jpg`;
@@ -101,6 +101,7 @@ async function principal({ request, env, next }) {
     const link = `${url.origin}/?a=${a.slug}`;
     const tags = canon(`${SITE}/?a=${a.slug}`) + ldAlbum(D, a, img) + `<meta property="og:type" content="music.album"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${esc(link)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
     return new HTMLRewriter()
+      .on('title', { element: e => e.setInnerContent(titulo) })
       .on('meta[property="og:title"]', { element: e => e.setAttribute('content', titulo) })
       .on('meta[property="og:image"]', { element: e => e.setAttribute('content', img) })
       .on('meta[name="description"]', { element: e => e.setAttribute('content', desc) })
