@@ -240,7 +240,7 @@ def guia():
 def capa():
     return ('<section class="lp p-capa" id="capa" data-parte="capa">'
             '<figure class="capa-img"><img src="img/04-capa-terra-seca.webp" alt="Aquarela: a terra seca e rachada de um campo à beira do Mar da Galileia, com uma oliveira antiga e uma única semente no chão" width="1374" height="1145" fetchpriority="high" draggable="false"></figure>'
-            '<h1 class="capa-tit"><span>O Ano do</span><span>Semeador</span><small>um almanaque das Parábolas</small></h1>'
+            '<h1 class="capa-tit"><span>O Ano do</span> <span>Semeador</span> <small>um almanaque das Parábolas</small></h1>'
             '<p class="capa-autor">Lidomar</p>'
             '<p class="capa-bt">' + pill('O_Ano_do_Semeador.pdf?v=1', 'Baixar PDF', ic='↓', cls='pdf') + '<button class="pill mini continuar" type="button" hidden>Continuar</button></p>'
             '</section>')
