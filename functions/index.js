@@ -11,6 +11,39 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let
 const SITE = 'https://lidomar.art';
 const canon = u => `<link rel="canonical" href="${u}">`;
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// Dados estruturados (schema.org) e um resumo em texto na página, para buscadores que não rodam o app.
+// O app substitui o resumo pelo conteúdo completo assim que carrega (é o mesmo conteúdo, só que simples).
+const iso = s => { s = Math.round(+s || 0); return `PT${Math.floor(s / 60)}M${s % 60}S`; };
+const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+const capaDe = a => a.capa ? `${SITE}/${a.capa}-720.webp` : `${SITE}/img/og/${a.slug}.jpg`;
+function artista(D) {
+  const ar = D.artista || {}, pub = (D.albuns || []).find(a => a.status === 'publicado' && (a.links || []).length);
+  return { '@type': 'MusicGroup', '@id': SITE + '/#artista', name: ar.nome || 'Lidomar', url: SITE + '/', genre: ['Música brasileira', 'Álbum conceitual'],
+    description: (ar.bio || [])[0] || undefined, sameAs: pub ? pub.links.map(l => l[1]).filter(u => /^https:/.test(u) && /artist|channel/.test(u)) : undefined };
+}
+function ldInicio(D) {
+  const pub = (D.albuns || []).filter(a => a.status === 'publicado');
+  return ld({ '@context': 'https://schema.org', '@graph': [
+    { '@type': 'WebSite', '@id': SITE + '/#site', name: 'Lidomar · Música, arte e livros', url: SITE + '/', inLanguage: 'pt-BR', publisher: { '@id': SITE + '/#artista' } },
+    { ...artista(D), album: pub.map(a => ({ '@type': 'MusicAlbum', name: a.titulo, url: `${SITE}/?a=${a.slug}` })) },
+    ...(D.livros || []).map(l => ({ '@type': 'Book', name: l.titulo, url: `${SITE}/${l.url}`, author: { '@id': SITE + '/#artista' }, inLanguage: 'pt-BR' }))
+  ] });
+}
+function textoInicio(D) {
+  const pub = (D.albuns || []).filter(a => a.status === 'publicado' || a.status === 'em-breve');
+  return `<div class="ssr"><h1>Lidomar · Música, arte e livros</h1><p>${esc((D.artista && D.artista.bio || [])[0] || '')}</p><h2>Álbuns</h2><ul>${pub.map(a => `<li><a href="/?a=${esc(a.slug)}">${esc(a.titulo)}</a>${a.sub ? ' · ' + esc(a.sub) : ''}</li>`).join('')}</ul><h2>Livros</h2><ul>${(D.livros || []).map(l => `<li><a href="/${esc(l.url)}">${esc(l.titulo)}</a></li>`).join('')}</ul></div>`;
+}
+function ldAlbum(D, a, img) {
+  const fx = a.faixas || [];
+  return ld({ '@context': 'https://schema.org', '@type': 'MusicAlbum', '@id': `${SITE}/?a=${a.slug}`, name: a.titulo, alternativeHeadline: a.sub || undefined, url: `${SITE}/?a=${a.slug}`,
+    image: img, description: (a.desc || '').slice(0, 500) || undefined, datePublished: a.ano ? String(a.ano) : undefined, inLanguage: 'pt-BR', albumProductionType: 'https://schema.org/StudioAlbum',
+    byArtist: artista(D), numTracks: fx.length, sameAs: (a.links || []).map(l => l[1]).filter(u => /^https:/.test(u)),
+    track: { '@type': 'ItemList', numberOfItems: fx.length, itemListElement: fx.map((t, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'MusicRecording', name: t.title, duration: t.seg ? iso(t.seg) : undefined, byArtist: { '@id': SITE + '/#artista' }, inAlbum: { '@id': `${SITE}/?a=${a.slug}` } } })) } });
+}
+function textoAlbum(a) {
+  return `<div class="ssr"><h1>${esc(a.titulo)}</h1>${a.sub ? `<p>${esc(a.sub)}</p>` : ''}<p>Álbum de Lidomar${a.ano ? ', ' + esc(a.ano) : ''} · ${(a.faixas || []).length} faixas${a.status === 'publicado' ? ' para ouvir no site' : ' · lançamento em breve'}.</p>${a.desc ? `<p>${esc(a.desc)}</p>` : ''}<ol>${(a.faixas || []).map(t => `<li>${esc(t.title)}${t.desc ? ' — ' + esc(String(t.desc).slice(0, 200)) : ''}</li>`).join('')}</ol><p><a href="/">Lidomar · Música, arte e livros</a></p></div>`;
+}
 // A página é sempre revalidada, para o navegador e o app instalado pegarem a publicação mais recente.
 export async function onRequestGet(ctx) {
   const r = await principal(ctx);
@@ -49,12 +82,13 @@ async function principal({ request, env, next }) {
       // página inicial: prévia fixa do site (capa de TRAVEL · Open Road), sem depender do álbum do dia
       const titulo = 'Lidomar · Música, arte e livros', desc = 'Álbuns-conceito, arte gráfica, Cadernos da Obra e livros ilustrados para leitura ou degustação de leitura. Um lugar para ir com calma.';
       const img = `${url.origin}/img/og/travel-22-openroad.jpg`;
-      const tags = canon(`${SITE}/`) + `<meta property="og:type" content="website"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${url.origin}/"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
+      const tags = canon(`${SITE}/`) + ldInicio(D) + `<meta property="og:type" content="website"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${url.origin}/"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
       return new HTMLRewriter()
         .on('meta[property="og:title"]', { element: e => e.setAttribute('content', titulo) })
         .on('meta[property="og:image"]', { element: e => e.setAttribute('content', img) })
         .on('meta[name="description"]', { element: e => e.setAttribute('content', desc) })
         .on('head', { element: e => e.append(tags, { html: true }) })
+        .on('main#conteudo', { element: e => e.setInnerContent(textoInicio(D), { html: true }) })
         .transform(res);
     }
     const a = (D.albuns || []).find(x => x.slug === slug && (x.status === 'publicado' || x.status === 'em-breve'));
@@ -65,12 +99,13 @@ async function principal({ request, env, next }) {
     let img = /^\/_blob\/[\w.-]+$/.test(ed.capa || '') ? url.origin + ed.capa : `${url.origin}/img/og/${a.slug}.jpg`;
     if (!ed.capa) { try { const h = await env.ASSETS.fetch(new URL(`/img/og/${a.slug}.jpg`, url)); if (!h.ok || !(h.headers.get('content-type') || '').includes('image')) img = `${url.origin}/img/og/parabolas.jpg`; } catch (e) {} }
     const link = `${url.origin}/?a=${a.slug}`;
-    const tags = canon(`${SITE}/?a=${a.slug}`) + `<meta property="og:type" content="music.album"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${esc(link)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
+    const tags = canon(`${SITE}/?a=${a.slug}`) + ldAlbum(D, a, img) + `<meta property="og:type" content="music.album"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${esc(link)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
     return new HTMLRewriter()
       .on('meta[property="og:title"]', { element: e => e.setAttribute('content', titulo) })
       .on('meta[property="og:image"]', { element: e => e.setAttribute('content', img) })
       .on('meta[name="description"]', { element: e => e.setAttribute('content', desc) })
       .on('head', { element: e => e.append(tags, { html: true }) })
+      .on('main#conteudo', { element: e => e.setInnerContent(textoAlbum(a), { html: true }) })
       .transform(res);
   } catch (e) { return res; }
 }
