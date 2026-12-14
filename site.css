@@ -1402,3 +1402,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .teste-out{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;background:#fff;border:1px solid #d9cdbd;border-radius:12px;padding:12px;margin-top:12px;max-height:none}
 .teste-link{font:500 13px var(--ui);margin-top:10px}.teste-link a{color:var(--destaque)}
 .ssr{max-width:760px;margin:0 auto;padding:24px 18px;font:15px/1.6 var(--ui,system-ui);color:inherit}.ssr h1{font-size:26px}.ssr a{color:inherit}
+/* Literatura: botão secundário do card (Baixar PDF) */
+.lit-pdf{position:absolute;right:18px;bottom:18px;z-index:2;display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--acento,#8a5a2b);color:var(--acento,#8a5a2b);background:var(--cartao,#fffdf8);font:700 14px var(--ui);text-decoration:none}

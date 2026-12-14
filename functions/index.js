@@ -27,12 +27,12 @@ function ldInicio(D) {
   return ld({ '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', '@id': SITE + '/#site', name: 'Lidomar · Música, arte e livros', url: SITE + '/', inLanguage: 'pt-BR', publisher: { '@id': SITE + '/#artista' } },
     { ...artista(D), album: pub.map(a => ({ '@type': 'MusicAlbum', name: a.titulo, url: `${SITE}/?a=${a.slug}` })) },
-    ...(D.livros || []).map(l => ({ '@type': 'Book', name: l.titulo, url: `${SITE}/${l.url}`, author: { '@id': SITE + '/#artista' }, inLanguage: 'pt-BR' }))
+    ...(D.livros || []).map(l => ({ '@type': 'Book', name: l.titulo, url: SITE + '/' + String(l.url).replace(/^\//, ''), author: { '@id': SITE + '/#artista' }, inLanguage: 'pt-BR' }))
   ] });
 }
 function textoInicio(D) {
   const pub = (D.albuns || []).filter(a => a.status === 'publicado' || a.status === 'em-breve');
-  return `<div class="ssr"><h1>Lidomar · Música, arte e livros</h1><p>${esc((D.artista && D.artista.bio || [])[0] || '')}</p><h2>Álbuns</h2><ul>${pub.map(a => `<li><a href="/?a=${esc(a.slug)}">${esc(a.titulo)}</a>${a.sub ? ' · ' + esc(a.sub) : ''}</li>`).join('')}</ul><h2>Livros</h2><ul>${(D.livros || []).map(l => `<li><a href="/${esc(l.url)}">${esc(l.titulo)}</a></li>`).join('')}</ul></div>`;
+  return `<div class="ssr"><h1>Lidomar · Música, arte e livros</h1><p>${esc((D.artista && D.artista.bio || [])[0] || '')}</p><h2>Álbuns</h2><ul>${pub.map(a => `<li><a href="/?a=${esc(a.slug)}">${esc(a.titulo)}</a>${a.sub ? ' · ' + esc(a.sub) : ''}</li>`).join('')}</ul><h2>Livros</h2><ul>${(D.livros || []).map(l => `<li><a href="/${esc(String(l.url).replace(/^\//, ''))}">${esc(l.titulo)}</a></li>`).join('')}</ul></div>`;
 }
 function ldAlbum(D, a, img) {
   const fx = a.faixas || [];
