@@ -145,7 +145,10 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 .sig-nota{text-align:right}
 .signo{border:0;background:none;font:italic 1em var(--gar);color:var(--ocre);text-decoration:underline dotted;cursor:pointer;min-height:44px;padding:0 4px}
 /* elementos dos gestos */
-.g-letra{position:absolute;font:20px var(--fell);color:#5a4a3a;transition:transform 1.3s cubic-bezier(.2,.8,.2,1),opacity 1s,color 1s}
+.g-letra{position:absolute;font:20px/1 var(--fell);color:#6b5a48;background:#efe2c9;border:1px solid #d6bb8c;border-radius:3px;padding:2px 3px;transition:transform 1.2s cubic-bezier(.3,1.25,.4,1),background .8s,border-color .8s,padding .8s,color .8s}
+.g-letra.pousou{background:transparent;border-color:transparent;padding:0;color:var(--tit)}
+.g-alvo{position:absolute;left:0;right:0;top:44px;text-align:center;font:20px/1.5 var(--fell);visibility:hidden;padding:0 6px}
+.g-alvo span{display:inline-block;padding:0}
 .g-linha{position:absolute;left:0;right:0;top:40%;font:1.05em var(--gar);color:var(--tit);opacity:0;transition:opacity 1s .9s}
 .feito .g-linha{opacity:1}
 .g-tecido{position:absolute;top:14px;bottom:14px;width:15%;border-radius:8px;transition:filter .4s,transform .4s;filter:saturate(.35) brightness(.95)}

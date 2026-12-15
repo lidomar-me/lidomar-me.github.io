@@ -477,12 +477,26 @@ function arrasto(el, cb) { let x0 = null, y0 = 0; el.addEventListener('pointerdo
 function segurar(el, alvo, ini, fim) { let on = false; el.addEventListener('pointerdown', e => { if (alvo && !e.target.closest(alvo)) return; on = true; try { el.setPointerCapture(e.pointerId); } catch (er) {} ini(); });
   const solta = () => { if (on) { on = false; fim(); } }; el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta); el.addEventListener('pointerleave', solta); }
 const G = [
-  // outubro: as letras de chumbo voam como sementes e formam a primeira linha da página seguinte
-  (a, api) => { const L = 'ABCDEFGHILMNOPRSTUVaeiou'; const ls = [];
-    for (let i = 0; i < 26; i++) { const s = document.createElement('span'); s.className = 'g-letra'; s.textContent = L[i % L.length]; s.style.left = (6 + (i % 13) * 7) + '%'; s.style.top = (i < 13 ? 22 : 56) + 'px'; a.appendChild(s); ls.push(s); }
-    const prox = $('#outubro-3 p'); const lin = document.createElement('div'); lin.className = 'g-linha'; lin.textContent = prox ? prox.textContent.split(' ').slice(0, 7).join(' ') + '…' : ''; a.appendChild(lin);
-    const voa = som => { ls.forEach(s => { s.style.transform = `translate(${(Math.random() * 260 - 130) | 0}px,${(Math.random() * 120 - 30) | 0}px) rotate(${(Math.random() * 300) | 0}deg)`; s.style.opacity = 0; }); if (som) SOM.assobio(); api.feito('As letras caem em fileiras, como sementes.'); };
-    arrasto(a, (dx, dy, e, fim) => { if (!api.foi() && Math.abs(dx) > a.clientWidth * .3) voa(true); }); return voa; },
+  // outubro: as letras de chumbo voam como sementes e caem em fileiras, formando a primeira linha da página seguinte
+  (a, api) => {
+    const prox = $('#outubro-3 p'); const frase = prox ? prox.textContent.split(' ').slice(0, 7).join(' ') + '…' : 'Antes dele, um livro era copiado à mão…';
+    // a frase de chegada, invisível, só para saber onde cada letra pousa
+    const alvo = document.createElement('div'); alvo.className = 'g-alvo'; alvo.setAttribute('aria-hidden', 'true');
+    alvo.innerHTML = [...frase].map(ch => ch === ' ' ? ' ' : `<span>${ch}</span>`).join(''); a.appendChild(alvo);
+    const sr = document.createElement('p'); sr.className = 'sr'; sr.textContent = frase; a.appendChild(sr);
+    const destinos = $$('span', alvo); const ls = [];
+    destinos.forEach((d, k) => { const s = document.createElement('span'); s.className = 'g-letra'; s.textContent = d.textContent; s.setAttribute('aria-hidden', 'true');
+      // na caixa de tipos: espalhadas em casinhas
+      s.style.left = (4 + (k * 37) % 88) + '%'; s.style.top = (8 + ((k * 53) % 70)) + 'px'; s.style.transform = `rotate(${(k * 47) % 40 - 20}deg)`; a.appendChild(s); ls.push(s); });
+    const voa = som => {
+      const ra = a.getBoundingClientRect();
+      ls.forEach((s, k) => { const d = destinos[k].getBoundingClientRect(), r = s.getBoundingClientRect();
+        const dx = d.left - r.left, dy = d.top - r.top;
+        s.style.transitionDelay = (CFG.mov ? k * 35 : 0) + 'ms';
+        s.style.transform = `translate(${dx}px,${dy}px)`; s.classList.add('pousou'); });
+      if (som) SOM.assobio(); api.feito('As letras caem em fileiras, como sementes.');
+    };
+    arrasto(a, (dx) => { if (!api.foi() && Math.abs(dx) > a.clientWidth * .3) voa(true); }); return voa; },
   // novembro: a pedra na boca da caverna
   (a, api) => { a.style.background = 'linear-gradient(160deg,#d8b98a,#b58a55 60%,#9a7042)';
     a.innerHTML = '<button type="button" class="g-boca" aria-label="A boca da caverna" style="position:absolute;left:50%;top:30px;width:64px;height:44px;margin-left:-32px;border:0;border-radius:50%;background:radial-gradient(#130d08,#3a2a1c 70%,transparent 72%);cursor:pointer"></button><span class="g-pedra" style="position:absolute;left:12%;bottom:10px;width:12px;height:10px;border-radius:50%;background:#7b6a58;transition:all .45s ease-in"></span>';
