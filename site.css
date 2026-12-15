@@ -1404,3 +1404,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ssr{max-width:760px;margin:0 auto;padding:24px 18px;font:15px/1.6 var(--ui,system-ui);color:inherit}.ssr h1{font-size:26px}.ssr a{color:inherit}
 /* Literatura: botão secundário do card (Baixar PDF) */
 .lit-pdf{position:absolute;right:18px;bottom:18px;z-index:2;display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--acento,#8a5a2b);color:var(--acento,#8a5a2b);background:var(--cartao,#fffdf8);font:700 14px var(--ui);text-decoration:none}
+.lit-card>span{flex:1}
+.lit-card .lit-ler{margin-top:auto}
+.lit-item:has(.lit-pdf) .lit-card>span{padding-bottom:70px}
+.lit-item .lit-pdf{left:18px;right:auto}
