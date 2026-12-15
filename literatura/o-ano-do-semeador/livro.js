@@ -28,6 +28,11 @@ function legenda(t, ms = 2800) { if (!t) return; leg.textContent = t; leg.classL
 
 /* ---------------- som (Web Audio: o volume funciona também no iPhone) ---------------- */
 let AC = null; const BUF = {}; let atual = null; let refraoTocando = null;
+const faixaAu = new Audio(); faixaAu.preload = 'none'; let faixaN = null;   // a faixa inteira, tocada dentro do livro
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+function destrava() { const c = ctx(); if (!c) return; if (c.state !== 'running') c.resume().catch(() => {});
+  try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {} }
+['touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => { if (CFG.som && (!AC || AC.state !== 'running')) destrava(); }, { capture: true, passive: true }));
 function ctx() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
 async function buffer(f) {
   if (BUF[f]) return BUF[f];
@@ -58,7 +63,7 @@ function ruido(seg, rosa) {
   return b;
 }
 function sintetico(txt, monta, dur) {
-  if (!CFG.som || !ctx()) return null;
+  if (!CFG.som || !ctx() || faixaToca()) return null;
   para(.25); const g = nodo(0), fontes = monta(g, AC.currentTime) || [], meu = { g, stop: w => fontes.forEach(f => { try { f.stop(w); } catch (e) {} }) };
   atual = meu; legenda(txt); setTimeout(() => { if (atual === meu) atual = null; }, dur * 1000 + 300); return meu;
 }
@@ -95,7 +100,7 @@ const ESTACAO = { outono: ['estacao-outono', 'Sementes ao Vento'], inverno: ['es
 
 /* ---------------- botão de som e ajustes ---------------- */
 const btSom = $('#bt-som');
-function aplicaSom() { btSom.setAttribute('aria-pressed', CFG.som); btSom.lastChild.textContent = CFG.som ? 'Som' : 'Sem som'; if (!CFG.som) { para(.2); refraoBt(false); } }
+function aplicaSom() { btSom.setAttribute('aria-pressed', CFG.som); btSom.lastChild.textContent = CFG.som ? 'Som' : 'Sem som'; if (!CFG.som) { para(.2); refraoBt(false); if (faixaN) faixaAu.pause(); } }
 function ligaSom(on) { CFG.som = on; escolheuSom = true; salvaCfg(); aplicaSom(); if (on) ctx(); }
 btSom.onclick = () => ligaSom(!CFG.som);
 addEventListener('pointerdown', e => { if (!escolheuSom && !e.target.closest('#bt-som,#bt-cfg,#cfg,#sair')) { CFG.som = true; escolheuSom = true; salvaCfg(); aplicaSom(); ctx(); } }, { capture: true });
@@ -152,6 +157,7 @@ function paginar() {
       if (pc.children.length > 1) {
         pc.removeChild(b);
         const leva = [];
+        if (b.classList.contains('kp') && pc.children.length > 1) leva.unshift(pc.removeChild(pc.lastElementChild));
         while (pc.children.length > 1 && pc.lastElementChild.classList.contains('kn')) leva.unshift(pc.removeChild(pc.lastElementChild));
         guarda.appendChild(page); page = novaTela(lp, true); med.appendChild(page); pc = $('.pc', page); telas.push({ page, lp });
         leva.forEach(x => pc.appendChild(x)); pc.appendChild(b);
@@ -191,7 +197,7 @@ async function monta() {
   telas.forEach((t, i) => { if (i === 0 || i === telas.length - 1) t.page.dataset.density = 'hard'; el.appendChild(t.page); });
   med.remove();
   const ini = ref ? Math.min(primeira[ref.id] + ref.off, telas.length - 1) : (pronto ? atualTela : telaInicial());
-  livro = new St.PageFlip(el, { width: W, height: H, size: 'fixed', showCover: true, usePortrait: true, maxShadowOpacity: .3, mobileScrollSupport: false, clickEventForward: true, disableFlipByClick: true, flippingTime: CFG.mov ? 700 : 1, startPage: ini, drawShadow: CFG.mov });
+  livro = new St.PageFlip(el, { width: W, height: H, size: 'fixed', showCover: true, usePortrait: true, maxShadowOpacity: .3, mobileScrollSupport: false, clickEventForward: true, disableFlipByClick: true, useMouseEvents: false, flippingTime: CFG.mov ? 700 : 1, startPage: ini, drawShadow: CFG.mov });
   livro.loadFromHTML($$('.page', el));
   livro.on('flip', e => chegou(e.data));
   livro.on('changeOrientation', () => barra());
@@ -199,12 +205,16 @@ async function monta() {
   continuar();
 }
 function visiveis() { if (!livro) return [atualTela]; const i = livro.getCurrentPageIndex(); if (livro.getOrientation() === 'portrait' || i === 0) return [i]; return i % 2 ? [i, i + 1] : [i - 1, i]; }
-function irTela(i) { if (!livro) return; i = Math.max(0, Math.min(telas.length - 1, i)); if (i === livro.getCurrentPageIndex()) return; if (CFG.mov && Math.abs(i - livro.getCurrentPageIndex()) === 1) livro.flip(i); else { livro.turnToPage(i); chegou(i); } }
+function irTela(i) { if (!livro) return; i = Math.max(0, Math.min(telas.length - 1, i)); if (i === livro.getCurrentPageIndex()) return; if (CFG.mov && i - livro.getCurrentPageIndex() === 1) livro.flipNext(); else if (i - livro.getCurrentPageIndex() === -1 && livro.getOrientation() === 'portrait') volta(); else { livro.turnToPage(i); chegou(i); } }
 function irLp(id) { if (id in primeira) irTela(primeira[id]); }
 function avanca() { if (livro) { if (CFG.mov) livro.flipNext(); else irTela(livro.getCurrentPageIndex() + (livro.getOrientation() === 'portrait' ? 1 : 2)); } }
 function volta() { if (!livro) return; const i = livro.getCurrentPageIndex(); if (i <= 0) return;
-  if (CFG.mov && livro.getOrientation() !== 'portrait') { livro.flipPrev(); return; }
-  irTela(i - (livro.getOrientation() === 'portrait' ? 1 : (i <= 2 ? i : 2))); }
+  if (livro.getOrientation() !== 'portrait') { if (CFG.mov) livro.flipPrev(); else irTela(i <= 2 ? 0 : i - 2); return; }
+  // uma página por tela: o folhear não volta, então a página anterior entra com um esmaecido rápido
+  const pal = $('#palco'), alvo = i - 1;
+  if (!CFG.mov) { livro.turnToPage(alvo); chegou(alvo); return; }
+  pal.style.transition = 'opacity .16s'; pal.style.opacity = 0;
+  setTimeout(() => { livro.turnToPage(alvo); chegou(alvo); pal.style.opacity = 1; }, 160); }
 
 /* o que acontece ao chegar numa tela */
 let anterior = -1;
@@ -215,7 +225,7 @@ function chegou(i, inicio) {
   if (t.lp.parte !== 'capa') gravar('pos', { id: t.lp.id, off: i - primeira[t.lp.id] });
   vis.forEach(k => { const l = telas[k] && telas[k].lp; if (l && l.parte === 'verso' && !lidos.has(l.mes)) { lidos.add(l.mes); gravar('lidos', [...lidos]); semente(); } });
   barra(); vis.forEach(k => telas[k] && aoMostrar(telas[k]));
-  if (inicio) return;
+  if (inicio || faixaToca()) return;
   // som da virada: um só, o mais específico
   const novo = vis.map(k => telas[k]).find(x => x && primeira[x.lp.id] === telas.indexOf(x) && ['janeiro-1', 'maio-1', 'agosto-1', 'eira', 'colheita', 'chuva'].includes(x.lp.id));
   if (refraoTocando) refraoBt(false);
@@ -231,24 +241,46 @@ function chegou(i, inicio) {
   if (est) { const [f, nome] = ESTACAO[est]; toca(f, .3, `(abertura de ${nome})`); } else para();
 }
 function aoMostrar(t) {
-  $$('.gesto', t.page).forEach(g => g._mostra && g._mostra());
+  $$('.gesto', t.page).forEach(g => { if (g.classList.contains('feito') && CFG.gestos) armaGesto(g); if (g._mostra) g._mostra(); });
   if (t.lp.id === 'eira') eiraMonta();
   if (t.lp.id === 'colheita') multiplica();
 }
 
 /* barra abaixo da página: o refrão do capítulo (não cobre o texto) */
 function barra() {
+  const b = $('#barra');
+  if (faixaN) {   // a faixa inteira tocando: o player fica no rodapé enquanto se folheia
+    const m = M[+faixaN - 1], on = !faixaAu.paused;
+    b.dataset.mes = ''; b.innerHTML = `<button class="pill" type="button" id="bt-faixa" aria-pressed="${on}"><i class="pi play" aria-hidden="true">${on ? '❚❚' : '▶'}</i><span>${m.nn} ${m.faixa}<small id="faixa-t">${tempoFaixa()}</small></span></button><button class="nav fx-x" type="button" id="bt-faixa-x" aria-label="Fechar a faixa">✕</button>`;
+    $('#bt-faixa').onclick = () => tocaFaixa(faixaN); $('#bt-faixa-x').onclick = fechaFaixa; return;
+  }
   const vis = visiveis().map(k => telas[k]).filter(Boolean);
   const v = vis.find(t => t.lp.parte === 'verso');
-  const b = $('#barra');
-  if (!v) { b.innerHTML = ''; return; }
+  if (!v) { b.innerHTML = ''; b.dataset.mes = ''; return; }
   const m = M[v.lp.mes];
   if (b.dataset.mes == v.lp.mes && b.innerHTML) return;
   b.dataset.mes = v.lp.mes;
-  b.innerHTML = `<button class="pill" type="button" id="bt-refrao"><i class="pi play" aria-hidden="true">▶</i><span>Refrão · ${m.faixa}</span></button><a class="ouvir" href="https://lidomar.art/#parabolas-${m.nn}">Ouvir a faixa inteira</a>`;
+  b.innerHTML = `<button class="pill" type="button" id="bt-refrao"><i class="pi play" aria-hidden="true">▶</i><span>Refrão · ${m.faixa}</span></button><button class="ouvir" type="button" data-faixa="${m.nn}">Ouvir a faixa inteira</button>`;
   $('#bt-refrao').onclick = () => { if (refraoTocando) { refraoBt(false); return; } if (!CFG.som) ligaSom(true);
-    refraoBt(true); toca('refrao-' + m.nn, 1, `(refrão de ${m.faixa})`, () => refraoBt(false, true)); };
+    if (faixaN) fechaFaixa(); refraoBt(true); toca('refrao-' + m.nn, 1, `(refrão de ${m.faixa})`, () => refraoBt(false, true)); };
 }
+/* a faixa inteira toca dentro do livro (o leitor não sai da página) */
+const mmss = x => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '';
+function tempoFaixa() { return faixaAu.duration ? `${mmss(faixaAu.currentTime)} / ${mmss(faixaAu.duration)}` : (faixaAu.paused ? 'pausada' : 'carregando…'); }
+const faixaToca = () => faixaN && !faixaAu.paused;
+function tocaFaixa(nn) {
+  if (faixaN === nn && !faixaAu.paused) { faixaAu.pause(); barra(); return; }
+  if (!CFG.som) ligaSom(true);
+  if (refraoTocando) refraoBt(false); para(.3);
+  if (faixaN !== nn) { faixaN = nn; faixaAu.src = '/audio/f/parabolas-' + nn + '.mp3'; }
+  faixaAu.play().catch(() => {}); const m = M[+nn - 1]; legenda(`(${m.nn} ${m.faixa}, a faixa inteira)`);
+  if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: m.faixa, artist: 'Lidomar', album: 'Parábolas' }); } catch (e) {}
+  barra();
+}
+function fechaFaixa() { faixaAu.pause(); faixaN = null; $('#barra').innerHTML = ''; barra(); }
+faixaAu.addEventListener('timeupdate', () => { const t = $('#faixa-t'); if (t) t.textContent = tempoFaixa(); });
+['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, () => { const bt = $('#bt-faixa'); if (bt) { bt.querySelector('.pi').textContent = faixaAu.paused ? '▶' : '❚❚'; bt.setAttribute('aria-pressed', !faixaAu.paused); } }));
+faixaAu.addEventListener('ended', fechaFaixa);
 function refraoBt(on, acabou) {
   const bt = $('#bt-refrao'); if (bt) { bt.querySelector('.pi').textContent = on ? '■' : '▶'; bt.setAttribute('aria-pressed', on); }
   if (!on && refraoTocando && !acabou) para(.4);
@@ -264,6 +296,8 @@ const AREAS = '.g-area, .graos, .gezer, .roda';
   $$(AREAS).forEach(a => a.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
 });
 document.addEventListener('click', e => {
+  const fx = e.target.closest('[data-faixa], a[href*="lidomar.art/#parabolas-"]');
+  if (fx) { const nn = fx.dataset.faixa || (fx.getAttribute('href').match(/#parabolas-(\d\d)/) || [])[1]; if (nn) { e.preventDefault(); tocaFaixa(nn); return; } }
   const ir = e.target.closest('[data-ir]'); if (ir) { e.preventDefault(); irLp(ir.dataset.ir); return; }
   const sg = e.target.closest('[data-nota]'); if (sg) { e.preventDefault(); abreNota(+sg.dataset.nota); return; }
   if (e.target.closest('[data-compartilhar]')) { e.preventDefault(); compartilha(); return; }
@@ -272,6 +306,9 @@ document.addEventListener('click', e => {
 });
 let ini = null; const palco = $('#palco');
 palco.addEventListener('pointerdown', e => { ini = [e.clientX, e.clientY, Date.now()]; }, true);
+palco.addEventListener('pointerup', e => { if (!ini || e.target.closest(INTERATIVO)) return; const dx = e.clientX - ini[0], dy = e.clientY - ini[1];
+  // o arrastar é tratado aqui: para a esquerda avança, para a direita volta
+  if (Math.abs(dx) > 45 && Math.abs(dy) < Math.abs(dx) && Date.now() - ini[2] < 1000 && livro) { ini = null; if (dx < 0) avanca(); else volta(); } }, true);
 palco.addEventListener('click', e => {
   if (!livro || e.target.closest(INTERATIVO)) return;
   if (ini && (Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) > 10 || Date.now() - ini[2] > 600)) return;
@@ -529,17 +566,21 @@ function aplicaGestos() {
   document.body.classList.toggle('sem-gestos', !CFG.gestos);
   if (!CFG.gestos) $$('.gesto').forEach(g => { if (!g.classList.contains('feito') && g._mostrar) g._mostrar(false); });
 }
-$$('.gesto').forEach(g => {
-  const k = +g.dataset.g, area = $('.g-area', g), res = $('.g-res', g);
+function armaGesto(g) {
+  const k = +g.dataset.g, velha = $('.g-area', g), area = document.createElement('div'), res = $('.g-res', g);
+  area.className = 'g-area'; velha.replaceWith(area); res.textContent = ''; g.classList.remove('feito');
+  ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => area.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
   const api = { foi: () => g.classList.contains('feito'), res: t => { res.textContent = t; },
     feito: t => { res.textContent = t; if (!g.classList.contains('feito')) { g.classList.add('feito'); gestosFeitos.add(k); gravar('gestos', [...gestosFeitos]); } } };
+  if (k === 9 && gestosFeitos.has(9) && !lerJ('sova', 0)) {} else if (k === 9 && gestosFeitos.has(9)) gravar('sova', 0);
+  delete g._mostra;
   const mostrar = G[k](area, api);
   g._mostrar = som => mostrar(som);
   $('.mostrar', g).onclick = () => mostrar(true);
   if (k === 3) { const m0 = g._mostra; g._mostra = () => { if (area._anda) area._anda(); if (m0) m0(); }; }
-  if (gestosFeitos.has(k) && k !== 9) mostrar(false);
-  if (k === 9 && gestosFeitos.has(k)) { mostrar(false); }
-});
+  if (!CFG.gestos) mostrar(false);
+}
+$$('.gesto').forEach(armaGesto);
 aplicaGestos();
 
 /* ---------------- montar e remontar ---------------- */

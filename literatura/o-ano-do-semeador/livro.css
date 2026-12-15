@@ -25,12 +25,15 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 #palco{position:absolute;inset:calc(60px + env(safe-area-inset-top)) 4px calc(78px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
 .pe{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:74px;display:flex;align-items:center;justify-content:center;gap:10px;z-index:20;padding:0 6px 14px}
 .nav{width:48px;height:48px;border-radius:50%;border:1px solid var(--ouro);border-bottom:3px solid var(--ouro2);background:var(--trigo);color:var(--tit);font:26px var(--fell);cursor:pointer;line-height:1}
-.lic{position:absolute;left:0;right:0;bottom:1px;margin:0;text-align:center;font:12px var(--gar);color:#5b4632}
+.lic{pointer-events:none;user-select:none;position:absolute;left:0;right:0;bottom:1px;margin:0;text-align:center;font:12px var(--gar);color:#5b4632}
 .lic a{color:inherit}
 .barra{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;min-width:0}
 .barra:empty{display:none}
 .barra .pill{padding:4px 12px 4px 5px;min-height:44px;font-size:15px;white-space:nowrap}
-.barra .ouvir{font:13px/1.1 var(--gar);color:var(--tit)}
+.barra .ouvir{font:13px/1.1 var(--gar);color:var(--tit);border:0;background:none;text-decoration:underline;padding:2px 6px;cursor:pointer}
+.barra:has(#bt-faixa){flex-direction:row;gap:6px}
+.barra #bt-faixa small{display:block;font-size:.8em;color:var(--ocre)}
+.nav.fx-x{width:40px;height:40px;font-size:17px}
 .barra .pill{min-height:40px}
 .legenda{position:fixed;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#3a2414e8;color:#fbefdc;padding:7px 14px;border-radius:999px;font:italic 15px var(--gar);z-index:70;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .legenda.on{opacity:1}

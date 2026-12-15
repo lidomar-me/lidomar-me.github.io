@@ -211,7 +211,7 @@ def prefacio():
                 continue
             if re.match(r'^\*[^*]+\*\n\*[^*]+\*$', b):
                 a1, a2 = b.split('\n')
-                h.append(f'<p class="assin">{esc(plano(a1))}<br>{esc(plano(a2))}</p>'); continue
+                h.append(f'<p class="assin kp">{esc(plano(a1))}<br>{esc(plano(a2))}</p>'); continue
             h.append(f'<p>{inl(b.replace(chr(10), " "))}</p>')
         out.append(f'<section class="lp p-texto" id="pref-{j + 1}" data-parte="prefacio">{"".join(h)}</section>')
     return ''.join(out)
@@ -460,7 +460,7 @@ pagina = f'''<!DOCTYPE html>
  <button class="nav" id="ant" type="button" aria-label="Página anterior">‹</button>
  <div class="barra" id="barra"></div>
  <button class="nav" id="prox" type="button" aria-label="Próxima página">›</button>
- <p class="lic">Texto e imagens sob <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt_BR" target="_blank" rel="noopener license">CC BY-SA 4.0</a> · Lidomar</p>
+ <p class="lic" aria-hidden="true">Texto e imagens sob CC BY-SA 4.0 · Lidomar</p>
 </footer>
 <button id="semente-canto" type="button" hidden aria-label="A sua semente"></button>
 <div class="legenda" id="legenda" aria-live="polite"></div>
