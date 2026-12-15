@@ -237,6 +237,12 @@ def esconde_osso(htm, lp):
 
 
 # ---------------- texto das páginas ----------------
+def chave_de(nome):
+    nome = nome.strip()
+    return (next((c for c, n in CHAVES if n == nome or n.split()[-1] == nome.split()[-1]), None)
+            or next((c for c, n in CHAVES if n.split()[0] == nome.split()[0] != 'O'), None))
+
+
 def versalete(htm):
     """nomes em versalete nas rubricas: A APRENDIZ → a Aprendiz em versalete"""
     for cap in sorted(RUB_CAPS, key=len, reverse=True):
@@ -260,7 +266,7 @@ def cartao(nomes, instr, dica, nn):
     # o nome do convidado: tocar faz soar o instrumento dele
     ks = []
     for n in re.split(r',\s*| e ', nomes):
-        k = next((c for c, nm in CHAVES if nm == n.strip() or nm.split()[-1] == n.strip().split()[-1]), None)
+        k = chave_de(n)
         if k:
             ks.append(k)
     k0 = ks[0] if ks else 'ANFITRIÃO'
@@ -481,27 +487,23 @@ def cardapio():
             tema = ' · a pergunta à porta'
         if c[0] == 'madrugada':
             nome, tema = 'Madrugada', ' · O que sobra'
-        linhas.append(f'<li><button class="cd-l" type="button" data-ir="abre-{c[0]}"><span><b>{esc(nome)}</b>{tema}{sub}</span><span class="pn" data-pn="abre-{c[0]}"></span></button></li>')
-    fim = (f'<li><button class="cd-l mini" type="button" data-ir="notas-1"><span>Notas da cozinha</span><span class="pn" data-pn="notas-1"></span></button></li>'
-           f'<li><button class="cd-l mini" type="button" data-ir="glossario"><span>Glossário</span><span class="pn" data-pn="glossario"></span></button></li>'
-           f'<li><button class="cd-l mini" type="button" data-ir="ficha"><span>Ficha técnica</span><span class="pn" data-pn="ficha"></span></button></li>')
-    return lp_sec('cardapio', 'cardapio', '<h2 class="cd-t">Cardápio</h2><p class="cd-s">Banquete das Respostas · <em>servido do crepúsculo ao amanhecer</em></p>'
-                  f'<ul class="cardapio">{"".join(linhas)}</ul><ul class="cardapio fim">{fim}</ul>', titulo='Cardápio')
+        linhas.append(f'<div class="cd-w"><button class="cd-l" type="button" data-ir="abre-{c[0]}"><span><b>{esc(nome)}</b>{tema}{sub}</span><span class="pn" data-pn="abre-{c[0]}"></span></button></div>')
+    fim = ''.join(f'<div class="cd-w"><button class="cd-l mini" type="button" data-ir="{a}"><span>{t}</span><span class="pn" data-pn="{a}"></span></button></div>' for a, t in (('notas-1', 'Notas da cozinha'), ('glossario', 'Glossário'), ('ficha', 'Ficha técnica')))
+    return lp_sec('cardapio', 'cardapio', '<h2 class="cd-t kn">Cardápio</h2><p class="cd-s kn">Banquete das Respostas · <em>servido do crepúsculo ao amanhecer</em></p>'
+                  + ''.join(linhas) + fim, titulo='Cardápio')
 
 
 def convidados():
-    rows = re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \|$', sec(PAR, 4), re.M)[2:]
+    rows = [r for r in re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \|$', sec(PAR, 4), re.M) if r[0] != 'Convidado']
     itens = []
     for nome, instr, linha in rows:
-        k = next((c for c, n in CHAVES if n == nome or n.split()[-1] == nome.split()[-1]), None)
-        if not k:
-            itens.append(f'<li class="vazio"><span class="cv-n">um lugar a mais</span><span class="cv-i">—</span><span class="cv-l">—</span></li>')
+        k = next((c for c, n in CHAVES if n == nome or n.split()[-1] == nome.split()[-1]), None) or next((c for c, n in CHAVES if n.split()[0] == nome.split()[0] != 'O'), None)
+        if nome.startswith('*('):
+            itens.append(f'<div class="cv-w vazio"><span class="cv-n">um lugar a mais</span><span class="cv-i">—</span><span class="cv-l">—</span></div>')
             continue
-        itens.append(f'<li><button type="button" class="cv" data-ficha="{k}" style="--v:{VOZ[k]}"><span class="cv-n">{esc(nome)}</span><span class="cv-i">{esc(instr) if instr != "—" else ""}</span><span class="cv-l">{inl(linha)}</span></button></li>')
-    meio = 16
-    return (lp_sec('convidados-1', 'convidados', '<h2 class="cd-t">Convidados</h2><p class="cd-s"><em>por ordem de chegada · toque num nome para ler a ficha</em></p>'
-                   f'<ul class="convidados">{"".join(itens[:meio])}</ul>', titulo='Convidados')
-            + lp_sec('convidados-2', 'convidados', f'<h2 class="cd-t">Convidados <small>(cont.)</small></h2><ul class="convidados">{"".join(itens[meio:])}</ul>', titulo='Convidados'))
+        itens.append(f'<div class="cv-w"><button type="button" class="cv" data-ficha="{k}" style="--v:{VOZ[k]}"><span class="cv-n">{esc(nome)}</span><span class="cv-i">{esc(instr) if instr != "—" else ""}</span><span class="cv-l">{inl(linha)}</span></button></div>')
+    return lp_sec('convidados-1', 'convidados', '<h2 class="cd-t kn">Convidados</h2><p class="cd-s kn"><em>por ordem de chegada · toque num nome para ler a ficha</em></p>'
+                  + ''.join(itens), titulo='Convidados')
 
 
 def guia():
@@ -545,7 +547,7 @@ def abertura(c, intro):
 
 def notas():
     t = sec(PAR, 7)
-    rows = re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$', t, re.M)[2:]
+    rows = [r for r in re.findall(r'^\| (.+?) \| (.+?) \| (.+?) \| (.+?) \|$', t, re.M) if r[0] != 'Cena']
     itens = []
     for cena, reg, lenda, cria in rows:
         nome = {'2': 'Cena 2', '3': 'Cena 3', '4': 'Cena 4', '5': 'Cena 5', '6': 'Cena 6', '7': 'Cena 7'}.get(cena, cena if cena != 'Chegada e 1' else 'Chegada e Cena 1')
@@ -583,7 +585,7 @@ def ficha_tecnica():
 def ouca_album():
     lis = ''.join(f'<li>{play_faixa(nn)}</li>' for nn in sorted(FAIXAS))
     return lp_sec('ouca', 'ouca', '<h2 class="cd-t">Ouça</h2><p class="cd-s"><em>Respostas Geniais — Arte que Acalma</em> · 24 faixas</p>'
-                  f'<p class="ouca-bt"><a class="pill mini" href="{ALBUM}" target="_top"><i class="play" aria-hidden="true"></i><span>Ouvir o álbum inteiro no site</span></a></p>'
+                  '<p class="ouca-bt"><button class="pill mini" type="button" data-album><i class="play" aria-hidden="true"></i><span>Ouvir o álbum inteiro</span></button></p>'
                   f'<ul class="ab-fx album">{lis}</ul>', titulo='Ouça')
 
 
@@ -611,7 +613,7 @@ for lp, cena, cabp, txt in pags:
         falantes = []
         for m in re.finditer(r'class="c-nome nome" type="button" data-nome="[^"]+">([^<]+)<', h):
             for n in re.split(r',\s*| e ', html.unescape(m.group(1))):
-                k = next((c for c, nm in CHAVES if nm == n.strip() or nm.split()[-1] == n.strip().split()[-1]), None)
+                k = chave_de(n)
                 if k and k not in falantes:
                     falantes.append(k)
     fig = '' if ('Cart' in cabp) else figura(lp)

@@ -24,7 +24,7 @@ const leg = $('#legenda'); let tLeg;
 function legenda(t, ms = 2600) { if (!t) return; leg.textContent = t; leg.classList.add('on'); clearTimeout(tLeg); tLeg = setTimeout(() => leg.classList.remove('on'), ms); }
 
 /* ---------------- som (Web Audio) ---------------- */
-let AC = null; const BUF = {}; let atual = null, refraoTocando = null;
+let AC = null; const BUF = {}; let atual = null, refraoTocando = null, voltaPara = null, albumModo = false;
 const faixaAu = new Audio(); faixaAu.preload = 'none'; let faixaN = null;
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 function ctx() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
@@ -145,7 +145,7 @@ function novaTela(lp, cont) {
   if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', `<div class="banda"><span>O Banquete das Respostas</span><span>${lp.tit}</span></div>`);
   const pc = document.createElement('div'); pc.className = 'pc'; pg.appendChild(pc);
   if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', '<div class="rod"><button type="button" data-ir="cardapio">☰ Cardápio</button><button type="button" data-ir="notas-1">✎ Notas</button><span class="n"></span>'
-    + '<a href="https://lidomar.art/#a-respostas-geniais" target="_top"><i class="play" aria-hidden="true"></i>Ouvir o álbum</a></div>');
+    + '<button type="button" data-album><i class="play" aria-hidden="true"></i>Ouvir o álbum</button></div>');
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
@@ -168,8 +168,9 @@ function paginar() {
       if (fig) { fig.classList.add('menor'); if (!passa(pc)) continue; }
       if (pc.children.length > 1) {
         pc.removeChild(b);
+        const leva = []; while (pc.children.length > 1 && pc.lastElementChild.classList.contains('kn')) leva.unshift(pc.removeChild(pc.lastElementChild));
         guarda.appendChild(page); page = novaTela(lp, true); med.appendChild(page); pc = $('.pc', page); telas.push({ page, lp });
-        pc.appendChild(b);
+        leva.forEach(x => pc.appendChild(x)); pc.appendChild(b);
       }
       if (passa(pc)) page.firstChild.classList.add('rola');
     }
@@ -231,8 +232,11 @@ function chegou(i, inicio) {
   vis.forEach(k => { const l = telas[k] && telas[k].lp; if (l && $('.cad-nota', telas[k].page) && !lidos.has(l.id)) { lidos.add(l.id); gravar('lidos', [...lidos]); cadN(); } });
   barra(); vis.forEach(k => telas[k] && aoMostrar(telas[k]));
   if (inicio || faixaToca() || refraoTocando) return;
-  // camada A: o motivo, bem baixo, a cada virada de página (30% do volume)
-  if (CFG.som && !atual) toca('motivo-virada-3501', .3, '(ré · fá · sol · lá)', { ms: 1400 });
+  // camada A: o motivo, bem baixo (30%), só na primeira tela de cada seção (decisão do autor, 15/12/2026):
+  // a página 3, o cardápio, os convidados, a abertura de cada prato, as notas da cozinha, o glossário e a ficha técnica
+  if (voltaPara != null && vis.includes(voltaPara)) { voltaPara = null; barra(); }
+  const comeco = vis.some(k => k === 2 || (telas[k] && primeira[telas[k].lp.id] === k && /^(cardapio|convidados-1|abre-.+|notas-1|glossario|ficha)$/.test(telas[k].lp.id)));
+  if (comeco && CFG.som && !atual) toca('motivo-virada-3501', .3, '(ré · fá · sol · lá)', { ms: 1400 });
 }
 function aoMostrar(t) {
   $$('.gesto', t.page).forEach(g => { if (g._mostra) g._mostra(); });
@@ -248,12 +252,16 @@ function barra() {
   if (faixaN) {
     const f = D.faixas[faixaN], on = !faixaAu.paused;
     b.innerHTML = `<button class="pill" type="button" id="bt-faixa" aria-pressed="${on}"><i class="pi" aria-hidden="true">${on ? '❚❚' : '▶'}</i><span>${faixaN} ${f.t}<small id="faixa-t">${tempoFaixa()}</small></span></button><button class="nav fx-x" type="button" id="bt-faixa-x" aria-label="Fechar a faixa">✕</button>`;
-    $('#bt-faixa').onclick = () => tocaFaixa(faixaN); $('#bt-faixa-x').onclick = fechaFaixa; return;
+    $('#bt-faixa').onclick = () => tocaFaixa(faixaN); $('#bt-faixa-x').onclick = () => { albumModo = false; fechaFaixa(); }; return;
   }
   if (refraoTocando) {
     const f = D.faixas[refraoTocando];
     b.innerHTML = `<button class="pill" type="button" id="bt-refrao" aria-pressed="true"><i class="pi" aria-hidden="true">■</i><span>Refrão · ${f.t}<small>toque para parar</small></span></button>`;
     $('#bt-refrao').onclick = () => refraoBt(false); return;
+  }
+  if (voltaPara != null) {
+    b.innerHTML = `<button class="pill" type="button" id="bt-volta"><i class="pi" aria-hidden="true">↩</i><span>Voltar à leitura<small>página ${voltaPara + 1}</small></span></button>`;
+    $('#bt-volta').onclick = () => { const v = voltaPara; voltaPara = null; irTela(v); barra(); }; return;
   }
   b.innerHTML = '';
 }
@@ -266,8 +274,6 @@ if ('caches' in window) caches.open('lido-off').then(c => c.keys()).then(ks => k
 function tocaFaixa(nn) {
   if (faixaN === nn && !faixaAu.paused) { faixaAu.pause(); barra(); return; }
   if (faixaN !== nn) {
-    const f = D.faixas[nn];
-    if (!f.audio) { location.href = '/#respostas-' + nn; return; }
     const arq = '/audio/f/respostas-geniais-' + nn + '.mp3', baixada = FAIXAS_OFF.has(nn) && navigator.serviceWorker && navigator.serviceWorker.controller;
     if (!baixada && !navigator.onLine) { legenda(SEM_REDE, 2600); return; }
     if (!CFG.som) ligaSom(true);
@@ -281,8 +287,14 @@ function tocaFaixa(nn) {
 function fechaFaixa() { faixaAu.pause(); faixaN = null; barra(); }
 faixaAu.addEventListener('timeupdate', () => { const t = $('#faixa-t'); if (t) t.textContent = tempoFaixa(); });
 ['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, () => { const bt = $('#bt-faixa'); if (bt) { bt.querySelector('.pi').textContent = faixaAu.paused ? '▶' : '❚❚'; bt.setAttribute('aria-pressed', !faixaAu.paused); } }));
-faixaAu.addEventListener('ended', fechaFaixa);
-faixaAu.addEventListener('error', () => { if (faixaN && faixaAu.src) { fechaFaixa(); legenda(navigator.onLine ? 'A faixa não carregou. Toque de novo.' : SEM_REDE, 2600); } });
+// o álbum inteiro toca dentro do livro, na ordem, pulando as faixas que ainda não estão no site
+function proximaDoAlbum() { const n = +faixaN; fechaFaixa(); if (!albumModo || n >= 24) { albumModo = false; return; } tocaFaixa(String(n + 1).padStart(2, '0')); }
+function tocaAlbum() { if (faixaN && !faixaAu.paused && albumModo) { faixaAu.pause(); barra(); return; } albumModo = true; const ja = Object.keys(D.faixas).find(k => D.faixas[k].audio) || '01'; tocaFaixa(faixaN || ja); }
+faixaAu.addEventListener('ended', () => { if (albumModo) proximaDoAlbum(); else fechaFaixa(); });
+faixaAu.addEventListener('error', () => { if (!faixaN || !faixaAu.src) return;
+  if (!navigator.onLine) { fechaFaixa(); legenda(SEM_REDE, 2600); return; }
+  const nn = faixaN; legenda(D.faixas[nn].audio ? `${nn} ${D.faixas[nn].t}: a faixa não carregou. Toque de novo.` : `${nn} ${D.faixas[nn].t}: esta faixa chega ao álbum no lançamento, em 20/12.`, 3200);
+  if (albumModo) proximaDoAlbum(); else fechaFaixa(); });
 function refraoBt(on, nn) {
   if (!on) { if (refraoTocando) { const x = refraoTocando; refraoTocando = null; para(.4); $$(`[data-refrao="${x}"]`).forEach(b => b.setAttribute('aria-pressed', false)); } barra(); return; }
   refraoTocando = nn; $$(`[data-refrao="${nn}"]`).forEach(b => b.setAttribute('aria-pressed', true)); barra();
@@ -307,7 +319,9 @@ let ultimaMexida = Date.now();
 document.addEventListener('click', e => {
   const fx = e.target.closest('[data-faixa]'); if (fx) { e.preventDefault(); tocaFaixa(fx.dataset.faixa); return; }
   const rf = e.target.closest('[data-refrao]'); if (rf) { e.preventDefault(); tocaRefrao(rf.dataset.refrao); return; }
-  const ir = e.target.closest('[data-ir]'); if (ir) { e.preventDefault(); irLp(ir.dataset.ir); return; }
+  const ir = e.target.closest('[data-ir]'); if (ir) { e.preventDefault(); const de = livro ? livro.getCurrentPageIndex() : null; const t = telas[de];
+    if (de != null && t && !['cardapio', 'notas-1', 'notas-2', 'glossario', 'ficha'].includes(t.lp.id) && voltaPara == null) voltaPara = de; irLp(ir.dataset.ir); barra(); return; }
+  if (e.target.closest('[data-album]')) { e.preventDefault(); tocaAlbum(); return; }
   const nm = e.target.closest('[data-nome]'); if (nm) { e.preventDefault(); somNome(nm.dataset.nome); return; }
   const fc = e.target.closest('[data-ficha]'); if (fc) { e.preventDefault(); abreFichas([fc.dataset.ficha]); return; }
   const pt = e.target.closest('[data-pauta]'); if (pt) { e.preventDefault(); tocaPauta(pt); return; }
