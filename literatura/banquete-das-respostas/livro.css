@@ -373,7 +373,7 @@ blockquote{margin:.4em 0 .7em;padding:0}
 .g-ops button[aria-pressed=true]{background:var(--noite);color:#f3e7c9}
 .g-taca{position:absolute;left:50%;top:4px;width:70px;height:110px;margin-left:-35px;border:0;background:none;cursor:pointer;padding:0}
 .g-ditos{position:absolute;inset:0;pointer-events:none}
-.g-dito{position:absolute;font:italic 13px/1.2 var(--gar);background:#fffdf6ee;border-radius:8px;padding:2px 7px;box-shadow:0 1px 4px #0002;white-space:nowrap;animation:surge .6s ease both}
+.g-dito{position:absolute;font:italic 13px/1.2 var(--gar);background:#fffdf6ee;border-radius:8px;padding:2px 7px;box-shadow:0 1px 4px #0002;max-width:38%;text-align:left;animation:surge .6s ease both}
 .g-dito b{font:600 10px var(--cin);color:var(--v);display:block}
 @keyframes surge{from{opacity:0;transform:translateY(6px)}}
 .g-ditos-lista{font-size:.85em;text-align:left;columns:2;margin:.3em 0 0!important}
@@ -388,3 +388,4 @@ blockquote{margin:.4em 0 .7em;padding:0}
 .refrao-bt{margin-top:.3em}
 .pulsa{animation:pulsa 1.2s ease-in-out infinite}
 @keyframes pulsa{50%{box-shadow:0 0 0 6px #c9a45c55}}
+.gesto[data-g="20"] .g-area{height:200px}

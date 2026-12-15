@@ -690,9 +690,9 @@ const G = {
   20: (a, api, g) => {
     a.innerHTML = '<button class="g-taca" type="button" aria-label="Erguer a taça"><svg viewBox="0 0 70 110" aria-hidden="true"><path fill="#f6e4c8" fill-opacity=".35" stroke="#c9a45c" stroke-width="2" d="M12 6h46c0 26-8 40-23 42-15-2-23-16-23-42z"/><path fill="#7a1f2b" d="M14 18h42c-1 18-8 27-21 28-13-1-20-10-21-28z"/><path stroke="#c9a45c" stroke-width="2" d="M35 48v40M20 98h30"/></svg></button><div class="g-ditos"></div>';
     const b = $('button', a), ds = $('.g-ditos', a); let k = 0;
-    const pos = [[2, 4], [62, 10], [4, 44], [64, 50], [6, 80], [60, 84], [30, 2], [28, 90], [34, 46]];
+    const pos = [['l', 2], ['r', 2], ['l', 26], ['r', 26], ['l', 50], ['r', 50], ['l', 74], ['r', 74], ['c', 66]];
     const fim = () => { api.feito('À trégua. À força. E os dois bebem juntos.'); const r = document.createElement('p'); r.className = 'refrao-bt'; r.innerHTML = `<button class="pill refrao pulsa" type="button" data-refrao="23"><i class="play" aria-hidden="true"></i><span>Refrão · Respostas Geniais</span></button>`; g.insertBefore(r, $('.g-res', g)); };
-    b.onclick = () => { if (k >= D.brinde.length) { RU.timtim(k++); return; } const d = D.brinde[k]; RU.timtim(k); const el = document.createElement('span'); el.className = 'g-dito'; el.style.setProperty('--v', d.cor); el.style.left = pos[k][0] + '%'; el.style.top = pos[k][1] + '%'; el.innerHTML = `<b>${d.n}</b>${d.t}`; ds.appendChild(el); k++;
+    b.onclick = () => { if (k >= D.brinde.length) { RU.timtim(k++); return; } const d = D.brinde[k]; RU.timtim(k); const el = document.createElement('span'); el.className = 'g-dito'; el.style.setProperty('--v', d.cor); const [lado, y] = pos[k]; if (lado === 'l') el.style.left = '1%'; else if (lado === 'r') el.style.right = '1%'; else { el.style.left = '50%'; el.style.transform = 'translateX(-50%)'; } el.style.top = y + '%'; el.innerHTML = `<b>${d.n}</b>${d.t}`; ds.appendChild(el); k++;
       if (k === D.brinde.length) fim(); else api.res(`${k} de ${D.brinde.length} respostas.`); };
     return () => { ds.innerHTML = ''; a.insertAdjacentHTML('afterend', '<ul class="g-ditos-lista">' + D.brinde.map(d => `<li><b style="color:${d.cor}">${d.n}:</b> ${d.t}</li>`).join('') + '</ul>'); k = D.brinde.length; fim(); };
   },

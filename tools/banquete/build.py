@@ -637,7 +637,7 @@ for lp, cena, cabp, txt in pags:
 DADOS = {
     'cenas': [{'id': c[0], 'rot': c[2], 'tit': c[3], 'luz': c[7], 'fx': c[6]} for c in CENAS],
     'faixas': FAIXAS, 'fichas': FICHA, 'voz': VOZ, 'nomeSom': NOME_SOM, 'nomes': {k: n for k, n in CHAVES},
-    'tiras': TIRAS, 'brinde': [{'k': k, 'n': NOME[k].split()[-1], 't': t, 'cor': VOZ[k]} for k, t in LINHAS['brinde']],
+    'tiras': TIRAS, 'brinde': [{'k': k, 'n': k.capitalize(), 't': t, 'cor': VOZ[k]} for k, t in LINHAS['brinde']],
     'ossos': list(OSSOS), 'caderno': CADERNO, 'sons': sorted(SONS),
     'compartilhar': 'O Banquete das Respostas, de Lidomar.\n\nUma jovem escultora está prestes a desistir. Na noite em que pensa largar tudo, recebe um convite sem remetente: traga a sua pergunta. À mesa estão Michelangelo, Monet, Beethoven, Hokusai, Nise da Silveira e outros mestres que nunca se encontraram.\n\nUm livro para ler, tocar e ouvir, com a música do álbum Respostas Geniais. E há um lugar posto para você.\n\nLeia aqui:',
 }
