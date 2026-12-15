@@ -37,6 +37,7 @@
     ['Aleatório', 'Shuffle', 'Aleatorio', 'Zufall'],
     ['Login com o Google', 'Sign in with Google', 'Iniciar sesión con Google', 'Mit Google anmelden'], ['Google', 'Google', 'Google', 'Google'],
     ['Sem internet: esta faixa não está baixada.', 'No internet: this track is not downloaded.', 'Sin internet: esta canción no está descargada.', 'Kein Internet: dieser Titel ist nicht heruntergeladen.'],
+    ['Livros', 'Books', 'Libros', 'Bücher'],
     ['Suas músicas','Your music', 'Tu música', 'Deine Musik'], ['Abrir', 'Open', 'Abrir', 'Öffnen'],
     ['Letra sincronizada', 'Synced lyrics', 'Letra sincronizada', 'Synchronisierter Text'], ['Baixada: toca off-line', 'Downloaded: plays offline', 'Descargada: suena sin conexión', 'Heruntergeladen: läuft offline'],
     ['Música completa disponível', 'Full song available', 'Canción completa disponible', 'Ganzer Song verfügbar'], ['Só a prévia', 'Preview only', 'Solo la vista previa', 'Nur Vorschau'], ['Ainda indisponível', 'Not available yet', 'Aún no disponible', 'Noch nicht verfügbar'],
