@@ -237,12 +237,16 @@ def guia():
         out.append(f'<section class="lp p-texto p-guia" id="guia-{j + 1}" data-parte="guia">{"".join(h)}</section>')
     return ''.join(out)
 
+OFF_BT = ('<span class="off-box" data-off-box><button class="pill mini off-bt" type="button" data-off-baixar><i class="pi" aria-hidden="true">⤓</i><span>Ler sem internet</span></button>'
+          '<button class="pill mini off-rm" type="button" data-off-remover hidden>Remover do aparelho</button></span>')
+
 def capa():
     return ('<section class="lp p-capa" id="capa" data-parte="capa">'
             '<figure class="capa-img"><img src="img/04-capa-terra-seca.webp" alt="Aquarela: a terra seca e rachada de um campo à beira do Mar da Galileia, com uma oliveira antiga e uma única semente no chão" width="1374" height="1145" fetchpriority="high" draggable="false"></figure>'
             '<h1 class="capa-tit"><span>O Ano do</span> <span>Semeador</span> <small>um almanaque das Parábolas</small></h1>'
             '<p class="capa-autor">Lidomar</p>'
             '<p class="capa-bt">' + pill('O_Ano_do_Semeador.pdf?v=2', 'Baixar PDF', ic='↓', cls='pdf') + '<button class="pill mini continuar" type="button" hidden>Continuar</button></p>'
+            '<p class="capa-off">' + OFF_BT + '</p>'
             '</section>')
 
 def epigrafe():
@@ -393,7 +397,8 @@ def quarta():
     return ('<section class="lp p-quarta" id="quarta" data-parte="quarta">'
             + f'<p class="q-lead">{inl(bl[0])}</p>' + ''.join(f'<p>{inl(b)}</p>' for b in bl[1:])
             + figura('00-campo-outono-mestre.webp', 'Aquarela: o campo do livro à beira do Mar da Galileia, com a oliveira na borda', cls='aq peq')
-            + '<p class="assin">Lidomar</p><p class="q-bt"><button class="pill" data-compartilhar type="button"><i class="pi" aria-hidden="true">↗</i><span>Compartilhar o livro</span></button></p></section>')
+            + '<p class="assin">Lidomar</p><p class="q-bt"><button class="pill" data-compartilhar type="button"><i class="pi" aria-hidden="true">↗</i><span>Compartilhar o livro</span></button></p>'
+            + '<p class="q-off">' + OFF_BT + '</p></section>')
 
 # ---------------- página ----------------
 corpo = (capa() + epigrafe() + dedicatoria() + prefacio() + sumario() + guia() + semente()
@@ -477,6 +482,7 @@ pagina = f'''<!DOCTYPE html>
  <p class="cfg-n">Com tudo desligado, o livro continua inteiro.</p><button class="pill mini" id="cfg-ok" type="button">Fechar</button></div></div>
 <script>window.SEMEADOR={json.dumps(DADOS, ensure_ascii=False)};</script>
 <script src="/vendor/page-flip.browser.js"></script>
+<script src="/literatura/ler-offline.js?v={v('../ler-offline.js')}"></script>
 <script src="livro.js?v={v('livro.js')}"></script>
 </body>
 </html>

@@ -271,7 +271,14 @@ function tocaFaixa(nn) {
   if (faixaN === nn && !faixaAu.paused) { faixaAu.pause(); barra(); return; }
   if (!CFG.som) ligaSom(true);
   if (refraoTocando) refraoBt(false); para(.3);
-  if (faixaN !== nn) { faixaN = nn; faixaAu.src = '/audio/f/parabolas-' + nn + '.mp3'; }
+  if (faixaN !== nn) {
+    if (!navigator.onLine) {   // sem internet: só a faixa já baixada pelas músicas off-line do site
+      caches.match('/audio/f/parabolas-' + nn + '.mp3', { cacheName: 'lido-off' }).then(r => r ? r.blob() : null).then(b => {
+        if (!b) { legenda(SEM_REDE, 2600); return; } faixaN = nn; faixaAu.src = URL.createObjectURL(b); faixaAu.play().catch(() => {}); barra(); }).catch(() => legenda(SEM_REDE, 2600));
+      return;
+    }
+    faixaN = nn; faixaAu.src = '/audio/f/parabolas-' + nn + '.mp3';
+  }
   faixaAu.play().catch(() => {}); const m = M[+nn - 1]; legenda(`(${m.nn} ${m.faixa}, a faixa inteira)`);
   if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: m.faixa, artist: 'Lidomar', album: 'Parábolas' }); } catch (e) {}
   barra();
@@ -481,6 +488,50 @@ async function compartilha() {
   try { if (navigator.share) { await navigator.share(SH); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const t = SH.text + ' ' + SH.url; try { await navigator.clipboard.writeText(t); } catch (e) {} window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
 }
+
+
+/* ---------------- Ler sem internet (guarda o livro no aparelho; o PDF não entra) ---------------- */
+(function lerSemInternet() {
+  const LO = window.LerOffline, SLUG = 'o-ano-do-semeador'; if (!LO) return;
+  let g = 'pt'; try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
+  const T = { pt: ['Ler sem internet', 'Disponível sem internet', 'Remover do aparelho', 'Baixando', 'Livro guardado neste aparelho', 'Livro removido do aparelho', 'Não foi possível guardar o livro agora. Tente de novo com internet.', 'O livro tem %s. Baixar usando dados móveis?', 'Para o livro ficar guardado, adicione o lidomar.art à Tela de Início: Compartilhar → Adicionar à Tela de Início.'],
+    en: ['Read offline', 'Available offline', 'Remove from device', 'Downloading', 'Book saved on this device', 'Book removed from device', 'Could not save the book now. Try again with internet.', 'The book is %s. Download using mobile data?', 'To keep the book saved, add lidomar.art to your Home Screen: Share → Add to Home Screen.'],
+    es: ['Leer sin conexión', 'Disponible sin conexión', 'Quitar del dispositivo', 'Descargando', 'Libro guardado en este dispositivo', 'Libro quitado del dispositivo', 'No se pudo guardar el libro ahora. Inténtalo de nuevo con internet.', 'El libro ocupa %s. ¿Descargar con datos móviles?', 'Para que el libro quede guardado, agrega lidomar.art a la pantalla de inicio: Compartir → Agregar a inicio.'],
+    de: ['Offline lesen', 'Offline verfügbar', 'Vom Gerät entfernen', 'Wird geladen', 'Buch auf diesem Gerät gespeichert', 'Buch vom Gerät entfernt', 'Das Buch konnte gerade nicht gespeichert werden. Bitte mit Internet erneut versuchen.', 'Das Buch hat %s. Mit mobilen Daten herunterladen?', 'Damit das Buch gespeichert bleibt, füge lidomar.art zum Home-Bildschirm hinzu: Teilen → Zum Home-Bildschirm.'] }[g] || null;
+  const L = T || ['Ler sem internet', 'Disponível sem internet', 'Remover do aparelho', 'Baixando', 'Livro guardado neste aparelho', 'Livro removido do aparelho', 'Não foi possível guardar o livro agora. Tente de novo com internet.', 'O livro tem %s. Baixar usando dados móveis?', 'Para o livro ficar guardado, adicione o lidomar.art à Tela de Início: Compartilhar → Adicionar à Tela de Início.'];
+  if (!LO.suportado) { $$('[data-off-box]').forEach(b => b.hidden = true); return; }
+  let baixando = false;
+  function mostra(estado, pct, tam) {
+    $$('[data-off-box]').forEach(box => {
+      const bt = $('[data-off-baixar]', box), rm = $('[data-off-remover]', box), sp = $('span', bt), ic = $('.pi', bt);
+      bt.style.setProperty('--p', (pct || 0) + '%'); bt.classList.toggle('baixando', estado === 'baixando'); bt.classList.toggle('ok', estado === 'ok');
+      if (estado === 'ok') { ic.textContent = '✓'; sp.textContent = L[1]; rm.hidden = false; rm.textContent = L[2]; bt.disabled = true; }
+      else if (estado === 'baixando') { ic.textContent = '⤓'; sp.innerHTML = `${L[3]} ${pct | 0}%<small>${tam || ''}</small>`; rm.hidden = true; bt.disabled = true; }
+      else { ic.textContent = '⤓'; sp.textContent = L[0]; rm.hidden = true; bt.disabled = false; }
+    });
+  }
+  LO.guardado(SLUG).then(m => { mostra(m ? 'ok' : 'nao'); if (m) LO.atualizar(SLUG); });
+  document.addEventListener('click', async e => {
+    if (e.target.closest('[data-off-remover]')) { e.preventDefault(); await LO.remover(SLUG); mostra('nao'); legenda(L[5], 2600); return; }
+    if (!e.target.closest('[data-off-baixar]') || baixando) return;
+    e.preventDefault();
+    let tam = 0; try { tam = await LO.tamanho(SLUG); } catch (er) { legenda(L[6], 3600); return; }
+    if (LO.movel() && !confirm(L[7].replace('%s', LO.mb(tam)))) return;
+    baixando = true; mostra('baixando', 0, LO.mb(tam));
+    try { await LO.baixar(SLUG, (f, t) => mostra('baixando', t ? f / t * 100 : 100, LO.mb(t || tam))); mostra('ok'); legenda(L[4], 3200);
+      if (LO.dicaIOS()) setTimeout(() => legenda(L[8], 7000), 3400); }
+    catch (er) { mostra('nao'); legenda(L[6], 3600); }
+    baixando = false;
+  });
+})();
+
+/* ---------------- sem internet: a faixa inteira só toca se estiver baixada; links externos avisam ---------------- */
+const SEM_REDE = { pt: 'Disponível com internet', en: 'Available with internet', es: 'Disponible con internet', de: 'Mit Internet verfügbar' }[(() => { try { return localStorage.getItem('lido.lang') || 'pt'; } catch (e) { return 'pt'; } })()] || 'Disponível com internet';
+document.addEventListener('click', e => {
+  if (navigator.onLine) return;
+  const a = e.target.closest('a[href^="http"]'); if (!a || a.href.includes('lidomar.art/#parabolas-')) return;
+  e.preventDefault(); e.stopPropagation(); legenda(SEM_REDE, 2600);
+}, true);
 
 /* ---------------- os gestos (um por capítulo, na página da cena) ---------------- */
 function arrasto(el, cb) { let x0 = null, y0 = 0; el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; try { el.setPointerCapture(e.pointerId); } catch (er) {} });

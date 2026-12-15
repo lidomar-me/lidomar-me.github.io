@@ -218,3 +218,14 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 .caderno textarea:focus{outline:2px solid var(--circ);outline-offset:1px}
 .cad-bt{display:flex;align-items:center;gap:10px;margin:.45em 0 0!important}
 .cad-ok{font:italic .9em var(--gar);color:var(--ocre)}
+
+/* ler sem internet */
+.capa-off{position:absolute;left:0;right:0;bottom:calc(3.5% + var(--pw) * .13 + 52px);display:flex;justify-content:center;margin:0!important;font-size:15px}
+.q-off{text-align:center}
+.off-box{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.off-bt{position:relative;overflow:hidden}
+.off-bt.baixando{background:linear-gradient(90deg,#f0d39f var(--p,0%),var(--trigo) var(--p,0%))}
+.off-bt.ok{background:#e9dcbf;opacity:1}
+.off-bt small{display:block;font-size:.75em;color:var(--ocre)}
+.off-bt:disabled{cursor:default}
+.off-rm{font-size:.82em!important}

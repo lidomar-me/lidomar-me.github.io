@@ -316,7 +316,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612150818', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612150903', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -456,9 +456,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612150818').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612150903').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612150818'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612150903'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1841,11 +1841,51 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-sh-l
 // PDF do livro conforme o idioma do site: pt → original; en, es e de → edição em inglês (quando houver)
 function pdfLivro(l) { const p = l.pdf; if (!p || typeof p === 'string') return p || ''; const g = (window.I18N && I18N.lang) || 'pt'; return g === 'pt' ? p.pt : (p[g] || p.en || p.pt); }
 document.addEventListener('i18n:muda', () => document.querySelectorAll('[data-pdf-livro]').forEach(a => { const l = LIVROS.find(x => x.slug === a.dataset.pdfLivro); if (l) a.href = pdfLivro(l); }));
+/* Literatura · "Ler sem internet" no card (o livro fica guardado no aparelho; ver /literatura/ler-offline.js) */
+const LIT_OFF = { pt: ['Ler sem internet', 'Disponível sem internet', 'Remover do aparelho', 'Baixando', 'Livro guardado neste aparelho', 'Livro removido do aparelho', 'Não foi possível guardar o livro agora. Tente de novo com internet.', 'O livro tem %s. Baixar usando dados móveis?', 'Para o livro ficar guardado, adicione o lidomar.art à Tela de Início: Compartilhar → Adicionar à Tela de Início.'],
+  en: ['Read offline', 'Available offline', 'Remove from device', 'Downloading', 'Book saved on this device', 'Book removed from device', 'Could not save the book now. Try again with internet.', 'The book is %s. Download using mobile data?', 'To keep the book saved, add lidomar.art to your Home Screen: Share → Add to Home Screen.'],
+  es: ['Leer sin conexión', 'Disponible sin conexión', 'Quitar del dispositivo', 'Descargando', 'Libro guardado en este dispositivo', 'Libro quitado del dispositivo', 'No se pudo guardar el libro ahora. Inténtalo de nuevo con internet.', 'El libro ocupa %s. ¿Descargar con datos móviles?', 'Para que el libro quede guardado, agrega lidomar.art a la pantalla de inicio: Compartir → Agregar a inicio.'],
+  de: ['Offline lesen', 'Offline verfügbar', 'Vom Gerät entfernen', 'Wird geladen', 'Buch auf diesem Gerät gespeichert', 'Buch vom Gerät entfernt', 'Das Buch konnte gerade nicht gespeichert werden. Bitte mit Internet erneut versuchen.', 'Das Buch hat %s. Mit mobilen Daten herunterladen?', 'Damit das Buch gespeichert bleibt, füge lidomar.art zum Home-Bildschirm hinzu: Teilen → Zum Home-Bildschirm.'] };
+const litOffT = k => (LIT_OFF[(window.I18N && I18N.lang) || 'pt'] || LIT_OFF.pt)[k];
+const litOffBaixando = new Set();
+function litOffMostra(box, estado, pct, tam) {
+  const bt = box.querySelector('[data-off-baixar]'), rm = box.querySelector('[data-off-remover]'); if (!bt) return;
+  bt.style.setProperty('--p', (pct || 0) + '%'); bt.classList.toggle('baixando', estado === 'baixando'); bt.classList.toggle('ok', estado === 'ok');
+  bt.disabled = estado !== 'nao'; rm.hidden = estado !== 'ok'; rm.textContent = litOffT(2);
+  bt.firstChild.innerHTML = estado === 'ok' ? `✓ ${litOffT(1)}` : estado === 'baixando' ? `${litOffT(3)} ${pct | 0}%<small>${tam || ''}</small>` : `⤓ ${litOffT(0)}`;
+  box.dataset.estado = estado; litExtraAltura();
+}
+// o card reserva embaixo o espaço exato dos botões (PDF, Ler sem internet, Remover), sem cobrir o Ler o livro
+function litExtraAltura() { document.querySelectorAll('.lit-item').forEach(it => { const x = it.querySelector('.lit-extra'); if (x) it.style.setProperty('--extra-h', x.offsetHeight + 'px'); }); }
+addEventListener('resize', () => litExtraAltura());
+function litOffEstado() {
+  if (!window.LerOffline) return;
+  document.querySelectorAll('[data-off-livro]').forEach(box => { const s = box.dataset.offLivro;
+    if (litOffBaixando.has(s)) { litOffMostra(box, 'baixando', 0); return; }
+    LerOffline.guardado(s).then(m => { litOffMostra(box, m ? 'ok' : 'nao'); if (m) LerOffline.atualizar(s); }); });
+}
+document.addEventListener('i18n:muda', () => document.querySelectorAll('[data-off-livro]').forEach(b => { if (b.dataset.estado && b.dataset.estado !== 'baixando') litOffMostra(b, b.dataset.estado); }));
+document.addEventListener('click', async e => {
+  const box = e.target.closest('[data-off-livro]'); if (!box || !window.LerOffline) return;
+  const s = box.dataset.offLivro, LO = window.LerOffline;
+  const caixa = () => document.querySelector(`[data-off-livro="${s}"]`);
+  if (e.target.closest('[data-off-remover]')) { await LO.remover(s); litOffMostra(box, 'nao'); toast(litOffT(5)); return; }
+  if (!e.target.closest('[data-off-baixar]') || litOffBaixando.has(s)) return;
+  let tam = 0; try { tam = await LO.tamanho(s); } catch (er) { toast(litOffT(6)); return; }
+  if (LO.movel() && !confirm(litOffT(7).replace('%s', LO.mb(tam)))) return;
+  litOffBaixando.add(s); litOffMostra(box, 'baixando', 0, LO.mb(tam));
+  try {
+    await LO.baixar(s, (f, t) => { const b = caixa(); if (b) litOffMostra(b, 'baixando', t ? f / t * 100 : 100, LO.mb(t || tam)); });
+    litOffBaixando.delete(s); const b = caixa(); if (b) litOffMostra(b, 'ok'); toast(litOffT(4));
+    if (LO.dicaIOS()) setTimeout(() => toast(litOffT(8)), 3500);
+  } catch (er) { litOffBaixando.delete(s); const b = caixa(); if (b) litOffMostra(b, 'nao'); toast(litOffT(6)); }
+});
 function literatura() {
+  setTimeout(() => { litExtraAltura(); litOffEstado(); }, 0);
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Livros</span><h1 class="pg-tit">Literatura</h1>
    <p class="lit-intro">Livros digitais ilustrados das obras de Lidomar, para leitura completa ou uma degustação de leitura, com narração e as músicas dos álbuns.</p>
-   <div class="lit-grade">${LIVROS.map(l => `<div class="lit-item"><button class="ic-btn lit-sh" data-sh-livro="${esc(l.slug)}" aria-label="Compartilhar o livro">${icon('share')}</button><a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span><b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em>${typeof l.pdf === 'object' && l.pdf.en ? '<small class="lit-nota so-tr">O livro interativo está em português; o PDF, em inglês.</small>' : ''}<i class="lit-ler">${icon('book')}Ler o livro</i></span></a>${l.pdf ? `<a class="lit-pdf" data-pdf-livro="${esc(l.slug)}" href="${esc(pdfLivro(l))}" target="_blank" rel="noopener">Baixar PDF${typeof l.pdf === 'object' && l.pdf.en ? '<small class="so-tr">Edição em inglês</small>' : ''}</a>` : ''}</div>`).join('')}</div>
+   <div class="lit-grade">${LIVROS.map(l => `<div class="lit-item"><button class="ic-btn lit-sh" data-sh-livro="${esc(l.slug)}" aria-label="Compartilhar o livro">${icon('share')}</button><a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span><b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em>${typeof l.pdf === 'object' && l.pdf.en ? '<small class="lit-nota so-tr">O livro interativo está em português; o PDF, em inglês.</small>' : ''}<i class="lit-ler">${icon('book')}Ler o livro</i></span></a>${l.pdf || l.offline ? `<div class="lit-extra">${l.pdf ? `<a class="lit-pdf" data-pdf-livro="${esc(l.slug)}" href="${esc(pdfLivro(l))}" target="_blank" rel="noopener">Baixar PDF${typeof l.pdf === 'object' && l.pdf.en ? '<small class="so-tr">Edição em inglês</small>' : ''}</a>` : ''}${l.offline && window.LerOffline && LerOffline.suportado ? `<span class="lit-off" data-off-livro="${esc(l.slug)}"><button class="lit-pdf off-bt" type="button" data-off-baixar><span>⤓ ${litOffT(0)}</span></button><button class="lit-pdf off-rm" type="button" data-off-remover hidden>${litOffT(2)}</button></span>` : ''}</div>` : ''}</div>`).join('')}</div>
   </div></section>`;
 }
 function sobre() {
@@ -3108,7 +3148,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612150818');
+    const w = new Worker('mp3w.js?v=202612150903');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3388,7 +3428,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612150818' }).src.replace(/app\.js/, 'mp3s.js?v=202612150818'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612150903' }).src.replace(/app\.js/, 'mp3s.js?v=202612150903'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));

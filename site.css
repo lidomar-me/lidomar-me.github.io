@@ -1406,8 +1406,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .lit-pdf{position:absolute;right:18px;bottom:18px;z-index:2;display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--acento,#8a5a2b);color:var(--acento,#8a5a2b);background:var(--cartao,#fffdf8);font:700 14px var(--ui);text-decoration:none}
 .lit-card>span{flex:1}
 .lit-card .lit-ler{margin-top:auto}
-.lit-item:has(.lit-pdf) .lit-card>span{padding-bottom:70px}
-.lit-item .lit-pdf{left:18px;right:auto}
+.lit-item:has(.lit-extra) .lit-card>span{padding-bottom:calc(var(--extra-h,44px) + 30px)}
+.lit-pdf[hidden]{display:none!important}
+.lit-pdf.off-bt small{margin-left:6px}
+.lit-extra{position:absolute;left:18px;right:18px;bottom:18px;z-index:2;display:flex;flex-wrap:wrap;gap:8px}
+.lit-extra .lit-pdf{position:static}
+.lit-off{display:flex;flex-wrap:wrap;gap:8px}
+.lit-pdf.off-bt.baixando{background:linear-gradient(90deg,color-mix(in srgb,var(--acento,#8a5a2b) 25%,transparent) var(--p,0%),var(--cartao,#fffdf8) var(--p,0%))}
+.lit-pdf.off-bt.ok{cursor:default}
+.lit-pdf.off-rm{font-size:13px}
 .lit-pdf{flex-direction:column;line-height:1.15}
 .lit-pdf small{font:600 11px var(--ui);opacity:.8}
 .lit-nota{display:block;font:600 13px/1.4 var(--ui);opacity:.75;margin-top:2px}
