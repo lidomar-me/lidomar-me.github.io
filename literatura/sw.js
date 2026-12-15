@@ -35,6 +35,9 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => { const r = await caches.match(url.origin + url.pathname, { cacheName: 'lido-off' }); return r ? trecho(req, r) : fetch(req); })());
     return;
   }
+  // as faixas do site seguem direto para a rede, sem passar por aqui (no iPhone, áudio repassado pelo
+  // service worker não toca). As baixadas vêm com ?off=1, acima.
+  if (url.pathname.startsWith('/audio/')) return;
   // arquivos do livro: da cópia guardada, se houver
   const ref = req.referrer ? livro(new URL(req.referrer).pathname) : null;
   e.respondWith((async () => {

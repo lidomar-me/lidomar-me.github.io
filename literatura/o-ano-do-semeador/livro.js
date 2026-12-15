@@ -272,13 +272,19 @@ function tocaFaixa(nn) {
   if (!CFG.som) ligaSom(true);
   if (refraoTocando) refraoBt(false); para(.3);
   if (faixaN !== nn) {
-    if (!navigator.onLine) {   // sem internet: só a faixa já baixada pelas músicas off-line do site
-      caches.match('/audio/f/parabolas-' + nn + '.mp3', { cacheName: 'lido-off' }).then(r => r ? r.blob() : null).then(b => {
-        if (!b) { legenda(SEM_REDE, 2600); return; } faixaN = nn; faixaAu.src = URL.createObjectURL(b); faixaAu.play().catch(() => {}); barra(); }).catch(() => legenda(SEM_REDE, 2600));
-      return;
-    }
-    faixaN = nn; faixaAu.src = '/audio/f/parabolas-' + nn + '.mp3';
+    // primeiro a faixa já baixada pelas músicas off-line do site (toca com ou sem internet, pelo ?off=1,
+    // que o service worker entrega do aparelho em trechos, como o player do iPhone pede); senão, da rede.
+    // Tudo no mesmo toque: o iPhone só deixa tocar se o play() vier direto do toque.
+    const arq = '/audio/f/parabolas-' + nn + '.mp3', baixada = FAIXAS_OFF.has(nn) && navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!baixada && !navigator.onLine) { legenda(SEM_REDE, 2600); return; }
+    faixaN = nn; faixaAu.src = baixada ? arq + '?off=1' : arq;
   }
+  tocaFaixa2(nn);
+}
+// faixas do álbum já baixadas pelas músicas off-line do site (verificado ao abrir o livro)
+const FAIXAS_OFF = new Set();
+if ('caches' in window) caches.open('lido-off').then(c => c.keys()).then(ks => ks.forEach(k => { const m = new URL(k.url).pathname.match(/^\/audio\/f\/parabolas-(\d\d)\.mp3$/); if (m) FAIXAS_OFF.add(m[1]); })).catch(() => {});
+function tocaFaixa2(nn) {
   faixaAu.play().catch(() => {}); const m = M[+nn - 1]; legenda(`(${m.nn} ${m.faixa}, a faixa inteira)`);
   if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: m.faixa, artist: 'Lidomar', album: 'Parábolas' }); } catch (e) {}
   barra();
@@ -287,6 +293,7 @@ function fechaFaixa() { faixaAu.pause(); faixaN = null; $('#barra').innerHTML = 
 faixaAu.addEventListener('timeupdate', () => { const t = $('#faixa-t'); if (t) t.textContent = tempoFaixa(); });
 ['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, () => { const bt = $('#bt-faixa'); if (bt) { bt.querySelector('.pi').textContent = faixaAu.paused ? '▶' : '❚❚'; bt.setAttribute('aria-pressed', !faixaAu.paused); } }));
 faixaAu.addEventListener('ended', fechaFaixa);
+faixaAu.addEventListener('error', () => { if (faixaN && faixaAu.src) { fechaFaixa(); legenda(navigator.onLine ? 'A faixa não carregou. Toque de novo.' : SEM_REDE, 2600); } });
 function refraoBt(on, acabou) {
   const bt = $('#bt-refrao'); if (bt) { bt.querySelector('.pi').textContent = on ? '■' : '▶'; bt.setAttribute('aria-pressed', on); }
   if (!on && refraoTocando && !acabou) para(.4);
