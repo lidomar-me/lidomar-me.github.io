@@ -1412,3 +1412,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .lit-pdf small{font:600 11px var(--ui);opacity:.8}
 .lit-nota{display:block;font:600 13px/1.4 var(--ui);opacity:.75;margin-top:2px}
 html[lang="pt-BR"] .so-tr,html:not([lang]) .so-tr{display:none}
+/* Player aberto: a página de trás não rola junto (no iPhone, o arrasto "vazava" e a página aparecia por baixo do player) */
+.player{overscroll-behavior:contain}
+html:has(.player:not([hidden])),html:has(.player:not([hidden])) body{overflow:hidden;overscroll-behavior:none}
