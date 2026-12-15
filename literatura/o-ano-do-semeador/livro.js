@@ -226,19 +226,18 @@ function chegou(i, inicio) {
   vis.forEach(k => { const l = telas[k] && telas[k].lp; if (l && l.parte === 'verso' && !lidos.has(l.mes)) { lidos.add(l.mes); gravar('lidos', [...lidos]); semente(); } });
   barra(); vis.forEach(k => telas[k] && aoMostrar(telas[k]));
   if (inicio || faixaToca()) return;
-  // som da virada: um só, o mais específico
-  const novo = vis.map(k => telas[k]).find(x => x && primeira[x.lp.id] === telas.indexOf(x) && ['janeiro-1', 'maio-1', 'agosto-1', 'eira', 'colheita', 'chuva'].includes(x.lp.id));
+  // som da virada: um só, e só ao chegar no começo de uma parte (decisão do autor, 14/12/2026)
+  // · a música da estação toca na primeira página de cada capítulo
+  // · na abertura (capa, prefácio, sumário e Antes de semear) toca a do outono
   if (refraoTocando) refraoBt(false);
-  if (novo) {
-    const id = novo.lp.id;
-    if (id === 'colheita') { toca('colheita-acorde', 1, '(o acorde final de Tempo de Colheita)'); return; }
-    if (id === 'chuva') { SOM.chuva(4); return; }
-    SOM.vento(); return;
-  }
-  const deLp = telas[de] && telas[de].lp;
-  if (deLp && deLp.id === 'pref-8' && i > de && t.lp.id !== 'pref-8') { SOM.chuva(3); return; }
-  const est = vis.map(k => telas[k] && telas[k].lp.est).find(Boolean);
-  if (est) { const [f, nome] = ESTACAO[est]; toca(f, .3, `(abertura de ${nome})`); } else para();
+  const comeco = vis.map(k => telas[k]).find(x => x && primeira[x.lp.id] === telas.indexOf(x) && /^(capa|pref-1|sumario-p|guia-1|eira|colheita|chuva|[a-z]+-1)$/.test(x.lp.id));
+  if (!comeco) return;
+  const id = comeco.lp.id;
+  if (id === 'colheita') { toca('colheita-acorde', 1, '(o acorde final de Tempo de Colheita)'); return; }
+  if (id === 'chuva') { SOM.chuva(4); return; }
+  if (id === 'eira') { SOM.vento(); return; }
+  const est = comeco.lp.est || 'outono', [f, nome] = ESTACAO[est];
+  toca(f, .3, `(abertura de ${nome})`);
 }
 function aoMostrar(t) {
   $$('.gesto', t.page).forEach(g => { if (g.classList.contains('feito') && CFG.gestos) armaGesto(g); if (g._mostra) g._mostra(); });
@@ -330,7 +329,7 @@ let capaMolhou = false;
 document.addEventListener('pointerdown', e => {
   const pg = e.target.closest('.pg.capa'); if (!pg || capaMolhou || e.target.closest('a,button')) return;
   capaMolhou = true; $$('.pg.capa').forEach(p => p.classList.add('molhada'));
-  setTimeout(() => SOM.chuva(4, '(a primeira chuva sobre a terra seca)'), 60);
+  setTimeout(() => { if (!faixaToca()) toca('estacao-outono', .3, '(abertura de Sementes ao Vento)'); }, 60);
 }, true);
 function continuar() {
   const b = $('.continuar'); if (!b) return; const s = posicaoSalva();
