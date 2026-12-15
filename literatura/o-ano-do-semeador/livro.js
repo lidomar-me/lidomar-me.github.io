@@ -298,6 +298,10 @@ const AREAS = '.g-area, .graos, .gezer, .roda';
 document.addEventListener('click', e => {
   const fx = e.target.closest('[data-faixa], a[href*="lidomar.art/#parabolas-"]');
   if (fx) { const nn = fx.dataset.faixa || (fx.getAttribute('href').match(/#parabolas-(\d\d)/) || [])[1]; if (nn) { e.preventDefault(); tocaFaixa(nn); return; } }
+  const gd = e.target.closest('[data-guardar]'); if (gd) { e.preventDefault(); const k = gd.dataset.guardar, t = $('#cad-' + k);
+    caderno[k] = t.value; gravar('caderno', caderno); eiraFeita = false; t.blur();
+    const ok = gd.parentNode.querySelector('.cad-ok'); ok.textContent = t.value.trim() ? 'Guardado neste aparelho ✓' : 'Nada escrito ainda.';
+    legenda(t.value.trim() ? 'Resposta guardada. Ela volta na eira, em setembro.' : 'Escreva algo antes de guardar.', 3000); return; }
   const ir = e.target.closest('[data-ir]'); if (ir) { e.preventDefault(); irLp(ir.dataset.ir); return; }
   const sg = e.target.closest('[data-nota]'); if (sg) { e.preventDefault(); abreNota(+sg.dataset.nota); return; }
   if (e.target.closest('[data-compartilhar]')) { e.preventDefault(); compartilha(); return; }
@@ -395,7 +399,7 @@ $('#semente-canto').onclick = () => legenda(lidos.size >= 12 ? `A sua palavra vi
 aplicaPalavra(); semente();
 
 /* ---------------- caderno do campo ---------------- */
-$$('[data-cad]').forEach(t => { t.value = caderno[t.dataset.cad] || ''; t.addEventListener('input', () => { caderno[t.dataset.cad] = t.value; gravar('caderno', caderno); eiraFeita = false; }); });
+$$('[data-cad]').forEach(t => { t.value = caderno[t.dataset.cad] || ''; t.addEventListener('input', () => { caderno[t.dataset.cad] = t.value; gravar('caderno', caderno); eiraFeita = false; const ok = t.parentNode.querySelector('.cad-ok'); if (ok) ok.textContent = ''; }); });
 
 /* ---------------- a eira: as respostas viram grãos ---------------- */
 let eiraFeita = false;

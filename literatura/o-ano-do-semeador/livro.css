@@ -216,3 +216,5 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 
 .caderno textarea{display:block;width:100%;font:1em/1.4 var(--gar);color:var(--tinta);background:#fffdf8;border:1px solid var(--ouro);border-radius:10px;padding:8px 10px;resize:none;min-height:4.4em}
 .caderno textarea:focus{outline:2px solid var(--circ);outline-offset:1px}
+.cad-bt{display:flex;align-items:center;gap:10px;margin:.45em 0 0!important}
+.cad-ok{font:italic .9em var(--gar);color:var(--ocre)}

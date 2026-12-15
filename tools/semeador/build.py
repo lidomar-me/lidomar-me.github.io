@@ -171,7 +171,7 @@ def capitulo(k):
                 meio.append(f'<p class="pergunta" data-perg="{k}">{inl(b.split(chr(10), 1)[1])}</p>'); continue
             if b.startswith('**Caderno do campo:**'):
                 nota = plano(b.split(':**', 1)[1]).replace('espaço para escrever. ', '')
-                meio.append(f'<div class="caderno"><label class="rotulo" for="cad-{k}">Caderno do campo</label><textarea id="cad-{k}" data-cad="{k}" rows="3" placeholder="{esc(nota)}"></textarea></div>')
+                meio.append(f'<div class="caderno"><label class="rotulo" for="cad-{k}">Caderno do campo</label><textarea id="cad-{k}" data-cad="{k}" rows="3" placeholder="{esc(nota)}"></textarea><p class="cad-bt"><button class="pill mini" type="button" data-guardar="{k}"><i class="pi" aria-hidden="true">✓</i><span>Guardar</span></button><span class="cad-ok" aria-live="polite"></span></p></div>')
                 continue
             if re.match(r'^\*[^*]+\*$', b) and parte in ('cena', 'oliveira'):
                 meio.append(f'<p class="lugar kn">{esc(plano(b))}</p>'); continue
