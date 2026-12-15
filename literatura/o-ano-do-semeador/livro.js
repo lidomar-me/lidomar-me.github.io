@@ -467,6 +467,14 @@ async function levar() {
   }, 'image/png');
 }
 
+/* ---------------- PDF conforme o idioma escolhido no site: pt → original; en, es e de → edição em inglês ---------------- */
+(function pdfIdioma() {
+  let g = 'pt'; try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
+  if (g === 'pt') return;
+  const ROT = { en: ['Download PDF', 'English edition'], es: ['Descargar PDF', 'Edición en inglés'], de: ['PDF herunterladen', 'Englische Ausgabe'] }[g] || ['Download PDF', 'English edition'];
+  $$('a.pill.pdf').forEach(a => { a.href = 'The_Year_of_the_Sower.pdf?v=1'; a.setAttribute('hreflang', 'en'); const sp = $('span', a); sp.innerHTML = `${ROT[0]}<small>${ROT[1]}</small>`; });
+})();
+
 /* ---------------- compartilhar ---------------- */
 async function compartilha() {
   const SH = { title: 'O Ano do Semeador · Lidomar', text: D.compartilhar, url: 'https://lidomar.art/literatura/o-ano-do-semeador/' };

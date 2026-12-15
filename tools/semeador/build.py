@@ -242,7 +242,7 @@ def capa():
             '<figure class="capa-img"><img src="img/04-capa-terra-seca.webp" alt="Aquarela: a terra seca e rachada de um campo à beira do Mar da Galileia, com uma oliveira antiga e uma única semente no chão" width="1374" height="1145" fetchpriority="high" draggable="false"></figure>'
             '<h1 class="capa-tit"><span>O Ano do</span> <span>Semeador</span> <small>um almanaque das Parábolas</small></h1>'
             '<p class="capa-autor">Lidomar</p>'
-            '<p class="capa-bt">' + pill('O_Ano_do_Semeador.pdf?v=1', 'Baixar PDF', ic='↓', cls='pdf') + '<button class="pill mini continuar" type="button" hidden>Continuar</button></p>'
+            '<p class="capa-bt">' + pill('O_Ano_do_Semeador.pdf?v=2', 'Baixar PDF', ic='↓', cls='pdf') + '<button class="pill mini continuar" type="button" hidden>Continuar</button></p>'
             '</section>')
 
 def epigrafe():
@@ -384,7 +384,7 @@ def ficha():
         if b.startswith('**O Ano do Semeador**'):
             h.append(f'<p class="ft-tit">{inl(b)}</p>'); continue
         h.append('<p>' + '<br>'.join(inl(l) for l in b.split('  \n')) + '</p>')
-    h.append('<p class="ft-bt">' + pill('O_Ano_do_Semeador.pdf?v=1', 'Baixar PDF', ic='↓', cls='pdf') + ' ' + pill('https://creativecommons.org/licenses/by-sa/4.0/deed.pt_BR', 'CC BY-SA 4.0', ic='↗', ext=True, cls='mini') + '</p>')
+    h.append('<p class="ft-bt">' + pill('O_Ano_do_Semeador.pdf?v=2', 'Baixar PDF', ic='↓', cls='pdf') + ' ' + pill('https://creativecommons.org/licenses/by-sa/4.0/deed.pt_BR', 'CC BY-SA 4.0', ic='↗', ext=True, cls='mini') + '</p>')
     return f'<section class="lp p-ficha" id="ficha" data-parte="ficha">{"".join(h)}</section>'
 
 def quarta():
@@ -417,7 +417,12 @@ LD = {"@context": "https://schema.org", "@type": "Book", "name": "O Ano do Semea
       "about": [{"@type": "Thing", "name": "Parábolas de Jesus"}, {"@type": "Thing", "name": "Calendário agrícola da Galileia"}],
       "description": DESC, "image": URL + 'capa-card.webp', "url": URL, "license": "https://creativecommons.org/licenses/by-sa/4.0/",
       "isAccessibleForFree": True, "numberOfPages": 118,
-      "workExample": {"@type": "Book", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'O_Ano_do_Semeador.pdf', "inLanguage": "pt-BR"},
+      "@id": URL + '#livro',
+      "workExample": [{"@type": "Book", "name": "O Ano do Semeador", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'O_Ano_do_Semeador.pdf', "inLanguage": "pt-BR"},
+                      {"@type": "Book", "name": "The Year of the Sower", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'The_Year_of_the_Sower.pdf', "inLanguage": "en", "translationOfWork": {"@id": URL + '#livro'}}],
+      "workTranslation": {"@type": "Book", "@id": URL + '#the-year-of-the-sower', "name": "The Year of the Sower", "alternativeHeadline": "an almanac of the Parables", "inLanguage": "en",
+                          "author": {"@type": "Person", "name": "Lidomar", "url": SITE}, "translationOfWork": {"@id": URL + '#livro'},
+                          "workExample": {"@type": "Book", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'The_Year_of_the_Sower.pdf', "inLanguage": "en"}},
       "isBasedOn": {"@type": "MusicAlbum", "name": "Parábolas", "byArtist": {"@type": "MusicGroup", "name": "Lidomar"}, "url": SITE + '/?a=parabolas'}}
 
 def v(arq):
