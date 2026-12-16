@@ -684,7 +684,7 @@ pagina = f'''<!DOCTYPE html>
 <meta property="og:image:height" content="600">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#1a2240">
-<link rel="preload" href="fonts/eb-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cinzel-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="livro.css?v={v('livro.css')}">
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>

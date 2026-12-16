@@ -189,7 +189,7 @@ function telaInicial() {
   return 0;
 }
 async function monta() {
-  if (document.fonts && document.fonts.load) { try { await Promise.all(['18px "EB Garamond"', 'italic 18px "EB Garamond"', '600 18px "EB Garamond"', '18px "Cinzel"', '600 18px "Cinzel"'].map(f => document.fonts.load(f))); } catch (e) {} }
+  if (document.fonts && document.fonts.load) { try { await Promise.all(['18px "EB Garamond"', 'italic 18px "EB Garamond"', '500 18px "EB Garamond"', 'italic 500 18px "EB Garamond"', '600 18px "EB Garamond"', '18px "Cinzel"', '600 18px "Cinzel"'].map(f => document.fonts.load(f))); } catch (e) {} }
   let ref = null;
   if (livro) { const t = telas[livro.getCurrentPageIndex()]; if (t) ref = { id: t.lp.id, off: livro.getCurrentPageIndex() - primeira[t.lp.id] }; try { livro.destroy(); } catch (e) {} livro = null; $('#palco').innerHTML = '<div id="livro"></div>'; }
   [W, H] = tamanho();
