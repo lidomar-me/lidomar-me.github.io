@@ -1422,3 +1422,6 @@ html[lang="pt-BR"] .so-tr,html:not([lang]) .so-tr{display:none}
 /* Player aberto: a página de trás não rola junto (no iPhone, o arrasto "vazava" e a página aparecia por baixo do player) */
 .player{overscroll-behavior:contain}
 html:has(.player:not([hidden])),html:has(.player:not([hidden])) body{overflow:hidden;overscroll-behavior:none}
+/* lançamento agendado (9 de Dante): selo dourado discreto e nota em itálico */
+.alb-selo{display:inline-block;margin:8px 0 2px;padding:4px 12px;border:1px solid color-mix(in srgb,var(--ouro) 55%,transparent);border-radius:999px;font:600 11.5px/1.3 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ouro);background:color-mix(in srgb,var(--ouro) 8%,transparent)}
+.alb-nota{max-width:720px;margin:12px auto 0;padding:0 max(4vw,16px);font:italic 16px/1.55 var(--corpo);color:var(--ouro);text-align:center}

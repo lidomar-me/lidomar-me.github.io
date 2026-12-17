@@ -4,6 +4,13 @@ const SITE_URL = 'https://lidomar.art/';   // endereço público do site (sempre
 const D = window.LIDO;
 try { if (window.top !== window.self) document.documentElement.classList.add('emb'); } catch (e) { document.documentElement.classList.add('emb'); }
 const ALB = D.albuns, BY = Object.fromEntries(ALB.map(a => [a.slug, a]));
+// lançamento com data e hora marcadas (campo lanca, ex.: 9 de Dante em 25/12/2026 00:00, horário de Brasília):
+// o álbum se libera sozinho no horário, desde que todas as faixas já tenham áudio
+const AGORA = Date.now();
+const lancou = a => !!(a && a.lanca && AGORA >= Date.parse(a.lanca));
+for (const a of ALB) if (a.lanca && a.status === 'em-breve' && lancou(a) && a.faixas.length && a.faixas.every(t => t.audio)) a.status = 'publicado';
+const seloLanc = a => a && a.selo ? `<p class="alb-selo">${esc(trC(a.status === 'publicado' ? a.selo.depois : a.selo.antes))}</p>` : '';
+const notaLanc = a => a && a.nota ? `<p class="alb-nota">${esc(trC(a.nota))}</p>` : '';
 const COL = Object.fromEntries(D.coletaneas.map(c => [c.slug, c]));
 const PA = BY.parabolas, PT = PA.faixas;
 const $ = (s, r = document) => r.querySelector(s);
@@ -316,7 +323,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612161351', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612170920', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -456,9 +463,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612161351').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612170920').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612161351'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612170920'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1160,7 +1167,7 @@ function abreShare(x) {
   const t = pl ? null : tid(x), a = pl ? null : t ? t.a : BY[x];
   const tt = pl ? (tid(plIds(pl)[0]) || null) : t && tocavel(t) ? t : (a && a.faixas.find(tocavel)) || null;
   if (pl) shObj = { titulo: pl.titulo, img: pl.img || (tt ? art(tt, 540) : ''), link: baseURL() + '?p=' + encodeURIComponent(pl.slug) + '#p-' + encodeURIComponent(pl.slug), faixa: tt, desc: pl.desc || '', pl: true };
-  else shObj = { breve: !t && a && a.status !== 'publicado', titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaX(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt, desc: (t ? t.desc : '') || (t ? (t.a.desc || '') : (a.desc || '')) };
+  else shObj = { msg: !t && a && a.compartilhar ? trC(a.compartilhar) : '', breve: !t && a && a.status !== 'publicado', titulo: t ? t.title : nomeA(a), img: t ? art(t, 540) : capaX(a, 720), link: baseURL() + '?a=' + (t ? t.a : a).slug + (t ? linkT(t) : linkA(a)), faixa: tt, desc: (t ? t.desc : '') || (t ? (t.a.desc || '') : (a.desc || '')) };
   $('#shTxtOp').hidden = !shObj.desc; $('#shTxtRot').textContent = `Usar a descrição ${shObj.pl ? 'da playlist' : 'da faixa'} como texto do post`; $('#shTxtDesc').checked = !!store.get('shDesc', false);
   $('#shArt').src = shObj.img || ''; $('#shNome').textContent = shObj.titulo;
   $('#shEnd').textContent = baseURL().replace(/^https?:\/\//, '').replace(/\/$/, '').slice(0, 40);
@@ -1169,7 +1176,8 @@ function abreShare(x) {
   pintaFundos(); pintaFmt(); abre(folha, shVeu);
 }
 const trS = x => (window.I18N && I18N.t) ? I18N.t(x) : x;
-const textoShare = () => { const base = shObj.site ? `${trS('Te convido a conhecer o meu site: um espaço para ouvir música com calma, apreciar arte gráfica e ler sem pressa.')}\n\n${trS('Cada obra vem inteira: o álbum com faixas completas, as capas e a arte feitas para cada história, o Caderno da Obra, que conta o que inspirou cada canção, e um livro digital ilustrado, para leitura completa ou uma degustação de leitura.')}\n\n${trS('Escolha uma faixa, folheie um livro e fique o tempo que quiser')}: ${shObj.link}` : shObj.breve ? `${trS('Lançamento de Lidomar')}: "${shObj.titulo}". ${trS('Conheça o Caderno da Obra')}: ${shObj.link}` : shObj.pl ? `Ouça a playlist "${shObj.titulo}", com músicas de Lidomar: ${shObj.link}` : `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
+const I18N_LOC = () => ({ en: 'en-US', es: 'es-ES', de: 'de-DE' })[window.I18N && I18N.lang] || 'pt-BR';
+const textoShare = () => { const base = shObj.msg ? `${shObj.msg} ${shObj.link}` : shObj.site ? `${trS('Te convido a conhecer o meu site: um espaço para ouvir música com calma, apreciar arte gráfica e ler sem pressa.')}\n\n${trS('Cada obra vem inteira: o álbum com faixas completas, as capas e a arte feitas para cada história, o Caderno da Obra, que conta o que inspirou cada canção, e um livro digital ilustrado, para leitura completa ou uma degustação de leitura.')}\n\n${trS('Escolha uma faixa, folheie um livro e fique o tempo que quiser')}: ${shObj.link}` : shObj.breve ? `${trS('Lançamento de Lidomar')}: "${shObj.titulo}". ${trS('Conheça o Caderno da Obra')}: ${shObj.link}` : shObj.pl ? `Ouça a playlist "${shObj.titulo}", com músicas de Lidomar: ${shObj.link}` : `Ouça "${shObj.titulo}", de Lidomar: ${shObj.link}`; return shObj.desc && $('#shTxtDesc').checked ? `${shObj.titulo} · Lidomar\n\n${shObj.desc}\n\n${base}` : base; };
 function atualizaWa() { $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(textoShare()); }
 // WhatsApp: no celular abre o app direto (whatsapp://), sem tirar a página do lugar; o app instalado não fica travado na volta
 $('#shWa').setAttribute('target', '_blank'); $('#shWa').setAttribute('rel', 'noopener');
@@ -1481,7 +1489,7 @@ function linhaT(t, opts = {}) {
   return `<li class="linha ${ok ? '' : 'off'}" data-id="${esc(t.id)}" ${ok ? `tabindex="0" role="button" aria-label="Tocar ${esc(t.title)}"` : ''}>
     ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
     <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.sync ? tg('letra', 'Letra sincronizada') : ''}${OFFS.has(t.id) ? tg('dl-ok', 'Baixada: toca off-line') : ''}${t.completa && ok ? tg('unlock', 'Música completa disponível') : tg('lock', ok ? 'Só a prévia' : 'Ainda indisponível', ' tg-fecha')}</small></span>
-    <span class="dur">${ok ? (t.dur || '') : ''}</span>
+    <span class="dur">${ok || t.a.lanca ? (t.dur || '') : ''}</span>
     <span class="lin-acoes">${ok ? infoBtn(t.id) + likeBtn(t.id) + `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : t.desc ? infoBtn(t.id) : ''}</span></li>`;
 }
 
@@ -1667,6 +1675,7 @@ function albumPg(slug) {
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
 
+    ${seloLanc(a)}
     ${!ok && ids.length ? `<p class="alb-antes">${ids.length} faixa${ids.length === 1 ? '' : 's'} já para ouvir, antes do lançamento</p>` : ''}
     ${tem ? ctlLinha('a:' + slug, metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')) : ''}
     ${ok || a.folhear ? `<div class="alb-cad-linha">${ok ? offBtn('a:' + slug) : ''}${a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear<i class="fx"> o Caderno da Obra</i></span></button>` : cadBase(a) ? `<a class="alb-flip" href="#${cadBase(a)}">${icon('book')}<span>Caderno da Obra</span></a>` : ''}${cadPdfBtn(a)}</div>` : ''}
@@ -1675,7 +1684,7 @@ function albumPg(slug) {
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
    ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
-   ${a.desc ? `<p class="alb-desc">${esc(trC(a.desc))}</p>` : ''}
+   ${a.desc ? `<p class="alb-desc">${esc(trC(a.desc)).replace(/\n\s*\n/g, '<br><br>')}</p>` : ''}${notaLanc(a)}
    ${cadBase(a) && !ok ? `<p class="alb-desc"><a class="btn contorno cx-link" href="#${cadBase(a)}">${icon('book')}Caderno da Obra</a></p>` : ''}
    ${ok && a.single == null ? avisoPrevia(a) : ''}
    <ol class="lista">${a.faixas.map(t => linhaT(t, { num: true })).join('') || '<li class="vazio">A lista de faixas chega com o lançamento.</li>'}</ol>
@@ -1888,6 +1897,12 @@ function literatura() {
    <div class="lit-grade">${LIVROS.map(l => `<div class="lit-item"><button class="ic-btn lit-sh" data-sh-livro="${esc(l.slug)}" aria-label="Compartilhar o livro">${icon('share')}</button><a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span><b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em>${typeof l.pdf === 'object' && l.pdf.en ? '<small class="lit-nota so-tr">O livro interativo está em português; o PDF, em inglês.</small>' : ''}<i class="lit-ler">${icon('book')}Ler o livro</i></span></a>${l.pdf || l.offline ? `<div class="lit-extra">${l.pdf ? `<a class="lit-pdf" data-pdf-livro="${esc(l.slug)}" href="${esc(pdfLivro(l))}" target="_blank" rel="noopener">Baixar PDF${typeof l.pdf === 'object' && l.pdf.en ? '<small class="so-tr">Edição em inglês</small>' : ''}</a>` : ''}${l.offline && window.LerOffline && LerOffline.suportado ? `<span class="lit-off" data-off-livro="${esc(l.slug)}"><button class="lit-pdf off-bt" type="button" data-off-baixar><span>⤓ ${litOffT(0)}</span></button><button class="lit-pdf off-rm" type="button" data-off-remover hidden>${litOffT(2)}</button></span>` : ''}</div>` : ''}</div>`).join('')}</div>
   </div></section>`;
 }
+// bio no idioma escolhido; um lançamento com data (artista.bioLanca) entra na bio sozinho no dia
+function bioAtual() {
+  const ar = D.artista, lg = (window.I18N && I18N.lang) || 'pt', bio = (((window.I18N_BIO || {})[lg]) || ar.bio).slice();
+  for (const x of ar.bioLanca || []) if (lancou(BY[x.album]) && BY[x.album].status === 'publicado') bio.splice(Math.min(x.apos + 1, bio.length), 0, x.p[lg] || x.p.pt);
+  return bio;
+}
 function sobre() {
   const ar = D.artista;
   return `<section class="band"><div class="sobre">
@@ -1895,7 +1910,7 @@ function sobre() {
    <div>
     <span class="rot">Sobre o artista</span>
     <h1>Lidomar</h1>
-    <div class="bio">${(((window.I18N_BIO || {})[window.I18N && I18N.lang]) || ar.bio).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <div class="bio">${bioAtual().map(p => `<p>${esc(p)}</p>`).join('')}</div>
     <h2 class="rot" style="margin:26px 0 10px">Contato e perfis</h2>
     <div class="redes">${ar.links.map(plat).join('')}</div>
     <h2 class="rot" style="margin:30px 0 10px">Coletâneas</h2>
@@ -1995,11 +2010,11 @@ function cxCapa(C) {
     <img class="alb-capa" src="${capaX(A, 720)}" alt="Capa do álbum ${esc(C.titulo)}" width="236" height="236">
     <h1 id="albTit">${esc(C.titulo)}</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
-    <p class="alb-linha">${ok ? (A.single != null ? 'Single' : 'Álbum') + ' · ' + (A.ano || '') : 'Em breve'} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>
+    <p class="alb-linha">${ok ? (A.single != null ? 'Single' : 'Álbum') + ' · ' + (A.ano || '') : 'Em breve'} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>${seloLanc(A)}
     ${ok ? ctlLinha('a:' + C.slug, metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')) : ''}
     <div class="alb-cad-linha dupla">${ok ? offBtn('a:' + C.slug) : ''}${A.folhear ? `<button class="alb-flip" data-folhear="${C.slug}">${icon('book')}<span>Folhear</span></button>` : ''}${cadPdfBtn(A)}</div>
    </div></div>
-   ${A.desc ? `<p class="alb-desc">${esc(trC(A.desc))}</p>` : ''}${avisoPrevia(A)}
+   ${A.desc ? `<p class="alb-desc">${esc(trC(A.desc)).replace(/\n\s*\n/g, '<br><br>')}</p>` : ''}${notaLanc(A)}${avisoPrevia(A)}
    <ol class="lista">${rows}</ol>
    ${A.links && A.links.length ? `<div class="alb-plats"><div class="secao-tit"><h2 style="font-size:20px">Ouça nas plataformas</h2></div><div class="redes">${A.links.map(plat).join('')}</div></div>` : ''}`);
 }
@@ -2026,10 +2041,11 @@ function cxFaixa(C, n) {
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
    <section id="pn-ficha" role="tabpanel" aria-labelledby="tb-ficha" ${aba === 'ficha' ? '' : 'hidden'}>
     ${f.tema || f.direcao || f.funcao || (f.imagens || []).length ? `<div class="grade">
-     ${f.tema ? `<div class="cartao"><h3>Tema central</h3><p>${esc(f.tema)}</p></div>` : ''}
+     ${f.tema ? `<div class="cartao"><h3>${esc((C.rotulos || {}).tema || 'Tema central')}</h3><p>${esc(f.tema)}</p></div>` : ''}
+     ${f.paralelo ? `<div class="cartao"><h3>${esc((C.rotulos || {}).paralelo || 'O paralelo')}</h3><p>${esc(f.paralelo)}</p></div>` : ''}
      ${(f.imagens || []).length ? `<div class="cartao"><h3>Imagens-chave</h3><ul>${f.imagens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}
-     ${f.direcao ? `<div class="cartao larga"><h3>Direção musical</h3><p>${esc(f.direcao)}</p></div>` : ''}
-     ${f.funcao ? `<div class="cartao larga"><h3>Função no arco</h3><p>${esc(f.funcao)}</p></div>` : ''}
+     ${f.direcao ? `<div class="cartao larga"><h3>${esc((C.rotulos || {}).direcao || 'Direção musical')}</h3><p>${esc(f.direcao)}</p></div>` : ''}
+     ${f.funcao ? `<div class="cartao larga"><h3>${esc((C.rotulos || {}).funcao || 'Função no arco')}</h3><p>${esc(f.funcao)}</p></div>` : ''}
     </div>` : `<p class="adm-nota">${esc(C.semFicha || 'Esta faixa ainda não tem ficha no caderno.')}</p>`}
    </section>
   </article>`);
@@ -2290,6 +2306,8 @@ const rodizio = () => {
 };
 const DEST = () => {
   const c = destFixo(); if (c && c.tipo === 'album' && BY[c.album] && BY[c.album].status === 'publicado') return BY[c.album];
+  // o lançamento recente vira o destaque por alguns dias (a escolha fixa do painel continua valendo)
+  const nv = !c && ALB.find(a => a.status === 'publicado' && a.lanca && a.destaqueDias && lancou(a) && AGORA < Date.parse(a.lanca) + a.destaqueDias * 864e5); if (nv) return nv;
   const x = !c && rodizio(); if (x && x[0] === 'a') return x[2];
   return D.albuns.find(a => a.status === 'publicado' && !a.oculto) || PA;
 };
@@ -3148,7 +3166,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612161351');
+    const w = new Worker('mp3w.js?v=202612170920');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3333,6 +3351,12 @@ document.addEventListener('click', e => {
         const l = e.target.closest('.flp-l'); if (!l) return; e.preventDefault(); e.stopPropagation();
         if (l.dataset.pg != null) { const p = +l.dataset.pg; mostra(p); PF.flip(p); return; }
         const u = l.getAttribute('href'), m = u.match(/^https?:\/\/(www\.)?lidomar\.(?:me|art)\/?(#.*)?$/);
+        const fx = m && (m[2] || '').match(/^#([a-z]+)-(\d\d)$/), cx = fx && CADS[fx[1]];
+        if (cx && cx.faixas && cx.faixas[+fx[2]]) {   // "▶ Ouvir enquanto lê": toca no player do site e a leitura continua aberta
+          const id = cx.slug + ':' + (+fx[2]), t = tid(id);
+          if (t && tocavel(t)) { tocaOuAlterna(id); return; }
+          const A = BY[cx.slug]; toast(A && A.lanca && !lancou(A) ? `${trS('Esta faixa chega em')} ${new Date(A.lanca).toLocaleDateString(I18N_LOC(), { day: 'numeric', month: 'long' })}.` : trS('Esta faixa ainda não está no site.')); return;
+        }
         if (m) { fecha(true); setTimeout(() => { location.hash = m[2] || '#inicio'; }, 60); }
         else window.open(u, '_blank', 'noopener');
       }, true);
@@ -3428,7 +3452,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612161351' }).src.replace(/app\.js/, 'mp3s.js?v=202612161351'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612170920' }).src.replace(/app\.js/, 'mp3s.js?v=202612170920'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));

@@ -34,10 +34,13 @@ function textoInicio(D) {
   const pub = (D.albuns || []).filter(a => a.status === 'publicado' || a.status === 'em-breve');
   return `<div class="ssr"><h1>Lidomar · Música, arte e livros</h1><p>${esc((D.artista && D.artista.bio || [])[0] || '')}</p><h2>Álbuns</h2><ul>${pub.map(a => `<li><a href="/?a=${esc(a.slug)}">${esc(a.titulo)}</a>${a.sub ? ' · ' + esc(a.sub) : ''}</li>`).join('')}</ul><h2>Livros</h2><ul>${(D.livros || []).map(l => `<li><a href="/${esc(String(l.url).replace(/^\//, ''))}">${esc(l.titulo)}</a></li>`).join('')}</ul></div>`;
 }
+// lançamento agendado: vira publicado sozinho na data, se todas as faixas já têm áudio
+function lancado(a) { return !!(a.lanca && Date.now() >= Date.parse(a.lanca) && (a.faixas || []).length && a.faixas.every(t => t.audio)); }
+function estado(a) { return a.status === 'em-breve' && lancado(a) ? 'publicado' : a.status; }
 function ldAlbum(D, a, img) {
   const fx = a.faixas || [];
   return ld({ '@context': 'https://schema.org', '@type': 'MusicAlbum', '@id': `${SITE}/?a=${a.slug}`, name: a.titulo, alternativeHeadline: a.sub || undefined, url: `${SITE}/?a=${a.slug}`,
-    image: img, description: (a.desc || '').slice(0, 500) || undefined, datePublished: a.ano ? String(a.ano) : undefined, genre: (a.seo && a.seo.g) || undefined, inLanguage: 'pt-BR', albumProductionType: 'https://schema.org/StudioAlbum',
+    image: img, description: (a.desc || '').slice(0, 500) || undefined, datePublished: a.lanca ? String(a.lanca).slice(0, 10) : a.ano ? String(a.ano) : undefined, genre: (a.seo && a.seo.g) || undefined, inLanguage: 'pt-BR', albumProductionType: 'https://schema.org/StudioAlbum',
     byArtist: artista(D), numTracks: fx.length, sameAs: (a.links || []).map(l => l[1]).filter(u => /^https:/.test(u)),
     track: { '@type': 'ItemList', numberOfItems: fx.length, itemListElement: fx.map((t, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'MusicRecording', name: t.title, duration: t.seg ? iso(t.seg) : undefined, byArtist: { '@id': SITE + '/#artista' }, inAlbum: { '@id': `${SITE}/?a=${a.slug}` } } })) } });
 }
@@ -93,11 +96,12 @@ async function principal({ request, env, next }) {
     }
     const a = (D.albuns || []).find(x => x.slug === slug && (x.status === 'publicado' || x.status === 'em-breve'));
     if (!a) return new HTMLRewriter().on('head', { element: e => e.append(canon(`${SITE}/`), { html: true }) }).transform(res);
-    const sx = a.seo || {}, titulo = sx.t || `Lidomar · ${a.titulo}`, desc = sx.d ? sx.d + (a.status !== 'publicado' && !/breve/.test(sx.d) ? ' Lançamento em breve.' : '') : a.slug === 'parabolas' ? 'Doze canções inspiradas nas parábolas de Jesus, com Caderno da Obra.' : ([a.sub, a.desc].filter(Boolean).join(' · ').slice(0, 160) || 'Álbum de Lidomar') + (a.status === 'publicado' ? ` · ${a.faixas.length} faixas para ouvir no site.` : ' · Lançamento em breve, com o Caderno da Obra já no site.');
+    if (a.status !== estado(a)) a.status = estado(a);
+    const sx = a.seo || {}, titulo = sx.t || `Lidomar · ${a.titulo}`, desc = sx.d ? sx.d + (a.status !== 'publicado' && !a.lanca && !/breve/.test(sx.d) ? ' Lançamento em breve.' : '') : a.slug === 'parabolas' ? 'Doze canções inspiradas nas parábolas de Jesus, com Caderno da Obra.' : ([a.sub, a.desc].filter(Boolean).join(' · ').slice(0, 160) || 'Álbum de Lidomar') + (a.status === 'publicado' ? ` · ${a.faixas.length} faixas para ouvir no site.` : ' · Lançamento em breve, com o Caderno da Obra já no site.');
     // capa: a enviada pelo painel; senão a imagem de prévia do repositório; senão Parábolas
     const ed = ((alb && alb.edit) || {})[a.slug] || {};
-    let img = /^\/_blob\/[\w.-]+$/.test(ed.capa || '') ? url.origin + ed.capa : `${url.origin}/img/og/${a.slug}.jpg`;
-    if (!ed.capa) { try { const h = await env.ASSETS.fetch(new URL(`/img/og/${a.slug}.jpg`, url)); if (!h.ok || !(h.headers.get('content-type') || '').includes('image')) img = `${url.origin}/img/og/parabolas.jpg`; } catch (e) {} }
+    let img = /^\/_blob\/[\w.-]+$/.test(ed.capa || '') ? url.origin + ed.capa : `${url.origin}/${sx.og || `img/og/${a.slug}.jpg`}`;
+    if (!ed.capa) { try { const h = await env.ASSETS.fetch(new URL(img)); if (!h.ok || !(h.headers.get('content-type') || '').includes('image')) img = `${url.origin}/img/og/parabolas.jpg`; } catch (e) {} }
     const link = `${url.origin}/?a=${a.slug}`;
     const tags = canon(`${SITE}/?a=${a.slug}`) + ldAlbum(D, a, img) + `<meta property="og:type" content="music.album"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${esc(link)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="720"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image">`;
     return new HTMLRewriter()
