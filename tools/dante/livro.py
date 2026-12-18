@@ -236,7 +236,7 @@ for parte, tab in (('ravena', RAVENA), ('memoria', MEMORIA), ('visao', VISAO)):
         RET[f'{parte}-{n}'] = {'img': tab[n][0], 'alt': alt(parte, n), 'verm': tab[n][1], 'mat': material(parte, n), 'n': n, 'f': f'{f:02d}',
                                'parte': {'ravena': 'Ravena', 'memoria': 'A memória', 'visao': 'A visão'}[parte]}
 LIVRO = {'lanca': ALB['lanca'], 'pronto': PRONTO, 'publicado': PUBLICADO, 'ordinal': ORDINAL, 'noites': NOITES, 'ret': RET,
-         'faixas': {f'{n:02d}': {'t': FX[n]['title'], 'dur': FX[n]['dur']} for n in FX},
+         'faixas': {f'{n:02d}': {'t': FX[n]['title'], 'dur': FX[n]['dur'], 'audio': bool(FX[n].get('audio'))} for n in FX},
          'compartilhar': 'Nove de Dante, o romance do álbum 9 de Dante.\n\nRavena, setembro de 1321: nas nove últimas noites de Dante, a memória desce pela vida e a febre sobe pelo poema, até uma festa de maio em Florença e uma menina de vestido vermelho.\n\nLeia no site, com as canções, ou baixe o PDF:'}
 
 # ---------------- SEO ----------------

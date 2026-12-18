@@ -151,7 +151,8 @@ if ('caches' in window) caches.open('lido-off').then(c => c.keys()).then(ks => k
 const mmss = x => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '';
 const tempo = () => faixaAu.duration ? `${mmss(faixaAu.currentTime)} / ${mmss(faixaAu.duration)}` : (faixaAu.paused ? 'pausada' : 'carregando…');
 function tocaFaixa(nn) {
-  if (!liberado()) { legenda(`Esta faixa chega ${dataLanca}.`, 2800); return; }
+  // no link de prévia (?previa=1), as faixas que já estão no site tocam antes do lançamento
+  if (!liberado() && !(PREVIA && D.faixas[nn].audio)) { legenda(PREVIA ? 'Esta faixa ainda não está no site.' : `Esta faixa chega ${dataLanca}.`, 2800); return; }
   if (faixaN === nn && !faixaAu.paused) { faixaAu.pause(); barra(); return; }
   if (faixaN !== nn) {
     const arq = '/audio/f/nove-de-dante-' + nn + '.mp3', baixada = FAIXAS_OFF.has(nn) && navigator.serviceWorker && navigator.serviceWorker.controller;
