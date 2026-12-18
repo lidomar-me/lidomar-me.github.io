@@ -39,4 +39,6 @@ if agora:
     A['status'] = 'publicado'
 open(os.path.join(RAIZ, 'data.js'), 'w', encoding='utf-8').write(s[:s.index('=') + 1] + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n')
 falta = [t['n'] for t in A['faixas'] if not t.get('audio')]
+# o livro "Nove de Dante" segue a mesma regra: abre na data quando as 18 faixas têm áudio (ou já, com --agora)
+subprocess.run([sys.executable, os.path.join(RAIZ, 'tools', 'dante', 'livro.py')] + ([sys.argv[2]] if len(sys.argv) > 2 and not sys.argv[2].startswith('--') else []), check=True)
 print(f'{18 - len(falta)} de 18 faixas com áudio' + (f'; faltam {falta}' if falta else '; pronto para 25/12'))

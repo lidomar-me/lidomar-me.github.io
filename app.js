@@ -323,7 +323,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612170941', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612172222', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -463,9 +463,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612170941').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612172222').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612170941'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612172222'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1685,6 +1685,7 @@ function albumPg(slug) {
    ${a.single == null && VIVO.adm && CF ? `<div class="wrap adm-zona">${admAlbum(a)}${a.faixas.length || a.novo ? admFaixas(a) : ''}</div>` : ''}
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(a.titulo)}</b>${metal(44, `data-play-album="${slug}"`, 'Tocar o álbum')}</div>` : ''}
    ${a.desc ? `<p class="alb-desc">${esc(trC(a.desc)).replace(/\n\s*\n/g, '<br><br>')}</p>` : ''}${notaLanc(a)}
+   ${a.retabulo ? `<figure class="alb-ret"><button type="button" data-tela-cheia="${esc(a.retabulo.img)}" data-tela-alt="${esc(a.retabulo.alt)}" aria-label="Ver o retábulo em tela cheia"><img src="${esc(a.retabulo.img)}" alt="${esc(a.retabulo.alt)}" width="4672" height="1408" loading="lazy"></button><figcaption><a class="btn contorno" href="${esc(a.retabulo.url)}">Ver o Retábulo</a></figcaption></figure>` : ''}
    ${cadBase(a) && !ok ? `<p class="alb-desc"><a class="btn contorno cx-link" href="#${cadBase(a)}">${icon('book')}Caderno da Obra</a></p>` : ''}
    ${ok && a.single == null ? avisoPrevia(a) : ''}
    <ol class="lista">${a.faixas.map(t => linhaT(t, { num: true })).join('') || '<li class="vazio">A lista de faixas chega com o lançamento.</li>'}</ol>
@@ -1889,12 +1890,14 @@ document.addEventListener('click', async e => {
     if (LO.dicaIOS()) setTimeout(() => toast(litOffT(8)), 3500);
   } catch (er) { litOffBaixando.delete(s); const b = caixa(); if (b) litOffMostra(b, 'nao'); toast(litOffT(6)); }
 });
+// livro com data (Nove de Dante): libera junto com o álbum
+const livroLib = l => !l.lanca || !!(BY[l.album] && BY[l.album].status === 'publicado');
 function literatura() {
   setTimeout(() => { litExtraAltura(); litOffEstado(); }, 0);
   return `<section class="band"><div class="wrap">
    <span class="rot">Lidomar · Livros</span><h1 class="pg-tit">Literatura</h1>
    <p class="lit-intro">Livros digitais ilustrados das obras de Lidomar, para leitura completa ou uma degustação de leitura, com narração e as músicas dos álbuns.</p>
-   <div class="lit-grade">${LIVROS.map(l => `<div class="lit-item"><button class="ic-btn lit-sh" data-sh-livro="${esc(l.slug)}" aria-label="Compartilhar o livro">${icon('share')}</button><a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span><b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em>${typeof l.pdf === 'object' && l.pdf.en ? '<small class="lit-nota so-tr">O livro interativo está em português; o PDF, em inglês.</small>' : ''}<i class="lit-ler">${icon('book')}Ler o livro</i></span></a>${l.pdf || l.offline ? `<div class="lit-extra">${l.pdf ? `<a class="lit-pdf" data-pdf-livro="${esc(l.slug)}" href="${esc(pdfLivro(l))}" target="_blank" rel="noopener">Baixar PDF${typeof l.pdf === 'object' && l.pdf.en ? '<small class="so-tr">Edição em inglês</small>' : ''}</a>` : ''}${l.offline && window.LerOffline && LerOffline.suportado ? `<span class="lit-off" data-off-livro="${esc(l.slug)}"><button class="lit-pdf off-bt" type="button" data-off-baixar><span>⤓ ${litOffT(0)}</span></button><button class="lit-pdf off-rm" type="button" data-off-remover hidden>${litOffT(2)}</button></span>` : ''}</div>` : ''}</div>`).join('')}</div>
+   <div class="lit-grade">${LIVROS.map(l => `<div class="lit-item"><button class="ic-btn lit-sh" data-sh-livro="${esc(l.slug)}" aria-label="Compartilhar o livro">${icon('share')}</button><a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span>${livroLib(l) ? '' : `<small class="alb-selo lit-selo">${esc(l.selo || 'Em breve')}</small>`}<b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em>${l.soPt ? '<small class="lit-nota so-tr">O livro está em português.</small>' : ''}${typeof l.pdf === 'object' && l.pdf.en ? '<small class="lit-nota so-tr">O livro interativo está em português; o PDF, em inglês.</small>' : ''}<i class="lit-ler">${icon('book')}Ler o livro</i></span></a>${livroLib(l) && (l.pdf || l.offline) ? `<div class="lit-extra">${l.pdf ? `<a class="lit-pdf" data-pdf-livro="${esc(l.slug)}" href="${esc(pdfLivro(l))}" target="_blank" rel="noopener">Baixar PDF${typeof l.pdf === 'object' && l.pdf.en ? '<small class="so-tr">Edição em inglês</small>' : ''}</a>` : ''}${l.offline && window.LerOffline && LerOffline.suportado ? `<span class="lit-off" data-off-livro="${esc(l.slug)}"><button class="lit-pdf off-bt" type="button" data-off-baixar><span>⤓ ${litOffT(0)}</span></button><button class="lit-pdf off-rm" type="button" data-off-remover hidden>${litOffT(2)}</button></span>` : ''}</div>` : ''}</div>`).join('')}</div>
   </div></section>`;
 }
 // bio no idioma escolhido; um lançamento com data (artista.bioLanca) entra na bio sozinho no dia
@@ -2026,6 +2029,11 @@ function cxSecao(C, id) {
   if (x.creditos) c += `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${x.creditos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
   return cadShell(C.base + '-' + id, x.tit, `<article class="cap">${c}</article>`);
 }
+// faixa com livro (9 de Dante): miniatura do painel daquela parte, inteira (6:5, contain), e o botão para a noite
+function livroNoite(L) {
+  return `<div class="fx-livro"><button class="fx-livro-img" type="button" data-tela-cheia="${esc(L.img)}" data-tela-alt="${esc(L.alt)}" aria-label="Ver o painel em tela cheia"><img src="${esc(L.mini)}" alt="${esc(L.alt)}" width="480" height="400" loading="lazy"></button>`
+    + `<a class="btn contorno" href="${esc(L.url)}">📖 Ler a noite no livro</a></div>`;
+}
 function cxFaixa(C, n) {
   const f = C.faixas[n], t = cxT(C, n), id = C.slug + ':' + n, A = BY[C.slug];
   const cont = {}; f.letra.forEach(v => { const k = v[0]; cont[k] = (cont[k] || 0) + 1; });
@@ -2037,6 +2045,7 @@ function cxFaixa(C, n) {
      <p class="fx-meta">${[f.ato && `<b>${esc(f.ato)}</b>`, f.genero && esc(f.genero), f.dur && esc(f.dur)].filter(Boolean).join(' · ')}</p>
      <div class="fx-acoes">${t && tocavel(t) ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + infoBtn(id) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
     </div><img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220"></header>
+   ${f.livro ? livroNoite(f.livro) : ''}
    <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
    <section id="pn-ficha" role="tabpanel" aria-labelledby="tb-ficha" ${aba === 'ficha' ? '' : 'hidden'}>
@@ -2056,6 +2065,15 @@ function cxRota(C, k) {
   const x = C.secoes.concat(C.finais).find(s => s.id === k);
   return x ? [cxSecao(C, k), x.tit + ' · ' + C.titulo] : [cxCapa(C), C.titulo + ' · Lidomar'];
 }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tela-cheia]'); if (!b) return; e.preventDefault();
+  let tc = document.getElementById('tela-cheia');
+  if (!tc) { tc = document.createElement('div'); tc.id = 'tela-cheia'; tc.setAttribute('role', 'dialog'); tc.setAttribute('aria-modal', 'true');
+    tc.innerHTML = '<button class="tc-x" type="button" aria-label="Fechar">✕</button><img alt="">'; document.body.appendChild(tc);
+    const fecha = () => { tc.hidden = true; tc.querySelector('img').removeAttribute('src'); };
+    tc.addEventListener('click', fecha); addEventListener('keydown', ev => { if (ev.key === 'Escape' && !tc.hidden) fecha(); }); }
+  const im = tc.querySelector('img'); im.src = b.dataset.telaCheia; im.alt = b.dataset.telaAlt || ''; tc.hidden = false; tc.querySelector('.tc-x').focus();
+});
 function rota() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (h === 'conteudo') { main.focus(); return; }
@@ -3169,7 +3187,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612170941');
+    const w = new Worker('mp3w.js?v=202612172222');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3456,7 +3474,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612170941' }).src.replace(/app\.js/, 'mp3s.js?v=202612170941'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612172222' }).src.replace(/app\.js/, 'mp3s.js?v=202612172222'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));

@@ -105,6 +105,14 @@ insp.append({'h': 'Identidade visual', 'p': ident})
 ficha = [[k, v] for k, v in re.findall(r'^- ([^:]+): (.+)$', secao(CAD, 'Ficha técnica'), re.M)]
 ficha = [[k, re.sub(r'^https://', '', v)] for k, v in ficha]
 
+# o romance "Nove de Dante": cada faixa leva à noite do livro, com o painel daquela parte (tools/dante/paineis.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from paineis import MEMORIA, VISAO, EXTRAS, alt as alt_painel, da_faixa, URL as URL_LIVRO
+def livro_da_faixa(n):
+    parte, noite = da_faixa(n)
+    arq = (MEMORIA if parte == 'memoria' else VISAO)[noite][0]
+    return {'url': f'{URL_LIVRO}#noite-{noite}', 'noite': noite, 'img': f'{URL_LIVRO}img/{arq}.webp', 'mini': f'{URL_LIVRO}img/mini/{arq}.webp', 'alt': alt_painel(parte, noite)}
+
 CADERNO = {
     'slug': SLUG, 'base': BASE, 'titulo': '9 de Dante', 'sub': 'Caderno da Obra · a vida e a viagem',
     'atos': ATOS,
@@ -117,7 +125,7 @@ CADERNO = {
         {'id': 'consideracoes', 'tit': 'Considerações finais', 'sub': 'Do primeiro olhar ao amor que move o sol.', 'blocos': blocos_negrito(secao(CAD, 'Considerações finais'))},
         {'id': 'ficha', 'tit': 'Ficha técnica', 'sub': '9 de Dante · Lidomar', 'creditos': ficha},
     ],
-    'faixas': {str(n): FAIXAS[n] for n in sorted(FAIXAS)},
+    'faixas': {str(n): dict(FAIXAS[n], livro=livro_da_faixa(n)) for n in sorted(FAIXAS)},
     # títulos dos cartões da ficha neste caderno
     'rotulos': {'tema': 'A história', 'paralelo': 'O paralelo', 'direcao': 'Andamento, abertura e clima', 'funcao': 'A frase de Dante'},
 }
@@ -132,13 +140,14 @@ ALBUM = {
     'capa': 'img/capas/nove-de-dante', 'qtd': 18, 'cores': ['#C9A24A', '#E8DDC4', '#1B2A4A', '#0E1630'], 'rotulo': 'Álbum', 'ordem': 21,
     'cadPdf': 'cadernos/nove-de-dante.pdf?v=1', 'folhear': 'cadernos/folhear/nove-de-dante/',
     'seo': {'t': '9 de Dante · álbum de Lidomar sobre Dante e Beatriz',
-            'd': 'A vida de Dante e a viagem da Divina Comédia em 18 canções de folk medieval italiano, com o Caderno da Obra. Presente de Natal de Lidomar.',
+            'd': 'A vida de Dante e a viagem da Divina Comédia em 18 canções de folk medieval italiano, com o Caderno da Obra e o romance. Presente de Natal de Lidomar.',
             'g': ['Folk medieval italiano'], 'og': 'img/og/9-de-dante.jpg'},
     # lançamento de Natal: o site libera sozinho na data (status passa a publicado se as faixas já tiverem áudio)
     'lanca': '2026-12-25T00:00:00-03:00', 'destaqueDias': 30,
     'selo': {'antes': 'Presente de Natal · 25 de dezembro', 'depois': 'Presente de Natal aos ouvintes'},
     'nota': 'Este álbum é o meu presente de Natal para quem ouve com calma. Obrigado por estar aqui. — Lidomar',
     'compartilhar': '9 de Dante, o novo álbum de Lidomar, é o meu presente de Natal para você.\n\nA vida de Dante e a viagem da Divina Comédia em 18 canções de folk medieval italiano: do primeiro olhar a Beatriz, aos nove anos, ao amor que move o sol e as outras estrelas.\n\nOuça no site, com o Caderno da Obra aberto:',
+    'retabulo': {'img': URL_LIVRO + 'img/' + EXTRAS['retabulo'][0] + '.webp', 'alt': EXTRAS['retabulo'][1], 'url': URL_LIVRO + '#retabulo'},
     'faixas': [{'n': n, 'title': FAIXAS[n]['titulo'], 'dur': FAIXAS[n]['dur'], 'seg': int(FAIXAS[n]['dur'].split(':')[0]) * 60 + int(FAIXAS[n]['dur'].split(':')[1]), 'desc': DESC_FX[n][1]} for n in sorted(FAIXAS)],
 }
 assert len(ALBUM['seo']['t']) <= 60 and len(ALBUM['seo']['d']) <= 160

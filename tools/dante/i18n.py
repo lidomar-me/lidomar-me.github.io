@@ -193,6 +193,21 @@ CT = [
      "9 de Dante (Dantes Neun), das neue Album von Lidomar, ist mein Weihnachtsgeschenk für dich.\n\nDas Leben Dantes und die Reise der Göttlichen Komödie in 18 Liedern italienischen Mittelalter-Folks: vom ersten Blick auf Beatrice, mit neun Jahren, bis zur Liebe, die die Sonne und die anderen Sterne bewegt.\n\nHör es auf der Website, mit dem Werkheft aufgeschlagen:"),
 ]
 UI = [   # textos de interface (dicionário geral)
+    # o romance "Nove de Dante" (card da Literatura, faixas do Caderno, página do álbum). O livro em si é só em português.
+    ('Nove de Dante', "Dante's Nine", 'Los nueve de Dante', 'Dantes Neun'),
+    ('romance', 'a novel', 'novela', 'Roman'),
+    ('Ravena, 1321. Nas nove últimas noites de Dante, a memória desce pela vida e a febre sobe pelo poema, até o primeiro olhar. Romance ilustrado e sonoro.',
+     "Ravenna, 1321. In Dante's last nine nights, memory goes down through his life and fever climbs up through the poem, all the way to the first glance. An illustrated novel with music.",
+     'Rávena, 1321. En las nueve últimas noches de Dante, la memoria baja por la vida y la fiebre sube por el poema, hasta la primera mirada. Novela ilustrada y sonora.',
+     'Ravenna, 1321. In Dantes letzten neun Nächten steigt die Erinnerung durch sein Leben hinab und das Fieber durch das Gedicht hinauf, bis zum ersten Blick. Ein illustrierter Roman mit Musik.'),
+    ('Presente de Natal · 25/12', 'Christmas gift · 12/25', 'Regalo de Navidad · 25/12', 'Weihnachtsgeschenk · 25.12.'),
+    ('O livro está em português.', 'The book is in Portuguese.', 'El libro está en portugués.', 'Das Buch ist auf Portugiesisch.'),
+    ('📖 Ler a noite no livro', '📖 Read the night in the book', '📖 Leer la noche en el libro', '📖 Die Nacht im Buch lesen'),
+    ('Ver o Retábulo', 'See the Altarpiece', 'Ver el Retablo', 'Das Retabel ansehen'),
+    ('Nove de Dante, o romance do álbum 9 de Dante.\n\nRavena, setembro de 1321: nas nove últimas noites de Dante, a memória desce pela vida e a febre sobe pelo poema, até uma festa de maio em Florença e uma menina de vestido vermelho.\n\nLeia no site, com as canções, ou baixe o PDF:',
+     "Nove de Dante (Dante's Nine), the novel of the album 9 de Dante.\n\nRavenna, September 1321: in Dante's last nine nights, memory goes down through his life and fever climbs up through the poem, all the way to a May feast in Florence and a girl in a red dress.\n\nRead it on the site, with the songs (the book is in Portuguese), or download the PDF:",
+     'Nove de Dante (Los nueve de Dante), la novela del álbum 9 de Dante.\n\nRávena, septiembre de 1321: en las nueve últimas noches de Dante, la memoria baja por la vida y la fiebre sube por el poema, hasta una fiesta de mayo en Florencia y una niña de vestido rojo.\n\nLéela en el sitio, con las canciones (el libro está en portugués), o descarga el PDF:',
+     'Nove de Dante (Dantes Neun), der Roman zum Album 9 de Dante.\n\nRavenna, September 1321: In Dantes letzten neun Nächten steigt die Erinnerung durch sein Leben hinab und das Fieber durch das Gedicht hinauf, bis zu einem Maifest in Florenz und einem Mädchen im roten Kleid.\n\nLies es auf der Website, mit den Liedern (das Buch ist auf Portugiesisch), oder lade das PDF herunter:'),
     ('Esta faixa chega em', 'This track arrives on', 'Esta pista llega el', 'Dieser Titel erscheint am'),
     ('Esta faixa ainda não está no site.', 'This track is not on the site yet.', 'Esta pista todavía no está en el sitio.', 'Dieser Titel ist noch nicht auf der Website.'),
 ]

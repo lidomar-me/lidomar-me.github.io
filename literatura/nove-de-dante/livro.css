@@ -1,0 +1,203 @@
+@font-face{font-family:'Cinzel';src:url(fonts/cinzel-latin-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Cinzel';src:url(fonts/cinzel-latin-ext-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Cinzel';font-weight:600;src:url(fonts/cinzel-latin-600-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Cinzel';font-weight:600;src:url(fonts/cinzel-latin-ext-600-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'EB Garamond';src:url(fonts/eb-garamond-latin-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'EB Garamond';src:url(fonts/eb-garamond-latin-ext-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'EB Garamond';font-style:italic;src:url(fonts/eb-garamond-latin-400-italic.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'EB Garamond';font-style:italic;src:url(fonts/eb-garamond-latin-ext-400-italic.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'EB Garamond';font-weight:600;src:url(fonts/eb-garamond-latin-600-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'EB Garamond';font-weight:600;src:url(fonts/eb-garamond-latin-ext-600-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'EB Garamond';font-weight:500;font-style:normal;src:url(fonts/eb-garamond-latin-500-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'EB Garamond';font-weight:500;font-style:normal;src:url(fonts/eb-garamond-latin-ext-500-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'EB Garamond';font-weight:500;font-style:italic;src:url(fonts/eb-garamond-latin-500-italic.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'EB Garamond';font-weight:500;font-style:italic;src:url(fonts/eb-garamond-latin-ext-500-italic.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Nove de Dante · romance (v1, 17/12/2026)
+   Igual ao PDF: fundo preto puro do começo ao fim, texto creme, títulos em Cinzel dourado, acento carmim usado pouco.
+   Painéis SEMPRE inteiros: object-fit contain, 6:5, nunca cortados, nunca com texto por cima. */
+:root{--preto:#000;--creme:#e7dac1;--ouro:#d6b57a;--det:#c9a56a;--carmim:#b3122a;--pill:#120d08;--pill-b:#6b5636;--apagado:#8e8068;
+ --cin:'Cinzel',Georgia,serif;--gar:'EB Garamond',Georgia,serif;--fs:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000}
+body{color:var(--creme);font-family:var(--gar);-webkit-text-size-adjust:100%;overflow:hidden}
+body.sem-js{overflow:auto}
+#fonte{display:none}
+body.sem-js #fonte{display:block;max-width:660px;margin:76px auto 120px;padding:0 18px;font-size:18px;line-height:1.5}
+body.sem-js #fonte .lp{padding:24px 0;border-bottom:1px solid #2a2218}
+body.sem-js #fonte img[data-src]{display:none}
+button{font-family:inherit}
+a{color:var(--ouro)}
+
+/* barra de cima, fora das páginas */
+#topo{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 8px) 8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:60}
+.topo-t{font:13px var(--cin);letter-spacing:.14em;color:var(--det);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{border:1px solid var(--pill-b);border-bottom:3px solid var(--pill-b);border-radius:999px;padding:6px 14px;background:var(--pill);color:var(--creme);font:16px var(--gar);white-space:nowrap;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;justify-content:center;touch-action:manipulation}
+@media (max-width:420px){.topo-t{display:none}}
+
+/* palco e botões de virar */
+#palco{position:absolute;inset:calc(62px + env(safe-area-inset-top)) 4px calc(84px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
+#navs{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:80px;display:flex;align-items:center;justify-content:center;gap:34px;z-index:20;padding:0 6px 12px}
+.nav{width:60px;height:60px;border-radius:50%;border:1px solid var(--pill-b);border-bottom:4px solid var(--pill-b);background:var(--pill);color:var(--ouro);font:26px var(--cin);cursor:pointer;line-height:1;flex:none;touch-action:manipulation}
+#barra{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0}
+#barra:empty{display:none}
+#barra .pill{min-height:44px;font-size:15px;white-space:nowrap;max-width:58vw;overflow:hidden}
+#barra .pill span{overflow:hidden;text-overflow:ellipsis}
+#barra small{display:block;font-size:.8em;color:var(--apagado)}
+.nav.fx-x{width:40px;height:40px;font-size:17px;border-bottom-width:3px}
+#legenda{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#120d08f2;color:var(--creme);padding:8px 16px;border-radius:999px;font:italic 16px var(--gar);z-index:70;opacity:0;transition:opacity .4s;pointer-events:none;max-width:92vw;text-align:center;border:1px solid var(--pill-b);margin:0}
+#legenda.on{opacity:1}
+.lic{position:fixed;right:10px;bottom:calc(4px + env(safe-area-inset-bottom));font:12px var(--gar);color:#7d705c;z-index:5}
+.lic a{color:#9a8a6c}
+@media (max-width:760px){.lic{display:none}}
+
+/* botões em pílula: fundo escuro, contorno dourado-escuro e a borda de baixo mais grossa (relevo) */
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--pill-b);border-bottom:4px solid var(--pill-b);background:var(--pill);color:var(--creme);border-radius:999px;padding:6px 16px 6px 8px;font:1em var(--gar);text-decoration:none;cursor:pointer;min-height:44px;text-align:left;touch-action:manipulation;line-height:1.2;max-width:100%}
+.pill .pi{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--pill-b);color:var(--ouro);flex:none;font-size:.82em}
+.pill.mini{padding:6px 14px 6px 8px;font-size:.88em}
+.pill.suave{padding:6px 16px}
+.pill[aria-pressed=true]{border-color:var(--det)}
+
+/* páginas */
+#livro{margin:0 auto}
+.page{background:#000}
+.pg{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
+.pc{position:absolute;left:0;right:0;top:0;bottom:36px;padding:18px 20px 4px;overflow:hidden;font-size:var(--fs);line-height:1.5}
+.pg.sem-rod .pc{bottom:0}
+.pg.rola .pc{overflow:auto}
+.rod{position:absolute;left:0;right:0;bottom:0;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;border-top:1px solid #2a2218;gap:2px}
+.rod button{border:0;background:none;color:var(--det);font:12.5px var(--cin);letter-spacing:.06em;cursor:pointer;min-height:36px;min-width:44px;padding:0 8px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rod .n{min-width:2em;text-align:center;font:13px var(--cin);color:var(--apagado)}
+.pc p{margin:0 0 .6em}
+.pc h2{font:600 1.28em/1.25 var(--cin);color:var(--ouro);text-align:center;margin:.2em 0 .7em;letter-spacing:.02em}
+.pc h2 small{display:block;font:400 .52em var(--cin);letter-spacing:.32em;color:var(--carmim);text-transform:uppercase;margin-top:.5em}
+.pc h3{font:400 .78em var(--cin);letter-spacing:.34em;text-transform:uppercase;color:var(--det);text-align:center;margin:.6em 0 .9em}
+.pc h4{font:400 .72em var(--cin);letter-spacing:.3em;text-transform:uppercase;color:var(--det);text-align:center;margin:.2em 0 .6em}
+.estrela{text-align:center;color:var(--carmim);font-size:1.1em;margin:.5em 0 .3em!important}
+.pg.vazia .pc{display:none}
+
+/* painéis: inteiros, 6:5, contain, fundo preto; tocar abre em tela cheia */
+.painel{margin:-18px -20px .8em;aspect-ratio:6/5;background:#000}
+[hidden]{display:none!important}
+.rod button[hidden]{display:inline-flex!important;visibility:hidden}
+.painel .tc-bt{display:block;width:100%;height:100%;padding:0;border:0;background:#000;cursor:zoom-in}
+.painel img{width:100%;height:100%;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.painel.larga{aspect-ratio:4672/1408;margin:0 -20px .8em}
+.pg.so-painel .pc{display:flex;align-items:center;justify-content:center;padding:0}
+.pg.so-painel .painel{margin:0;width:100%;aspect-ratio:auto;height:100%;max-height:85vh}
+.foto{display:block;width:66.6%;margin:.4em auto 1em;border:1px solid var(--det);padding:3px;background:#000}
+.foto img{width:100%;height:auto;display:block}
+
+/* capa e folha de rosto */
+.pg.p-capa .pc{padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.capa-img{margin:0;flex:1;min-height:0;width:100%;display:flex;justify-content:center}
+.capa-img img{height:100%;width:100%;object-fit:contain;display:block}
+.capa-bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 12px!important}
+.off-box{display:inline-flex;gap:8px}
+.off-box[hidden]{display:none}
+.off-bt.ok .pi{color:#9ec58a}
+.rosto{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:.4em}
+.rosto h1{font:600 2.1em/1.1 var(--cin);color:var(--ouro);margin:0;letter-spacing:.03em}
+.r-sub{font-style:italic;color:var(--creme);margin:0!important;font-size:1.1em}
+.r-autor{font:1.05em var(--cin);letter-spacing:.5em;color:var(--det);margin:1.2em 0 0!important;padding-left:.5em}
+.r-alb{font-size:.9em;color:var(--apagado);margin:.2em 0 0!important}
+
+/* velas: N acesas de 9 */
+.velas{display:flex;justify-content:center;gap:7px;margin:.2em auto .9em;height:30px;align-items:flex-end}
+.velas i{position:relative;width:6px;height:18px;background:#5a4a33;border-radius:1px}
+.velas i.on{background:var(--creme)}
+.velas i.on::before{content:'';position:absolute;left:50%;top:-11px;width:7px;height:10px;margin-left:-3.5px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 70%,#fff3c4 0,#f2b84b 55%,#c2541a 100%);box-shadow:0 0 8px #f2b84b99}
+.velas.grandes{height:40px;gap:10px}.velas.grandes i{width:8px;height:24px}
+.sm-l .velas{margin:0;height:20px;gap:3px;flex:none}
+.sm-l .velas i{width:3px;height:11px}
+.sm-l .velas i.on::before{top:-7px;width:5px;height:6px;margin-left:-2.5px;box-shadow:none}
+
+/* abertura de cada noite: uma página própria */
+.pg.p-abertura .pc{display:flex;flex-direction:column;align-items:center;padding-top:14px}
+.ab-t{margin:0 0 .4em!important}
+.ab-rot{display:block;font:400 .5em var(--cin);letter-spacing:.42em;color:var(--carmim);text-transform:uppercase;margin-bottom:.6em;padding-left:.42em}
+.ab-sep{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ab-tit{display:block}
+.ab-p{margin:0 -20px .8em!important;width:calc(100% + 40px);flex:0 1 auto;min-height:0}
+.epi{text-align:center;margin:.3em 0 1em!important}
+.epi-it{display:block;font-style:italic;color:var(--ouro);font-size:1.05em}
+.epi-tr{display:block;font-size:.86em;color:var(--apagado);margin-top:.15em}
+.epigrafe{height:100%;display:flex;flex-direction:column;justify-content:center;margin:0 6%;text-align:center}
+.epigrafe p{font-style:italic;font-size:1.1em}
+.epigrafe footer{font:.72em var(--cin);letter-spacing:.14em;color:var(--det)}
+.pg.p-epigrafe .pc,.pg.p-rosto .pc,.pg.p-quarta .pc{bottom:36px}
+
+/* sumário: cada noite é uma linha inteira tocável */
+.sm-s{text-align:center;font:.72em var(--cin);letter-spacing:.3em;text-transform:uppercase;color:var(--carmim);margin:-.2em 0 .8em!important}
+.sm-outras{color:var(--carmim);letter-spacing:0;margin:.4em 0 .5em!important}
+.sm-l{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #241c12;background:none;color:var(--creme);font:.95em/1.25 var(--gar);text-align:left;padding:9px 2px;cursor:pointer;min-height:44px}
+.sm-l b{font:400 .8em var(--cin);letter-spacing:.06em;color:var(--ouro)}
+.sm-t{flex:1}
+.pn{flex:none;min-width:2.2em;text-align:center;border:1px solid var(--pill-b);border-radius:999px;padding:1px 7px;font:12px var(--cin);color:var(--ouro);background:var(--pill)}
+.sm-w.mini .sm-l{font-size:.92em;padding:7px 2px}
+
+/* fim da noite: ouvir enquanto lê */
+.ouvir{border-top:1px solid #2a2218;padding-top:.7em;margin-top:.6em}
+.ouvir-bt{display:flex;flex-direction:column;gap:10px;align-items:stretch;margin:0!important}
+.ob{display:flex;flex-direction:column;align-items:center;gap:2px}
+.ob .pill{width:100%;font-size:.92em}
+.ob-site{font-size:.8em;color:var(--det)}
+
+/* listas, cronologia, glossário */
+.lista{margin:0 0 .35em;padding-left:1.1em}
+.lista li{margin:0 0 .2em}
+.lista ul{margin:.2em 0 0;padding-left:1.1em;list-style:circle}
+.cr-l{display:flex;gap:12px;padding:5px 0;border-bottom:1px solid #1c160f;font-size:.94em;line-height:1.35}
+.cr-a{flex:none;width:5.6em;font:.82em var(--cin);color:var(--ouro);padding-top:.2em}
+.nota{font-size:.84em;font-style:italic;color:var(--apagado);margin-top:.6em!important}
+.gl strong{font-weight:600;color:var(--ouro)}
+
+/* retábulo: grade 9 × 3, cada célula 6:5 e inteira */
+.rt-dica{font-size:.82em;font-style:italic;color:var(--apagado);text-align:center;margin:.2em 0 .4em!important}
+.rt-g{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:0 -12px}
+.rt-c{padding:0;border:0;background:#000;aspect-ratio:6/5;cursor:zoom-in;outline:1px solid #1c160f}
+.rt-c img{width:100%;height:100%;object-fit:contain;display:block}
+.rt-c:focus-visible{outline:2px solid var(--ouro)}
+
+/* ouça o álbum */
+.oa-l{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-bottom:1px solid #1c160f;text-decoration:none;color:var(--creme);font-size:.94em;line-height:1.3}
+.oa-n{font:.78em var(--cin);color:var(--ouro);flex:none}
+.oa-t{flex:1}
+.oa-d{flex:none;font-size:.82em;color:var(--apagado)}
+.oa-bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:.8em 0 .4em!important}
+.oa-bt .pill{font-size:.9em}
+.oa-plat{font-size:.82em;color:var(--apagado);text-align:center}
+.fi{font-size:.92em}
+.fi-bt,.q-bt{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:.8em!important}
+.assin{text-align:right;font-style:italic;color:var(--ouro)}
+.quarta{height:100%;display:flex;flex-direction:column;justify-content:center;font-size:.95em}
+.quarta p:first-child{font:600 1em var(--cin);color:var(--ouro);text-align:center}
+.q-site{font:.8em var(--cin);color:var(--det);text-align:center;letter-spacing:.2em;margin-top:.8em!important}
+
+/* tela cheia: o painel inteiro sobre preto */
+#tc{position:fixed;inset:0;background:#000;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 56px) 8px calc(env(safe-area-inset-bottom) + 10px)}
+#tc[hidden]{display:none}
+#tc img{flex:1;min-height:0;width:100%;object-fit:contain}
+.tc-x{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:10px;width:48px;height:48px;border-radius:50%;border:1px solid var(--pill-b);border-bottom:4px solid var(--pill-b);background:var(--pill);color:var(--creme);font-size:20px;cursor:pointer}
+.tc-f{max-width:620px;width:100%;padding:12px 10px 4px;font-size:16px;line-height:1.4}
+.tc-f:empty{display:none}
+.tc-f h3{font:400 13px var(--cin);letter-spacing:.24em;text-transform:uppercase;color:var(--det);margin:0 0 .4em}
+.tc-f p{margin:0 0 .4em}
+.tc-f .tcb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* em breve (até a liberação) */
+#embreve{position:fixed;inset:0;background:#000;z-index:80;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px 20px;overflow:auto}
+#embreve[hidden]{display:none}
+.eb-in{max-width:520px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;max-height:100%}
+.eb-in img{max-width:100%;max-height:58vh;object-fit:contain}
+.eb-sel{display:inline-block;margin:14px 0 6px;padding:4px 14px;border:1px solid var(--det);border-radius:999px;font:12px var(--cin);letter-spacing:.14em;color:var(--ouro);text-transform:uppercase}
+.eb-t{font-size:20px;margin:.4em 0 1em}
+.eb-bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+/* medidor (fora da tela) */
+.medidor{position:absolute;left:-9999px;top:0;visibility:hidden}
+@media (min-width:761px){.pc{padding:22px 28px 6px}.painel{margin:-22px -28px .9em}.ab-p{margin:0 -28px .9em!important;width:calc(100% + 56px)}.painel.larga{margin:0 -28px .9em}.rt-g{margin:0 -18px}}
+/* no celular, letra de 18 px em peso médio (padrão aprovado); no computador, peso normal */
+@media (max-width:700px){.pc{font-weight:500}.pc em,.pc i{font-weight:500}}
+.sem-mov *{transition:none!important}
+.rt-todo{text-align:center;margin:.2em 0 .6em!important}
+.rt-todo button{border:0;background:none;color:var(--det);font:.82em var(--gar);text-decoration:underline;cursor:zoom-in;min-height:40px}
