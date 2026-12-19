@@ -272,8 +272,8 @@ const FAIXAS_OFF = new Set();
 if ('caches' in window) caches.open('lido-off').then(c => c.keys()).then(ks => ks.forEach(k => { const m = new URL(k.url).pathname.match(/^\/audio\/f\/respostas-geniais-(\d\d)\.mp3$/); if (m) FAIXAS_OFF.add(m[1]); })).catch(() => {});
 // a faixa inteira toca dentro do livro; se ainda não está no site, abre a faixa no site
 function tocaFaixa(nn) {
-  // antes do lançamento, só as faixas antecipadas tocam; na data (D.lanca), todas
-  if (!D.faixas[nn].audio && !(D.lanca && Date.now() >= Date.parse(D.lanca))) { legenda(`${nn} ${D.faixas[nn].t}: esta faixa chega ao álbum no lançamento, em 20/12.`, 3200); return; }
+  // antes do lançamento, só as faixas antecipadas tocam; na data (D.lanca), todas; no link de prévia (?previa=1), todas já
+  if (!D.faixas[nn].audio && !(D.lanca && Date.now() >= Date.parse(D.lanca)) && !/[?&]previa\b/.test(location.search)) { legenda(`${nn} ${D.faixas[nn].t}: esta faixa chega ao álbum no lançamento, em 20/12.`, 3200); return; }
   if (faixaN === nn && !faixaAu.paused) { faixaAu.pause(); barra(); return; }
   if (faixaN !== nn) {
     const arq = '/audio/f/respostas-geniais-' + nn + '.mp3', baixada = FAIXAS_OFF.has(nn) && navigator.serviceWorker && navigator.serviceWorker.controller;
