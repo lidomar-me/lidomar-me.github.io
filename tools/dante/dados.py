@@ -93,7 +93,7 @@ for parte in re.split(r'^### ', corpo_fx, flags=re.M)[1:]:
                      'funcao': frase, 'letra': letra}
 assert sorted(FAIXAS) == list(range(1, 19))
 seg = sum(int(f['dur'].split(':')[0]) * 60 + int(f['dur'].split(':')[1]) for f in FAIXAS.values())
-assert seg == 77 * 60 + 26, seg
+assert seg == 77 * 60 + 11, seg
 
 # ---------------- seções ----------------
 insp = []
