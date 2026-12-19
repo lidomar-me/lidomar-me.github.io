@@ -50,7 +50,8 @@ _alb = [a for a in _d['albuns'] if a['slug'] == 'respostas-geniais'][0]
 # cor de cada faixa: a mesma do Caderno da Obra (o número de cada faixa no PDF do livro)
 COR = ['#8a7e6f', '#6f8695', '#9c3c2e', '#a74229', '#8b7b62', '#2e4a79', '#b3251d', '#b08a3d', '#8b592a', '#791f2a', '#1f4e8b', '#5e8f83',
        '#996a32', '#bf622e', '#5b3b79', '#9d1b25', '#b05379', '#c8812a', '#7d5933', '#c34f1b', '#3f795c', '#792b59', '#c8a35c', '#c8a35c']
-FAIXAS = {f'{f["n"]:02d}': {'t': f['title'], 'cor': COR[f['n'] - 1], 'audio': bool(f.get('audio'))} for f in _alb['faixas']}
+FAIXAS = {f'{f["n"]:02d}': {'t': f['title'], 'cor': COR[f['n'] - 1], 'audio': bool(f.get('audio')) and (f.get('antecipada') or _alb['status'] == 'publicado')} for f in _alb['faixas']}
+LANCA = _alb.get('lanca')   # na data, as faixas com áudio passam a tocar no livro sozinhas
 SONS = set(os.path.splitext(x)[0] for x in os.listdir(os.path.join(DEST, 'sons'))) if os.path.isdir(os.path.join(DEST, 'sons')) else set()
 
 
@@ -638,7 +639,7 @@ for lp, cena, cabp, txt in pags:
 
 DADOS = {
     'cenas': [{'id': c[0], 'rot': c[2], 'tit': c[3], 'luz': c[7], 'fx': c[6]} for c in CENAS],
-    'faixas': FAIXAS, 'fichas': FICHA, 'voz': VOZ, 'nomeSom': NOME_SOM, 'nomes': {k: n for k, n in CHAVES},
+    'faixas': FAIXAS, 'lanca': LANCA, 'fichas': FICHA, 'voz': VOZ, 'nomeSom': NOME_SOM, 'nomes': {k: n for k, n in CHAVES},
     'tiras': TIRAS, 'brinde': [{'k': k, 'n': k.capitalize(), 't': t, 'cor': VOZ[k]} for k, t in LINHAS['brinde']],
     'ossos': list(OSSOS), 'caderno': CADERNO, 'sons': sorted(SONS),
     'compartilhar': 'O Banquete das Respostas, de Lidomar.\n\nUma jovem escultora está prestes a desistir. Na noite em que pensa largar tudo, recebe um convite sem remetente: traga a sua pergunta. À mesa estão Michelangelo, Monet, Beethoven, Hokusai, Nise da Silveira e outros mestres que nunca se encontraram.\n\nUm livro para ler, tocar e ouvir, com a música do álbum Respostas Geniais. E há um lugar posto para você.\n\nLeia aqui:',
