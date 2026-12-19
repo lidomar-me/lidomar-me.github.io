@@ -325,7 +325,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612191150', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612191220', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -465,9 +465,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612191150').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612191220').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612191150'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612191220'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -3191,7 +3191,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612191150');
+    const w = new Worker('mp3w.js?v=202612191220');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3478,7 +3478,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612191150' }).src.replace(/app\.js/, 'mp3s.js?v=202612191150'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612191220' }).src.replace(/app\.js/, 'mp3s.js?v=202612191220'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
