@@ -15,9 +15,22 @@ norm = lambda t: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', t.lower(
 
 # metadados .md (# Album / ## Faixa N, campos chave: valor)
 META, ALB_META = {}, {}
-if meta_md and os.path.exists(meta_md):
+TXT_MD = open(meta_md, encoding='utf-8').read() if meta_md and os.path.exists(meta_md) else ''
+if re.search(r'^## \d+\.\d{2} ', TXT_MD, re.M):
+    # formato em tabelas (9 de Dante): "## 37.01 Título", tabela | Campo | Valor | e o comentário num bloco ```
+    comum = TXT_MD.split('\n## ')[1] if '\n## ' in TXT_MD else ''
+    tab = dict(re.findall(r'^\| ([^|]+?) \| ([^|]+?) \|$', comum, re.M))
+    ALB_META.update({'album': tab.get('Álbum'), 'artista': tab.get('Artista'), 'artista_album': tab.get('Artista do álbum'), 'genero': tab.get('Gênero'),
+                     'compositor': tab.get('Compositor'), 'copyright': tab.get('Direitos autorais'), 'editora': tab.get('Editora / Gravadora'), 'url': tab.get('URL')})
+    for bloco in re.split(r'^## (?=\d+\.\d{2} )', TXT_MD, flags=re.M)[1:]:
+        n = int(bloco.split()[0].split('.')[1])
+        t = dict(re.findall(r'^\| ([^|]+?) \| ([^|]+?) \|$', bloco, re.M))
+        com = re.search(r'```\n(.*?)\n```', bloco, re.S)
+        META[n] = {'titulo': t.get('Título'), 'genero': t.get('Gênero'), 'comentario': com.group(1).strip() if com else '', 'nome': bloco.split('\n')[0].split(' ', 1)[1].strip()}
+    TXT_MD = ''
+if TXT_MD:
     atual = ALB_META
-    for l in open(meta_md, encoding='utf-8'):
+    for l in TXT_MD.split('\n'):
         m = re.match(r'## Faixa (\d+)', l)
         if m: atual = META.setdefault(int(m.group(1)), {}); continue
         m = re.match(r'(\w+):\s*(.*)', l.strip())
@@ -31,7 +44,7 @@ FX = {t['n']: t for t in A['faixas']}
 sem_acento = lambda t: re.sub(r'[^a-z0-9]', '', re.sub(r'[^\x00-\x7f]', '', t.lower()))
 por_titulo = {}
 for n, t in FX.items():
-    tit = META.get(n, {}).get('titulo') or t['title']
+    tit = META.get(n, {}).get('nome') or META.get(n, {}).get('titulo') or t['title']
     por_titulo[norm(tit)] = n; por_titulo[sem_acento(tit)] = n
 arqs = []
 for e in entradas:
@@ -61,7 +74,9 @@ for p in arqs:
     tags = ['-metadata', f'title={mt.get("titulo") or FX[n]["title"]}', '-metadata', f'artist={ALB_META.get("artista", "Lidomar")}',
             '-metadata', f'album_artist={ALB_META.get("artista_album", "Lidomar")}', '-metadata', f'album={ALB_META.get("album") or A["titulo"]}',
             '-metadata', f'track={n}/{len(FX)}', '-metadata', f'date={A.get("ano", "")}']
-    if ALB_META.get('genero'): tags += ['-metadata', f'genre={ALB_META["genero"]}']
+    if mt.get('genero') or ALB_META.get('genero'): tags += ['-metadata', f'genre={mt.get("genero") or ALB_META["genero"]}']
+    for k, tag in (('compositor', 'composer'), ('copyright', 'copyright'), ('editora', 'publisher')):
+        if ALB_META.get(k): tags += ['-metadata', f'{tag}={ALB_META[k]}']
     if mt.get('comentario'): tags += ['-metadata', f'comment={mt["comentario"]}']
     tmp = tempfile.mktemp(suffix='.mp3')
     if fmt == 'mp3' and br and br <= 260000 and sr in (44100, 48000):

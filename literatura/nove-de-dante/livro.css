@@ -201,3 +201,4 @@ a{color:var(--ouro)}
 .sem-mov *{transition:none!important}
 .rt-todo{text-align:center;margin:.2em 0 .6em!important}
 .rt-todo button{border:0;background:none;color:var(--det);font:.82em var(--gar);text-decoration:underline;cursor:zoom-in;min-height:40px}
+.q-lic{font-size:.72em;color:var(--apagado);text-align:center;margin-top:.4em!important}

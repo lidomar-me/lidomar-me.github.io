@@ -15,7 +15,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TXT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/ndd/txt'
 PASTA = os.path.join(RAIZ, 'literatura', 'nove-de-dante')
 SITE = 'https://lidomar.art'
-PDF = 'Nove_de_Dante.pdf?v=1'
+PDF = 'Nove_de_Dante.pdf?v=2'   # v=2 (19/12/2026): PDF com metadados
 md = lambda n: open(os.path.join(TXT, f'nove-de-dante-{n}.md'), encoding='utf-8').read()
 
 s = open(os.path.join(RAIZ, 'data.js'), encoding='utf-8').read()
@@ -220,12 +220,15 @@ FICHA = ['<em>Nove de Dante</em>, romance.',
          'Obra baseada no álbum <em>9 de Dante</em> (Lidomar, 2026).',
          'Tipografia: Cinzel e EB Garamond.',
          'A edição digital completa, com a música dentro do livro, está em lidomar.art/literatura/nove-de-dante. O PDF é a edição para baixar, sem os recursos digitais.',
-         'Texto e imagens sob a licença <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" rel="license noopener" target="_blank">Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)</a>: qualquer pessoa pode copiar, adaptar e redistribuir, desde que cite a origem e mantenha a mesma licença. A música segue os termos do álbum.',
+         # direitos: linha completa do nove-de-dante-metatags.md (19/12/2026), que prevalece
+         '<em>Nove de Dante</em> © 2026 Lidomar. Texto e imagens sob a licença <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" rel="license noopener" target="_blank">Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)</a>. Qualquer pessoa pode copiar, adaptar e redistribuir, desde que cite a origem (Lidomar, lidomar.art) e mantenha a mesma licença.',
+         '℗ 2026 Lidomar · <em>9 de Dante</em>. A música segue os termos de distribuição do álbum, e não a licença CC do livro.',
+         'Fotografia do autor: acervo pessoal, todos os direitos reservados.',
          'As obras de Dante estão em domínio público, e as traduções deste livro são do autor. As datas e os fatos foram conferidos em fontes de referência. O que é tradição ou ficção está indicado no posfácio.',
          'Natal de 2026']
 LPS.append(lp('ficha', 'texto', ['<h2 class="kn">Ficha técnica</h2>'] + [f'<p class="fi">{t}</p>' for t in FICHA] + [f'<p class="fi-bt">{BT_PDF}</p>'], 'Ficha técnica'))
 F6 = [b for b in PT['F6'].strip().split('\n\n') if not b.startswith('A imagem pequena')]
-LPS.append(lp('quarta', 'quarta', ['<div class="quarta">'] + paragrafos('\n\n'.join(F6)) + ['<p class="q-site">l i d o m a r . a r t</p>',
+LPS.append(lp('quarta', 'quarta', ['<div class="quarta">'] + paragrafos('\n\n'.join(F6)) + ['<p class="q-site">l i d o m a r . a r t</p>', '<p class="q-lic">© 2026 Lidomar · Texto e imagens sob CC BY-SA 4.0</p>',
               f'<p class="q-bt"><button class="pill" type="button" data-compartilhar><i class="pi" aria-hidden="true">↗</i><span>Compartilhar</span></button>{BT_PDF}</p></div>'], 'Quarta capa'))
 
 # ---------------- dados do livro (para o livro.js) ----------------
@@ -244,15 +247,30 @@ TIT = 'Nove de Dante · romance de Lidomar · Dante e Beatriz'
 DESC = 'As nove últimas noites de Dante em Ravena: memória, febre e a viagem da Divina Comédia até o primeiro olhar a Beatriz. Romance ilustrado do álbum 9 de Dante.'
 assert len(TIT) <= 60 and len(DESC) <= 160, (len(TIT), len(DESC))
 U = SITE + URL
+# JSON-LD do livro: seção 4 do nove-de-dante-metatags.md (prevalece)
+LIC = 'https://creativecommons.org/licenses/by-sa/4.0/'
 LD = {'@context': 'https://schema.org', '@type': 'Book', '@id': U + '#livro', 'name': 'Nove de Dante', 'alternativeHeadline': 'romance',
-      'author': {'@type': 'Person', 'name': 'Lidomar', 'url': SITE}, 'inLanguage': 'pt-BR', 'datePublished': '2026-12-25',
+      'author': {'@type': 'Person', 'name': 'Lidomar', 'url': SITE}, 'publisher': {'@type': 'Person', 'name': 'Lidomar', 'url': SITE},
+      'inLanguage': 'pt-BR', 'datePublished': '2026-12-25', 'copyrightYear': 2026, 'copyrightHolder': {'@type': 'Person', 'name': 'Lidomar'},
+      'copyrightNotice': '© 2026 Lidomar · CC BY-SA 4.0', 'license': LIC, 'isAccessibleForFree': True,
       'genre': ['Romance histórico', 'Ficção literária'],
-      'about': [{'@type': 'Person', 'name': 'Dante Alighieri'}, {'@type': 'Person', 'name': 'Beatriz Portinari'}, {'@type': 'CreativeWork', 'name': 'Divina Comédia'}],
-      'description': ' '.join(re.sub(r'<[^>]+>', '', p) for p in paragrafos('\n\n'.join(F6[:4]))),
-      'image': U + 'capa-card.webp', 'url': U, 'license': 'https://creativecommons.org/licenses/by-sa/4.0/', 'isAccessibleForFree': True,
-      'workExample': [{'@type': 'Book', 'name': 'Nove de Dante', 'bookFormat': 'https://schema.org/EBook', 'encodingFormat': 'application/pdf',
-                       'url': U + 'Nove_de_Dante.pdf', 'inLanguage': 'pt-BR'}],
-      'isBasedOn': {'@type': 'MusicAlbum', 'name': '9 de Dante', 'byArtist': {'@type': 'MusicGroup', 'name': 'Lidomar'}, 'url': SITE + '/?a=nove-de-dante', 'numTracks': 18}}
+      'about': [{'@type': 'Person', 'name': 'Dante Alighieri'}, {'@type': 'Person', 'name': 'Beatrice Portinari'}, {'@type': 'CreativeWork', 'name': 'Divina Comédia'},
+                {'@type': 'Place', 'name': 'Ravena'}, {'@type': 'Place', 'name': 'Florença'}],
+      'keywords': 'Dante, Beatriz, Divina Comédia, Vida Nova, Ravena, Florença, retábulo, nove noites',
+      'description': 'Ravena, setembro de 1321. Nas nove últimas noites de Dante, a filha acende uma vela a mais a cada noite; a memória desce pela vida e a febre sobe pelo poema, até uma festa de maio em Florença.',
+      'numberOfPages': 94, 'image': U + 'img/capa-com-titulo.webp', 'url': U,
+      'isBasedOn': {'@type': 'MusicAlbum', 'name': '9 de Dante', 'byArtist': {'@type': 'Person', 'name': 'Lidomar'}, 'url': SITE + '/?a=nove-de-dante'},
+      'workExample': {'@type': 'Book', 'bookFormat': 'https://schema.org/EBook', 'encodingFormat': 'application/pdf', 'inLanguage': 'pt-BR', 'url': U + 'Nove_de_Dante.pdf'},
+      'hasPart': [{'@type': 'Chapter', 'position': n, 'name': f'{ORDINAL[n - 1]} noite · {NOITES[n]}', 'url': f'{U}#noite-{n}'} for n in range(1, 10)]}
+# retábulo: galeria com os 27 painéis (selo "Licenciável" na busca de imagens)
+GAL = {'@context': 'https://schema.org', '@type': 'ImageGallery', '@id': U + '#retabulo', 'name': 'O Retábulo · Nove de Dante', 'url': U + '#retabulo',
+       'creator': {'@type': 'Person', 'name': 'Lidomar'}, 'license': LIC, 'associatedMedia': []}
+for parte, tab in (('visao', VISAO), ('memoria', MEMORIA), ('ravena', RAVENA)):
+    for n in range(1, 10):
+        nome = 'O quarto de Ravena' if parte == 'ravena' else FX[faixa(parte, n)]['title']
+        GAL['associatedMedia'].append({'@type': 'ImageObject', 'name': f'{ORDINAL[n - 1]} noite · {nome}', 'contentUrl': f'{U}img/{tab[n][0]}.webp',
+            'description': alt(parte, n), 'creator': {'@type': 'Person', 'name': 'Lidomar'}, 'copyrightNotice': '© 2026 Lidomar · CC BY-SA 4.0',
+            'license': LIC, 'creditText': 'Lidomar · lidomar.art', 'acquireLicensePage': U + '#ficha'})
 
 HEAD = f'''<!doctype html>
 <html lang="pt-BR">
@@ -261,25 +279,43 @@ HEAD = f'''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{TIT}</title>
 <meta name="description" content="{DESC}">
+<meta name="author" content="Lidomar">
+<meta name="creator" content="Lidomar">
+<meta name="publisher" content="Lidomar · lidomar.art">
+<meta name="copyright" content="© 2026 Lidomar · CC BY-SA 4.0">
+<meta name="keywords" content="Nove de Dante, Lidomar, Dante Alighieri, Beatriz, Divina Comédia, Vida Nova, Ravena, Florença, romance histórico, livro ilustrado, retábulo, 9 de Dante">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="alternate" type="application/pdf" href="{U}Nove_de_Dante.pdf" title="Nove de Dante (PDF)">
 <link rel="canonical" href="{U}">
 <link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
 <meta property="og:type" content="book">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Lidomar">
 <meta property="og:title" content="Nove de Dante · romance de Lidomar">
-<meta property="og:description" content="{DESC}">
+<meta property="og:description" content="Ravena, 1321. Nas nove últimas noites de Dante, a memória desce pela vida e a febre sobe pelo poema, até uma menina de vestido vermelho.">
 <meta property="og:url" content="{U}">
 <meta property="og:image" content="{SITE}/img/og/nove-de-dante.jpg">
 <meta property="og:image:width" content="600">
 <meta property="og:image:height" content="600">
 <meta property="book:release_date" content="2026-12-25">
+<meta property="og:image:alt" content="Painel de madeira entalhada com o título Nove de Dante: um menino e uma menina de vestido vermelho numa festa de maio">
+<meta property="book:author" content="https://lidomar.art">
+<meta property="book:tag" content="Dante Alighieri">
+<meta property="book:tag" content="Beatriz">
+<meta property="book:tag" content="Divina Comédia">
+<meta property="book:tag" content="romance histórico">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Nove de Dante · romance de Lidomar">
+<meta name="twitter:description" content="As nove últimas noites de Dante em Ravena, até o primeiro olhar a Beatriz. Romance ilustrado e sonoro.">
+<meta name="twitter:image" content="https://lidomar.art/img/og/nove-de-dante.jpg">
+<meta name="twitter:image:alt" content="Capa entalhada em madeira de Nove de Dante">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cinzel-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="livro.css?v=VCSS">
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>
+<script type="application/ld+json">{json.dumps(GAL, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
 <header id="topo">
@@ -296,7 +332,7 @@ TAIL = f'''</main>
 <div id="embreve" hidden><div class="eb-in"><img src="img/{cap}.webp" alt="{html.escape(capalt)}" width="1654" height="2339"><p class="eb-sel">Presente de Natal · 25/12</p>
 <p class="eb-t">Chega em 25 de dezembro, junto com o álbum <em>9 de Dante</em></p><p class="eb-bt"><a class="pill" href="/#a-nove-de-dante"><i class="pi" aria-hidden="true">♪</i><span>Ver o álbum</span></a><a class="pill suave" href="/#literatura"><span>‹ Literatura</span></a></p></div></div>
 <p id="legenda" aria-live="polite"></p>
-<footer class="lic">Texto e imagens sob <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" rel="license noopener" target="_blank">CC BY-SA 4.0</a> · Lidomar</footer>
+<footer class="lic">© 2026 Lidomar · Texto e imagens sob <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" rel="license noopener" target="_blank">CC BY-SA 4.0</a></footer>
 <script>window.NOVE={json.dumps(LIVRO, ensure_ascii=False)};</script>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v=VOFF"></script>
@@ -325,3 +361,31 @@ D = json.loads(s[s.index('=') + 1:s.rstrip().rindex(';')])
 D['livros'] = [LIV] + [l for l in D['livros'] if l['slug'] != 'nove-de-dante']
 open(os.path.join(RAIZ, 'data.js'), 'w', encoding='utf-8').write(s[:s.index('=') + 1] + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(f'ok: {len(LPS)} páginas lógicas, {len(page) // 1024} KB de HTML; áudio pronto: {PRONTO}; publicado: {PUBLICADO}')
+
+# ---------------- metadados das imagens (EXIF/XMP, seção 6 do nove-de-dante-metatags.md) ----------------
+sys.path.insert(0, os.path.join(RAIZ, 'tools', 'imagem'))
+from webp_meta import grava
+CC, FONTE = '© 2026 Lidomar · CC BY-SA 4.0', 'https://lidomar.art/literatura/nove-de-dante/'
+DESCR = {}
+for parte, tab in (('ravena', RAVENA), ('memoria', MEMORIA), ('visao', VISAO)):
+    for n in range(1, 10):
+        nome = {'ravena': 'Ravena', 'memoria': 'a memória', 'visao': 'a visão'}[parte]
+        DESCR[tab[n][0]] = (alt(parte, n), [f'{ORDINAL[n - 1]} noite', nome])
+for k, (arq, a) in EXTRAS.items():
+    DESCR.setdefault(arq, (a, [k]))
+DESCR['27-capa-primeiro-olhar'] = ('Painel entalhado em madeira cor de mel: o menino Dante e a menina Beatriz, de vestido vermelho, numa festa de maio (sem título)', ['capa'])
+DESCR['27-capa-titulo-entalhado'] = (EXTRAS['capa'][1], ['capa'])
+feitas = 0
+for pasta in ('img', 'img/mini'):
+    for f in sorted(os.listdir(os.path.join(PASTA, pasta))):
+        base = f[:-5]
+        if not f.endswith('.webp') or base not in DESCR: continue
+        desc, kw = DESCR[base]
+        foto = base == 'menino-1977'
+        grava(os.path.join(PASTA, pasta, f), 'Lidomar', '© Lidomar · acervo pessoal · todos os direitos reservados' if foto else CC, desc,
+              ['Nove de Dante', 'Lidomar'] + ([] if foto else ['Dante Alighieri', 'retábulo', 'madeira entalhada'] + kw), 'Lidomar · lidomar.art', FONTE,
+              None if foto else 'https://creativecommons.org/licenses/by-sa/4.0/', ia=not foto)
+        feitas += 1
+grava(os.path.join(PASTA, 'capa-card.webp'), 'Lidomar', CC, EXTRAS['capa'][1], ['Nove de Dante', 'Lidomar', 'Dante Alighieri', 'capa'], 'Lidomar · lidomar.art', FONTE,
+      'https://creativecommons.org/licenses/by-sa/4.0/')
+print(f'metadados gravados em {feitas + 1} imagens')
