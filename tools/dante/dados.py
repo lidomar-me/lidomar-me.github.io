@@ -138,12 +138,12 @@ ALBUM = {
     'desc': DESC_ALBUM,
     'links': [['Suno', 'https://suno.com/album/1d83b86a-7103-4b40-9cb6-22578e83af42', 'suno']] + ARTISTA,
     'capa': 'img/capas/nove-de-dante', 'qtd': 18, 'cores': ['#C9A24A', '#E8DDC4', '#1B2A4A', '#0E1630'], 'rotulo': 'Álbum', 'ordem': 21,
-    'cadPdf': 'cadernos/nove-de-dante.pdf?v=1', 'folhear': 'cadernos/folhear/nove-de-dante/',
+    'cadPdf': 'cadernos/nove-de-dante.pdf?v=2', 'folhear': 'cadernos/folhear/nove-de-dante/',
     'seo': {'t': '9 de Dante · álbum de Lidomar sobre Dante e Beatriz',
             'd': 'A vida de Dante e a viagem da Divina Comédia em 18 canções de folk medieval italiano, com o Caderno da Obra e o romance. Presente de Natal de Lidomar.',
             'g': ['Folk medieval italiano'], 'og': 'img/og/9-de-dante.jpg'},
     # lançamento de Natal: o site libera sozinho na data (status passa a publicado se as faixas já tiverem áudio)
-    'lanca': '2026-12-25T00:00:00-03:00', 'destaqueDias': 30,
+    'lanca': '2026-12-25T00:00:00-03:00', 'destaqueDias': 30, 'duracao': 'PT77M11S',   # total oficial (soma da lista de faixas: 77 min 11 s)
     'selo': {'antes': 'Presente de Natal · 25 de dezembro', 'depois': 'Presente de Natal aos ouvintes'},
     'nota': 'Este álbum é o meu presente de Natal para quem ouve com calma. Obrigado por estar aqui. — Lidomar',
     'compartilhar': '9 de Dante, o novo álbum de Lidomar, é o meu presente de Natal para você.\n\nA vida de Dante e a viagem da Divina Comédia em 18 canções de folk medieval italiano: do primeiro olhar a Beatriz, aos nove anos, ao amor que move o sol e as outras estrelas.\n\nOuça no site, com o Caderno da Obra aberto:',
@@ -159,7 +159,7 @@ velho = next((a for a in D['albuns'] if a['slug'] == SLUG), None)
 if velho:   # comando de ajuste: preserva os áudios já ligados e o status
     au = {t['n']: t for t in velho['faixas']}
     for t in ALBUM['faixas']:
-        for k in ('audio', 'seg', 'of', 'pv', 'completa', 'antecipada'):
+        for k in ('audio', 'seg', 'of', 'pv', 'completa', 'antecipada', 'sync'):
             if k in au.get(t['n'], {}) and (k != 'seg' or 'audio' in au[t['n']]):
                 t[k] = au[t['n']][k]
     ALBUM['status'] = velho['status']

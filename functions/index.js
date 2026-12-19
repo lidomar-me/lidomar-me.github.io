@@ -41,7 +41,8 @@ function ldAlbum(D, a, img) {
   const fx = a.faixas || [];
   return ld({ '@context': 'https://schema.org', '@type': 'MusicAlbum', '@id': `${SITE}/?a=${a.slug}`, name: a.titulo, alternativeHeadline: a.sub || undefined, url: `${SITE}/?a=${a.slug}`,
     image: img, description: (a.desc || '').slice(0, 500) || undefined, datePublished: a.lanca ? String(a.lanca).slice(0, 10) : a.ano ? String(a.ano) : undefined, genre: (a.seo && a.seo.g) || undefined, inLanguage: 'pt-BR', albumProductionType: 'https://schema.org/StudioAlbum',
-    byArtist: artista(D), numTracks: fx.length, sameAs: (a.links || []).map(l => l[1]).filter(u => /^https:/.test(u)),
+    byArtist: artista(D), numTracks: fx.length, duration: a.duracao || (fx.some(t => t.seg) ? iso(fx.reduce((n, t) => n + (+t.seg || 0), 0)) : undefined),
+    copyrightYear: a.ano ? +a.ano : undefined, copyrightHolder: { '@id': SITE + '/#artista' }, sameAs: (a.links || []).map(l => l[1]).filter(u => /^https:/.test(u)),
     track: { '@type': 'ItemList', numberOfItems: fx.length, itemListElement: fx.map((t, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'MusicRecording', name: t.title, duration: t.seg ? iso(t.seg) : undefined, byArtist: { '@id': SITE + '/#artista' }, inAlbum: { '@id': `${SITE}/?a=${a.slug}` } } })) } });
 }
 function textoAlbum(a) {

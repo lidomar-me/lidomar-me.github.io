@@ -15,7 +15,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TXT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/ndd/txt'
 PASTA = os.path.join(RAIZ, 'literatura', 'nove-de-dante')
 SITE = 'https://lidomar.art'
-PDF = 'Nove_de_Dante.pdf?v=2'   # v=2 (19/12/2026): PDF com metadados
+PDF = 'Nove_de_Dante.pdf?v=3'   # v=3 (19/12/2026): pacote consolidado, 37.09 com 5:14
 md = lambda n: open(os.path.join(TXT, f'nove-de-dante-{n}.md'), encoding='utf-8').read()
 
 s = open(os.path.join(RAIZ, 'data.js'), encoding='utf-8').read()
