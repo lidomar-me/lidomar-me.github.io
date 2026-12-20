@@ -328,7 +328,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612201216', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612201411', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -468,9 +468,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612201216').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612201411').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612201216'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612201411'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -2605,7 +2605,7 @@ function abreLB(i) {
   const it = lbL[i]; if (!it) return; lbI = i;
   let lb = $('#lb');
   if (!lb) { lb = document.createElement('div'); lb.id = 'lb'; lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); document.body.appendChild(lb);
-    lb.addEventListener('click', e => { if (e.target.closest('[download]')) return; if (e.target === lb || e.target.closest('[data-lb-x]')) return fechaLB(); const n = e.target.closest('[data-lb-n]'); if (n) navLB(+n.dataset.lbN); }); }
+    lb.addEventListener('click', e => { const dl = e.target.closest('[download]'); if (dl) { e.preventDefault(); return baixaArte(dl); } if (e.target === lb || e.target.closest('[data-lb-x]')) return fechaLB(); const n = e.target.closest('[data-lb-n]'); if (n) navLB(+n.dataset.lbN); }); }
   const a = BY[it.album], l = it.livro ? LIVROS.find(x => x.slug === it.livro) : null;
   const ref = a ? ` · <a href="${linkA(a)}">${esc(nomeA(a))}</a>` : l ? ` · <a href="${esc(l.url)}">${trS('Ler o livro')}</a>` : '';
   const um = lbL.length > 1;
@@ -2616,6 +2616,22 @@ function abreLB(i) {
    <button class="voltar-pill lb-fecha" data-lb-x>${icon('back')}<span>Voltar</span></button>`;
   if (!lb.classList.contains('on')) { lb.classList.add('on'); history.pushState({ lb: 1 }, ''); }
   document.documentElement.classList.add('trava');
+}
+/* Baixar sem sair do site (20/12/2026): converte para JPG e usa a folha de compartilhar do celular
+   ("Salvar Imagem" no iPhone); no computador baixa direto. Se algo falhar, abre a imagem em outra aba. */
+async function baixaArte(a) {
+  const src = a.getAttribute('href'), nome = (a.getAttribute('download') || 'lidomar-arte').replace(/\.(webp|png|jpe?g)$/i, '') + '.jpg';
+  if (a.dataset.ocupado) return; a.dataset.ocupado = 1; a.classList.add('ocupado');
+  try {
+    const bl = await (await fetch(src)).blob(), bmp = await createImageBitmap(bl);
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0);
+    const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)), f = new File([jpg], nome, { type: 'image/jpeg' });
+    const toque = matchMedia('(pointer:coarse)').matches;
+    if (toque && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: nome }); } catch (e) {} }
+    else { const u = URL.createObjectURL(f), l = document.createElement('a'); l.href = u; l.download = nome; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); }
+  } catch (e) { window.open(src, '_blank', 'noopener'); }
+  finally { delete a.dataset.ocupado; a.classList.remove('ocupado'); }
 }
 function navLB(d) { if (lbL.length < 2) return; abreLB((lbI + d + lbL.length) % lbL.length); }
 function fechaLB(viaPop) { const lb = $('#lb'); if (!lb || !lb.classList.contains('on')) return; lb.classList.remove('on'); document.documentElement.classList.remove('trava'); if (!viaPop) history.back(); }
@@ -3271,7 +3287,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612201216');
+    const w = new Worker('mp3w.js?v=202612201411');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3558,7 +3574,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612201216' }).src.replace(/app\.js/, 'mp3s.js?v=202612201216'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612201411' }).src.replace(/app\.js/, 'mp3s.js?v=202612201411'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));

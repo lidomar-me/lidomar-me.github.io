@@ -1470,3 +1470,4 @@ button.art-card{background:none;border:0;padding:0;margin:0;text-align:left;colo
 a.chip-f{display:inline-flex;align-items:center;text-decoration:none}
 .lb-top{display:flex;gap:10px;z-index:2}
 .lb-dl{text-decoration:none}
+.lb-dl.ocupado{opacity:.6;pointer-events:none}
