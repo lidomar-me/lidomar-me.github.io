@@ -141,3 +141,25 @@
   L.forEach((l, i) => { const d = W.I18N_DIC[l] = W.I18N_DIC[l] || {}; UI.forEach(r => { if (!(r[0] in d)) d[r[0]] = r[i + 1]; }); });
 })();
 /* Página inicial reordenada · fim */
+
+/* Artes em seções e compartilhar seções (20/12/2026) · início */
+(() => {
+  const W = window, L = ['en', 'es', 'de'];
+  const UI = [['Artes das Obras Literárias', 'Art from the Books', 'Arte de las Obras Literarias', 'Kunst aus den Büchern'], ['Ilustrações dos Álbuns', 'Album Illustrations', 'Ilustraciones de los Álbumes', 'Albumillustrationen'],
+    ['Capas', 'Covers', 'Portadas', 'Cover'], ['Texturas', 'Textures', 'Texturas', 'Texturen'], ['Matéria 3D', '3D Matter', 'Materia 3D', '3D-Materie'], ['Floripa', 'Floripa', 'Floripa', 'Floripa'],
+    ['Objetos e Esculturas 3D', '3D Objects and Sculptures', 'Objetos y Esculturas 3D', '3D-Objekte und Skulpturen'], ['Logotipia', 'Logos', 'Logotipos', 'Logos'], ['Sagrado', 'Sacred', 'Sagrado', 'Heiliges'],
+    ['Evoluções', 'Evolutions', 'Evoluciones', 'Entwicklungen'], ['Painéis e Retábulos', 'Panels and Altarpieces', 'Paneles y Retablos', 'Tafeln und Altarbilder'],
+    ['Todas', 'All', 'Todas', 'Alle'], ['Álbuns', 'Albums', 'Álbumes', 'Alben'], ['Singles', 'Singles', 'Sencillos', 'Singles'], ['Livros', 'Books', 'Libros', 'Bücher'],
+    ['ilustrações', 'illustrations', 'ilustraciones', 'Illustrationen'], ['Baixar', 'Download', 'Descargar', 'Herunterladen'], ['Ler o livro', 'Read the book', 'Leer el libro', 'Das Buch lesen'],
+    ['Lidomar · Galeria', 'Lidomar · Gallery', 'Lidomar · Galería', 'Lidomar · Galerie'], ['Lidomar · Artes', 'Lidomar · Art', 'Lidomar · Arte', 'Lidomar · Kunst'], ['Artes', 'Art', 'Arte', 'Kunst'],
+    ['Ilustrações dos livros e dos álbuns, capas e artes digitais de Lidomar. Toque numa imagem para ver em tamanho grande e baixar.', 'Illustrations from the books and albums, covers and digital art by Lidomar. Tap an image to see it full size and download it.', 'Ilustraciones de los libros y de los álbumes, portadas y arte digital de Lidomar. Toca una imagen para verla en grande y descargarla.', 'Illustrationen aus den Büchern und Alben, Cover und digitale Kunst von Lidomar. Tippe auf ein Bild, um es groß zu sehen und herunterzuladen.'],
+    ['As imagens desta seção chegam em breve.', 'The images for this section are coming soon.', 'Las imágenes de esta sección llegan pronto.', 'Die Bilder dieses Bereichs folgen bald.'], ['Compartilhar', 'Share', 'Compartir', 'Teilen'],
+    ['Artes · Lidomar', 'Art · Lidomar', 'Arte · Lidomar', 'Kunst · Lidomar'], ['Música · Lidomar', 'Music · Lidomar', 'Música · Lidomar', 'Musik · Lidomar'], ['Literatura · Lidomar', 'Literature · Lidomar', 'Literatura · Lidomar', 'Literatur · Lidomar'], ['Playlists · Lidomar', 'Playlists · Lidomar', 'Playlists · Lidomar', 'Playlists · Lidomar'],
+    ['Ilustrações dos livros e dos álbuns, capas e artes digitais de Lidomar.', 'Illustrations from the books and albums, covers and digital art by Lidomar.', 'Ilustraciones de los libros y de los álbumes, portadas y arte digital de Lidomar.', 'Illustrationen aus den Büchern und Alben, Cover und digitale Kunst von Lidomar.'],
+    ['Álbuns e singles de Lidomar para ouvir no site.', 'Albums and singles by Lidomar to listen to on the site.', 'Álbumes y sencillos de Lidomar para escuchar en el sitio.', 'Alben und Singles von Lidomar zum Anhören auf der Website.'],
+    ['Livros digitais ilustrados de Lidomar, com narração e as músicas dos álbuns.', 'Illustrated digital books by Lidomar, with narration and the album songs.', 'Libros digitales ilustrados de Lidomar, con narración y las canciones de los álbumes.', 'Illustrierte digitale Bücher von Lidomar, mit Erzählung und den Liedern der Alben.'],
+    ['Playlists de Lidomar para ouvir no site, com a música do dia.', 'Playlists by Lidomar to listen to on the site, with the song of the day.', 'Playlists de Lidomar para escuchar en el sitio, con la canción del día.', 'Playlists von Lidomar zum Anhören auf der Website, mit dem Lied des Tages.']];
+  W.I18N_DIC = W.I18N_DIC || {};
+  L.forEach((l, i) => { const d = W.I18N_DIC[l] = W.I18N_DIC[l] || {}; UI.forEach(r => { if (!(r[0] in d)) d[r[0]] = r[i + 1]; }); });
+})();
+/* Artes em seções · fim */

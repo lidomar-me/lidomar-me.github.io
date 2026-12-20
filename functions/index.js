@@ -80,6 +80,21 @@ async function principal({ request, env, next }) {
           .transform(res);
       }
     }
+    // seções compartilhadas pelo botão do cabeçalho (?s=artes, musica, literatura, playlists, artes-<seção>)
+    const SEC = { artes: ['Artes · Lidomar', 'Ilustrações dos livros e dos álbuns, capas e artes digitais de Lidomar.'], musica: ['Música · Lidomar', 'Álbuns e singles de Lidomar para ouvir no site.'], literatura: ['Literatura · Lidomar', 'Livros digitais ilustrados de Lidomar, com narração e as músicas dos álbuns.'], playlists: ['Playlists · Lidomar', 'Playlists de Lidomar para ouvir no site, com a música do dia.'],
+      'artes-obras-literarias': ['Artes das Obras Literárias · Lidomar', 'As ilustrações dos livros de Lidomar: O Banquete das Respostas, Nove de Dante, O Ano do Semeador e Tem Tampo? Tem Pé?'], 'artes-ilustracoes': ['Ilustrações dos Álbuns · Lidomar', 'As ilustrações de Parábolas e de O Pulso e a Pausa.'], 'artes-capas': ['Capas · Lidomar', 'As capas dos álbuns, singles e livros de Lidomar.'], 'artes-texturas': ['Texturas · Lidomar', 'Matéria 3D: o mesmo símbolo atravessando materiais.'], 'artes-paineis': ['Painéis e Retábulos · Lidomar', 'As composições grandes das obras de Lidomar.'] };
+    const sk = url.searchParams.get('s');
+    if (sk && SEC[sk]) {
+      const [titulo, desc] = SEC[sk], link = `${url.origin}/?s=${sk}`, img = `${url.origin}/img/og/s-${sk}.jpg`;
+      const tags = canon(`${SITE}/?s=${sk}`) + `<meta property="og:type" content="website"><meta property="og:site_name" content="Lidomar"><meta property="og:url" content="${esc(link)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
+      return new HTMLRewriter()
+        .on('title', { element: e => e.setInnerContent(titulo) })
+        .on('meta[property="og:title"]', { element: e => e.setAttribute('content', titulo) })
+        .on('meta[property="og:image"]', { element: e => e.setAttribute('content', img) })
+        .on('meta[name="description"]', { element: e => e.setAttribute('content', desc) })
+        .on('head', { element: e => e.append(tags, { html: true }) })
+        .transform(res);
+    }
     let slug = url.searchParams.get('a'), alb = null;
     try { const o = await env.MEDIA.get('docs/albuns.json'); alb = o ? await o.json() : null; } catch (e) {}
     if (!slug) {

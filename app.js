@@ -328,7 +328,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612201105', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612201216', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -468,9 +468,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612201105').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612201216').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612201105'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612201216'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1550,7 +1550,7 @@ function livroMini(l) {
 // todas as playlists numa página: o destaque, a música do dia e cada playlist, com os mesmos cartões da página inicial
 function playlistsPg() {
   const v = PLS().map(vitPlaylist);
-  return `<section class="band"><div class="pls-cab"><span class="rot">Lidomar · Playlists</span><h1 class="pg-tit" id="albTit">Playlists</h1></div>
+  return `<section class="band"><div class="pls-cab">${pgCab('Lidomar · Playlists', 'Playlists', 'playlists')}</div>
    <div class="vit-grade">${vitDestaque()}${vitDia()}${v.join('')}</div></section>`;
 }
 function singleCard(s, i) {
@@ -1621,7 +1621,7 @@ function discografia() {
   const avulsos = ALB.filter(a => !a.coletanea);
   const linha = (id, tit, itens, extra = '') => `<div class="disco-sec"><div class="secao-tit"><h2>${tit}</h2><button class="lnk-tudo" data-tudo="${id}" aria-expanded="false">Mostrar tudo</button></div><div class="fileira disco-fil" id="${id}">${itens}</div>${extra}</div>`;
   return `<section class="band"><div class="wrap">
-   <span class="rot">Lidomar · Discografia</span><h1 class="pg-tit">Música</h1>
+   ${pgCab('Lidomar · Discografia', 'Música', 'musica')}
    ${VIVO.adm && CF ? `<div class="adm-barra"><span class="rot">Administração</span><button class="btn contorno" data-api-abre>${icon('link')}Chaves da API</button><button class="btn contorno" data-ord-abre>${icon('edit')}Organizar a ordem</button><a class="btn contorno" href="#novo-single" data-ns-ir>${icon('plus')}Novo single</a><button class="btn contorno" data-na-abre>${icon('plus')}Novo álbum</button>${pendGit().length ? `<button class="btn cheio" data-migra>${icon('plus')}Levar ${pendGit().length} faixas do GitHub para a Cloudflare</button>` : ''}<span class="adm-status" id="admStatus" role="status"></span></div><div id="naPainel"></div><div id="ordPainel"></div><div id="apiPainel"></div>` : ''}
    <label class="busca"><svg><use href="#i-search"/></svg><input id="busca" type="search" placeholder="Buscar faixa ou álbum" autocomplete="off" aria-label="Buscar faixa ou álbum"></label>
    <div id="buscaRes"></div>
@@ -1908,7 +1908,7 @@ const livroLib = l => !l.lanca || !!(BY[l.album] && BY[l.album].status === 'publ
 function literatura() {
   setTimeout(() => { litExtraAltura(); litOffEstado(); }, 0);
   return `<section class="band"><div class="wrap">
-   <span class="rot">Lidomar · Livros</span><h1 class="pg-tit">Literatura</h1>
+   ${pgCab('Lidomar · Livros', 'Literatura', 'literatura')}
    <p class="lit-intro">Livros digitais ilustrados das obras de Lidomar, para leitura completa ou uma degustação de leitura, com narração e as músicas dos álbuns.</p>
    <div class="lit-grade">${LIVROS.map(l => `<div class="lit-item"><button class="ic-btn lit-sh" data-sh-livro="${esc(l.slug)}" aria-label="Compartilhar o livro">${icon('share')}</button><a class="lit-card" href="${esc(l.url)}"><img src="${esc(l.capa)}" alt="" loading="lazy" width="400" height="400"><span>${livroLib(l) ? '' : `<small class="alb-selo lit-selo">${esc(l.selo || 'Em breve')}</small>`}<b>${esc(l.titulo)}</b><small>${esc(l.sub)}</small><em>${esc(l.desc)}</em>${l.soPt ? '<small class="lit-nota so-tr">O livro está em português.</small>' : ''}${typeof l.pdf === 'object' && l.pdf.en ? '<small class="lit-nota so-tr">O livro interativo está em português; o PDF, em inglês.</small>' : ''}<i class="lit-ler">${icon('book')}Ler o livro</i></span></a>${livroLib(l) && (l.pdf || l.offline) ? `<div class="lit-extra">${l.pdf ? `<a class="lit-pdf" data-pdf-livro="${esc(l.slug)}" href="${esc(pdfLivro(l))}" target="_blank" rel="noopener">Baixar PDF${typeof l.pdf === 'object' && l.pdf.en ? '<small class="so-tr">Edição em inglês</small>' : ''}</a>` : ''}${l.offline && window.LerOffline && LerOffline.suportado ? `<span class="lit-off" data-off-livro="${esc(l.slug)}"><button class="lit-pdf off-bt" type="button" data-off-baixar><span>⤓ ${litOffT(0)}</span></button><button class="lit-pdf off-rm" type="button" data-off-remover hidden>${litOffT(2)}</button></span>` : ''}</div>` : ''}</div>`).join('')}</div>
   </div></section>`;
@@ -2111,7 +2111,7 @@ function rota() {
   else if ((m = h.match(/^p-(.+)$/)) && plBy(m[1])) { nav = 'inicio'; html = playlistPg(m[1]); titulo = plBy(m[1]).titulo + ' · Lidomar'; }
   else if (h === 'playlists') { nav = 'inicio'; html = playlistsPg(); titulo = 'Playlists · Lidomar'; }
   else if (h === 'discografia' || h === 'musica') { nav = 'discografia'; html = discografia(); titulo = 'Música · Lidomar'; }
-  else if (h === 'artes') { nav = 'artes'; html = artes(); titulo = 'Artes · Lidomar'; }
+  else if (h === 'artes' || h.startsWith('artes/')) { nav = 'artes'; const [, id, f] = h.split('/'), sc = id && secDe(id); if (!sc) editando = false; html = sc ? artesSec(id, f) : artes(); titulo = (sc ? sc.tit + ' · ' : '') + 'Artes · Lidomar'; }
   else if (h === 'sobre') { nav = 'sobre'; html = sobre(); titulo = 'Sobre · Lidomar'; }
   else if (h === 'literatura' || h === 'livros') { nav = 'literatura'; html = literatura(); titulo = 'Literatura · Lidomar'; }
   else { html = home(); if (h === 'ouvir') alvo = 'sec-ouvir'; }
@@ -2133,7 +2133,8 @@ addEventListener('hashchange', rota);
 // (antes abriam a página inicial; o Google via o mesmo conteúdo em todos os álbuns)
 (() => { if (location.hash.length > 1) return; const q = new URLSearchParams(location.search), a = q.get('a'), pl = q.get('p');
   if (a && /^[\w-]+$/.test(a)) history.replaceState(null, '', location.pathname + location.search + (a === 'parabolas' ? '#parabolas' : '#a-' + a));
-  else if (pl && /^[\w-]+$/.test(pl)) history.replaceState(null, '', location.pathname + location.search + '#p-' + pl); })();
+  else if (pl && /^[\w-]+$/.test(pl)) history.replaceState(null, '', location.pathname + location.search + '#p-' + pl);
+  else { const sx = q.get('s'); if (sx && /^[\w-]+$/.test(sx)) history.replaceState(null, '', location.pathname + location.search + '#' + (sx === 'musica' ? 'discografia' : sx.startsWith('artes-') ? 'artes/' + sx.slice(6) : sx)); } })();
 
 /* Cliques dentro das páginas */
 main.addEventListener('click', e => {
@@ -2210,6 +2211,7 @@ function paiDe(h) {
   if (/^parabolas-/.test(h)) return '#parabolas';
   const m = h.match(/^a-(.+)$/); if (m && BY[m[1]]) return BY[m[1]].coletanea ? '#c-' + BY[m[1]].coletanea : '#discografia';
   if (/^c-/.test(h)) return '#discografia';
+  if (/^artes\//.test(h)) return '#artes';
   return '#inicio';
 }
 function voltarBar(h) {
@@ -2354,7 +2356,7 @@ const DEST_SINGLE = () => {
   const x = rodizio(); return x && x[0] === 's' ? [D.singles[x[2]], x[2]] : null;
 };
 const txt = v => typeof v === 'string' ? v : '';
-const srcOk = s => typeof s === 'string' && (/^img\//.test(s) || /^\/_blob\/[\w.-]+$/.test(s) || /^https:\/\//.test(s));
+const srcOk = s => typeof s === 'string' && (/^(img|literatura\/[\w-]+\/img)\//.test(s) || /^\/_blob\/[\w.-]+$/.test(s) || /^https:\/\//.test(s));
 
 function heroSingle([s, i]) {
   const cfg = VIVO.config || {}, h = [32, 18, 205, 140, 350, 260][i % 6];
@@ -2508,63 +2510,129 @@ document.addEventListener('click', async e => {
   if (nv) { const L = copiaPls(), sl = 'pl-' + Date.now().toString(36); L.push({ slug: sl, titulo: 'Nova playlist', desc: '', img: '', faixas: [] }); try { await salvaPls(L, 'Playlist criada'); location.hash = '#p-' + sl; } catch (err) { toast('Não foi possível criar: ' + err.message); } }
 });
 
-/* ---- Página Artes ---- */
-let filtroArte = 'Todas', filtroSub = 'Todas', editando = false;
-const arteVis = it => it && srcOk(it.src) && (filtroArte === 'Todas' || it.estilo === filtroArte) && (filtroArte === 'Todas' || filtroSub === 'Todas' || it.sub === filtroSub);
+/* ---- Página Artes (20/12/2026): seções no mesmo desenho de Música e Literatura — carrossel de até 10 miniaturas
+   quadradas e "Ver tudo" abrindo a seção (#artes/<id>[/<filtro>]); obras literárias por livro; capas vêm do catálogo.
+   Seções sem imagens ficam escondidas do público (aparecem só para o administrador, para receber as imagens). ---- */
+let filtroArte = 'Todas', filtroSub = 'Todas', editando = false, artVis = null;
+const ART_SEC = [
+  { id: 'obras-literarias', tit: 'Artes das Obras Literárias', est: 'Obras Literárias' },
+  { id: 'ilustracoes', tit: 'Ilustrações dos Álbuns', est: 'Ilustração' },
+  { id: 'capas', tit: 'Capas', capas: true },
+  { id: 'texturas', tit: 'Texturas', alt: 'Matéria 3D', est: 'Matéria 3D' },
+  { id: 'floripa', tit: 'Floripa', est: 'Floripa' },
+  { id: 'objetos-3d', tit: 'Objetos e Esculturas 3D', est: 'Objetos e Esculturas 3D' },
+  { id: 'logotipia', tit: 'Logotipia', est: 'Logotipia' },
+  { id: 'sagrado', tit: 'Sagrado', est: 'Sagrado' },
+  { id: 'evolucoes', tit: 'Evoluções', est: 'Evoluções' },
+  { id: 'paineis', tit: 'Painéis e Retábulos', est: 'Painéis e Retábulos' }
+];
+const slugA = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function artSecs() {
+  const fixos = ART_SEC.map(s => s.est).filter(Boolean);
+  return [...ART_SEC, ...(GAL().estilos || []).filter(e => e && e !== 'Capa' && !fixos.includes(e)).map(e => ({ id: slugA(e), tit: e, est: e }))];
+}
+const secDe = id => artSecs().find(s => s.id === id);
+const subArte = it => txt(it.sub) || (BY[it.album] ? nomeA(BY[it.album]) : '');
+// itens da seção: { src, thumb, titulo, sub, desc, album, livro, gi } — gi = posição na galeria (painel); -1 nas capas
+function artLista(sec) {
+  if (sec.capas) {
+    const hd = new Set(D.galeria.hd || []), L = [];
+    ALB.filter(a => capaA(a)).forEach(a => { const b = a.capa ? a.capa.split('/').pop() : ''; L.push({ src: b && hd.has(b) ? a.capa + '-1200.webp' : capaX(a, 720), thumb: capaX(a, 320), titulo: nomeA(a), sub: 'Álbuns', album: a.slug, gi: -1 }); });
+    SG.filter(a => a.capaUrl).forEach(a => L.push({ src: a.capaUrl, thumb: a.capaThumb || a.capaUrl, titulo: trT(a.titulo), sub: 'Singles', album: a.slug, gi: -1 }));
+    LIVROS.forEach(l => L.push({ src: l.capa, thumb: l.capa, titulo: l.titulo, sub: 'Livros', livro: l.slug, gi: -1 }));
+    return L;
+  }
+  return (GAL().itens || []).map((it, i) => it && it.estilo === sec.est && srcOk(it.src) ? { ...it, titulo: txt(it.titulo), desc: txt(it.desc), sub: subArte(it), thumb: srcOk(it.thumb) ? it.thumb : it.src, gi: i } : null).filter(Boolean);
+}
+const chaveArte = (sec, it) => sec.id === 'obras-literarias' && it.livro ? it.livro : slugA(it.sub);
+const artCartao = (it, sec, k) => `<button class="alb-card art-card" data-art="${sec.id}:${k}" aria-label="Ver ${esc(it.titulo)}"><img class="capa" src="${esc(it.thumb)}" alt="${esc(it.titulo)}" loading="lazy" width="320" height="320"><b>${esc(it.titulo)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ''}</button>`;
+function obrasLivros(L) {
+  const m = new Map(); L.forEach(it => { const k = it.livro || slugA(it.sub); if (!m.has(k)) m.set(k, []); m.get(k).push(it); });
+  return [...m].slice(0, 10).map(([k, its]) => { const l = LIVROS.find(x => x.slug === k);
+    return `<a class="alb-card" href="#artes/obras-literarias/${esc(k)}"><img class="capa" src="${esc(l ? l.capa : its[0].thumb)}" alt="" loading="lazy" width="320" height="320"><b>${esc(its[0].sub)}</b><span>${its.length} ${trS('ilustrações')}</span></a>`; }).join('');
+}
+const shBtn = k => `<button class="ic-btn pg-sh" data-sh-sec="${esc(k)}" aria-label="Compartilhar">${icon('share')}</button>`;
+const pgCab = (rot, tit, k, extra = '') => `<div class="pg-linha"><div><span class="rot">${rot}</span><h1 class="pg-tit">${tit}</h1>${extra}</div>${shBtn(k)}</div>`;
+function artes() {
+  artVis = null;
+  const blocos = artSecs().map(sec => {
+    const L = artLista(sec); if (!L.length && !VIVO.adm) return '';
+    const fil = sec.id === 'obras-literarias' ? obrasLivros(L) : L.slice(0, 10).map((it, k) => artCartao(it, sec, k)).join('');
+    return `<section class="art-sec"><div class="secao-tit"><h2>${esc(sec.tit)}${sec.alt ? `<small class="art-alt">${esc(sec.alt)}</small>` : ''}</h2><a href="#artes/${sec.id}">Ver tudo</a></div>
+     ${L.length ? `<div class="fileira">${fil}</div>` : '<p class="vazio">Seção sem imagens: envie pela página da seção.</p>'}</section>`;
+  }).join('');
+  return `<section class="band"><div class="wrap">${pgCab('Lidomar · Galeria', 'Artes', 'artes')}
+   <p class="lit-intro">Ilustrações dos livros e dos álbuns, capas e artes digitais de Lidomar. Toque numa imagem para ver em tamanho grande e baixar.</p>
+   ${blocos}</div></section>`;
+}
+function artesSec(id, f) {
+  const sec = secDe(id); if (!sec) return artes();
+  if (sec.est) filtroArte = sec.est;
+  const L = artLista(sec), subs = [...new Set(L.map(it => it.sub).filter(Boolean))];
+  const ok = f && L.some(it => chaveArte(sec, it) === f) ? f : '';
+  const V = L.map((it, k) => [it, k]).filter(([it]) => !ok || chaveArte(sec, it) === ok);
+  artVis = { sec: sec.id, ks: V.map(x => x[1]) };
+  const chips = subs.length > 1 ? `<div class="chips" role="tablist" aria-label="Filtro">${[['', 'Todas'], ...subs.map(s => [chaveArte(sec, L.find(it => it.sub === s)), s])].map(([k, s]) => `<a class="chip-f" role="tab" aria-selected="${k === ok}" href="#artes/${sec.id}${k ? '/' + k : ''}">${esc(s)}</a>`).join('')}</div>` : '';
+  const adm = VIVO.adm && sec.est ? `<div class="adm-barra"><span class="rot">Administração</span>
+     <button class="btn ${editando ? 'cheio' : 'contorno'}" data-adm-editar>${icon('edit')}${editando ? 'Concluir edição' : 'Editar galeria'}</button>
+     ${editando ? `<label class="btn contorno">${icon('plus')}Adicionar imagens<input type="file" accept="image/*" multiple hidden data-adm-upload></label><button class="btn contorno" data-adm-estilos>Estilos</button>` : ''}
+     <span class="adm-status" id="admStatus" role="status"></span></div>` : '';
+  const grade = editando && sec.est ? `<div class="galeria" id="galeria">${V.map(([it]) => arteCard(GAL().itens[it.gi], it.gi)).join('')}</div>`
+    : `<div class="alb-grade">${V.map(([it, k]) => artCartao(it, sec, k)).join('')}</div>`;
+  return `<section class="band"><div class="wrap">${pgCab('Lidomar · Artes', esc(sec.tit), 'artes/' + sec.id, sec.alt ? `<p class="art-alt2">${esc(sec.alt)}</p>` : '')}
+   ${chips}${adm}${V.length ? grade : '<p class="vazio">As imagens desta seção chegam em breve.</p>'}</div></section>`;
+}
 const rotArte = it => esc(txt(it.estilo)) + (txt(it.sub) ? ' · ' + esc(it.sub) : '');
 function arteCard(it, i) {
   const th = srcOk(it.thumb) ? it.thumb : it.src;
-  const a = BY[it.album];
   return `<figure class="arte" data-arte="${i}">
-   <button class="arte-img" data-ver="${i}" aria-label="Ver ${esc(txt(it.titulo))}"><img src="${esc(th)}" alt="${esc(txt(it.titulo))}" loading="lazy"></button>
-   <figcaption><b>${esc(txt(it.titulo))}</b><span>${rotArte(it)}${a ? ' · ' + esc(nomeA(a)) : ''}</span></figcaption>
-   ${editando ? `<div class="arte-adm"><button class="ic-btn" data-mover="${i}:-1" aria-label="Mover para trás">${icon('back')}</button><button class="ic-btn" data-editar="${i}" aria-label="Editar">${icon('edit')}</button><button class="ic-btn" data-apagar="${i}" aria-label="Remover">${icon('trash')}</button><button class="ic-btn vira" data-mover="${i}:1" aria-label="Mover para frente">${icon('back')}</button></div>` : ''}
+   <button class="arte-img" data-ver="${i}" aria-label="Editar ${esc(txt(it.titulo))}"><img src="${esc(th)}" alt="${esc(txt(it.titulo))}" loading="lazy"></button>
+   <figcaption><b>${esc(txt(it.titulo))}</b><span>${rotArte(it)}</span></figcaption>
+   <div class="arte-adm"><button class="ic-btn" data-mover="${i}:-1" aria-label="Mover para trás">${icon('back')}</button><button class="ic-btn" data-editar="${i}" aria-label="Editar">${icon('edit')}</button><button class="ic-btn" data-apagar="${i}" aria-label="Remover">${icon('trash')}</button><button class="ic-btn vira" data-mover="${i}:1" aria-label="Mover para frente">${icon('back')}</button></div>
   </figure>`;
 }
-function artesGrade() {
-  const g = GAL(), its = (g.itens || []).map((it, i) => [it, i]).filter(([it]) => arteVis(it));
-  return its.length ? its.map(([it, i]) => arteCard(it, i)).join('') : '<p class="vazio">Nenhuma imagem neste estilo ainda.</p>';
-}
-function artes() {
-  const g = GAL(), est = ['Todas', ...(g.estilos || [])];
-  if (!est.includes(filtroArte)) filtroArte = 'Todas';
-  const subs = filtroArte === 'Todas' ? [] : [...new Set((g.itens || []).filter(it => it && it.estilo === filtroArte && txt(it.sub)).map(it => it.sub))];
-  if (!subs.includes(filtroSub)) filtroSub = 'Todas';
-  return `<section class="pg-cab wrap artes-cab">
-   <span class="rot">Lidomar · Galeria</span><h1 class="pg-tit">Artes</h1>
-   <p class="pg-lead">Artes digitais, ilustrações e capas dos álbuns, organizadas por estilo.</p>
-   <div class="chips" role="tablist" aria-label="Estilos">${est.map(s => `<button class="chip-f" role="tab" aria-selected="${s === filtroArte}" data-estilo="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-   ${subs.length > 1 ? `<div class="chips sub" role="tablist" aria-label="Subcategorias">${['Todas', ...subs].map(s => `<button class="chip-f" role="tab" aria-selected="${s === filtroSub}" data-sub="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
-   ${VIVO.adm ? `<div class="adm-barra"><span class="rot">Administração</span>
-     <button class="btn ${editando ? 'cheio' : 'contorno'}" data-adm-editar>${icon('edit')}${editando ? 'Concluir edição' : 'Editar galeria'}</button>
-     ${editando ? `<label class="btn contorno">${icon('plus')}Adicionar imagens<input type="file" accept="image/*" multiple hidden data-adm-upload></label><button class="btn contorno" data-adm-estilos>Estilos</button>` : ''}
-     <span class="adm-status" id="admStatus" role="status"></span></div>` : ''}
-  </section>
-  <section class="wrap"><div class="galeria" id="galeria">${artesGrade()}</div></section>`;
-}
-function reArtes() { if (decodeURIComponent(location.hash.slice(1)) === 'artes') { const y = scrollY; main.innerHTML = voltarBar('artes') + artes(); scrollTo(0, y); ui(); } }
+function reArtes() { const h = decodeURIComponent(location.hash.slice(1)); if (h === 'artes' || h.startsWith('artes/')) { const y = scrollY, [, id, f] = h.split('/'); main.innerHTML = voltarBar(h) + (id ? artesSec(id, f) : artes()); scrollTo(0, y); ui(); } }
 
-/* Lightbox */
-let lbI = -1;
+/* Visualizador (lightbox) com botão Baixar */
+let lbL = [], lbI = -1;
+const arqArte = it => { const m = String(it.src).match(/\.(webp|jpe?g|png)(?:\?|$)/i); return 'lidomar-' + (slugA(it.titulo) || 'arte') + '.' + (m ? m[1].toLowerCase().replace('jpeg', 'jpg') : 'webp'); };
+function abreArte(secId, k) {
+  const sec = secDe(secId); if (!sec) return;
+  const L = artLista(sec), ks = artVis && artVis.sec === secId ? artVis.ks : L.map((_, i) => i);
+  lbL = ks.map(i => L[i]).filter(Boolean); const j = ks.indexOf(k); abreLB(j < 0 ? 0 : j);
+}
 function abreLB(i) {
-  const g = GAL().itens, it = g[i]; if (!it) return; lbI = i;
+  const it = lbL[i]; if (!it) return; lbI = i;
   let lb = $('#lb');
   if (!lb) { lb = document.createElement('div'); lb.id = 'lb'; lb.className = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); document.body.appendChild(lb);
-    lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('[data-lb-x]')) return fechaLB(); const n = e.target.closest('[data-lb-n]'); if (n) navLB(+n.dataset.lbN); }); }
-  const a = BY[it.album];
-  lb.innerHTML = `<div class="lb-top"><button class="voltar-pill" data-lb-x>${icon('back')}<span>Voltar</span></button></div>
-   <button class="lb-nav esq" data-lb-n="-1" aria-label="Anterior">${icon('back')}</button>
-   <figure><img src="${esc(it.src)}" alt="${esc(txt(it.titulo))}"><figcaption><b>${esc(txt(it.titulo))}</b><span>${rotArte(it)}${a ? ` · <a href="${linkA(a)}">${esc(nomeA(a))}</a>` : ''}</span>${txt(it.desc) ? `<p>${esc(it.desc)}</p>` : ''}</figcaption></figure>
-   <button class="lb-nav dir" data-lb-n="1" aria-label="Próxima">${icon('back')}</button>
+    lb.addEventListener('click', e => { if (e.target.closest('[download]')) return; if (e.target === lb || e.target.closest('[data-lb-x]')) return fechaLB(); const n = e.target.closest('[data-lb-n]'); if (n) navLB(+n.dataset.lbN); }); }
+  const a = BY[it.album], l = it.livro ? LIVROS.find(x => x.slug === it.livro) : null;
+  const ref = a ? ` · <a href="${linkA(a)}">${esc(nomeA(a))}</a>` : l ? ` · <a href="${esc(l.url)}">${trS('Ler o livro')}</a>` : '';
+  const um = lbL.length > 1;
+  lb.innerHTML = `<div class="lb-top"><button class="voltar-pill" data-lb-x>${icon('back')}<span>Voltar</span></button><a class="voltar-pill lb-dl" href="${esc(it.src)}" download="${esc(arqArte(it))}">${icon('dl')}<span>Baixar</span></a></div>
+   ${um ? `<button class="lb-nav esq" data-lb-n="-1" aria-label="Anterior">${icon('back')}</button>` : ''}
+   <figure><img src="${esc(it.src)}" alt="${esc(it.titulo)}"><figcaption><b>${esc(it.titulo)}</b><span>${esc(it.sub || '')}${ref}</span>${it.desc ? `<p>${esc(it.desc)}</p>` : ''}</figcaption></figure>
+   ${um ? `<button class="lb-nav dir" data-lb-n="1" aria-label="Próxima">${icon('back')}</button>` : ''}
    <button class="voltar-pill lb-fecha" data-lb-x>${icon('back')}<span>Voltar</span></button>`;
   if (!lb.classList.contains('on')) { lb.classList.add('on'); history.pushState({ lb: 1 }, ''); }
   document.documentElement.classList.add('trava');
 }
-function visiveis() { return GAL().itens.map((it, i) => [it, i]).filter(([it]) => arteVis(it)).map(x => x[1]); }
-function navLB(d) { const v = visiveis(), k = v.indexOf(lbI); if (k < 0) return; abreLB(v[(k + d + v.length) % v.length]); }
+function navLB(d) { if (lbL.length < 2) return; abreLB((lbI + d + lbL.length) % lbL.length); }
 function fechaLB(viaPop) { const lb = $('#lb'); if (!lb || !lb.classList.contains('on')) return; lb.classList.remove('on'); document.documentElement.classList.remove('trava'); if (!viaPop) history.back(); }
 addEventListener('popstate', () => fechaLB(true));
 addEventListener('keydown', e => { const lb = $('#lb'); if (!lb || !lb.classList.contains('on')) return; if (e.key === 'Escape') fechaLB(); if (e.key === 'ArrowRight') navLB(1); if (e.key === 'ArrowLeft') navLB(-1); });
+
+/* Compartilhar as seções (Artes, Música, Literatura, Playlists): link com prévia própria (?s=) */
+const SEC_SH = { artes: ['Artes · Lidomar', 'Ilustrações dos livros e dos álbuns, capas e artes digitais de Lidomar.'], musica: ['Música · Lidomar', 'Álbuns e singles de Lidomar para ouvir no site.'], literatura: ['Literatura · Lidomar', 'Livros digitais ilustrados de Lidomar, com narração e as músicas dos álbuns.'], playlists: ['Playlists · Lidomar', 'Playlists de Lidomar para ouvir no site, com a música do dia.'] };
+async function compSec(k) {
+  const sec = k.startsWith('artes/') ? secDe(k.split('/')[1]) : null, base = SEC_SH[k] || SEC_SH.artes;
+  const tit = sec ? `${trS(sec.tit)} · Lidomar` : trS(base[0]), tx = sec ? trS(SEC_SH.artes[1]) : trS(base[1]);
+  const url = `${location.origin}/?s=${encodeURIComponent(sec ? 'artes-' + sec.id : k)}`;
+  try { if (navigator.share) { await navigator.share({ title: tit, text: tx, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const t = `${tit} — ${tx} ${url}`; try { await navigator.clipboard.writeText(t); } catch (e) {}
+  window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-sh-sec]'); if (!b) return; e.preventDefault(); compSec(b.dataset.shSec); });
 
 /* Cliques de Artes e admin */
 main.addEventListener('click', async e => {
@@ -2573,7 +2641,7 @@ main.addEventListener('click', async e => {
   if ((b = q('[data-tudo]'))) { const f = $('#' + b.dataset.tudo), on = f.classList.toggle('tudo'); b.textContent = on ? 'Mostrar menos' : 'Mostrar tudo'; b.setAttribute('aria-expanded', on); return; }
   if ((b = q('[data-estilo]'))) { filtroArte = b.dataset.estilo; filtroSub = 'Todas'; return reArtes(); }
   if ((b = q('[data-sub]'))) { filtroSub = b.dataset.sub; $$('[data-sub]').forEach(x => x.setAttribute('aria-selected', x === b)); $('#galeria').innerHTML = artesGrade(); return; }
-  if ((b = q('[data-ver]')) && !editando) return abreLB(+b.dataset.ver);
+  if ((b = q('[data-art]'))) { const [sid, k] = b.dataset.art.split(':'); return abreArte(sid, +k); }
   if ((b = q('[data-ver]')) && editando) return editaItem(+b.dataset.ver);
   if (!VIVO.adm) return;
   if (q('[data-adm-destaque]')) return editaDestaque();
@@ -3203,7 +3271,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612201105');
+    const w = new Worker('mp3w.js?v=202612201216');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3490,7 +3558,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612201105' }).src.replace(/app\.js/, 'mp3s.js?v=202612201105'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612201216' }).src.replace(/app\.js/, 'mp3s.js?v=202612201216'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
