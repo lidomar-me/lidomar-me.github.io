@@ -130,3 +130,14 @@
     CT.forEach(r => { c[r[0]] = r[i + 1]; }); UI.forEach(r => { d[r[0]] = r[i + 1]; }); });
 })();
 /* Brilliant Answers · fim */
+
+/* Página inicial reordenada (20/12/2026) · início */
+(() => {
+  const W = window, L = ['en', 'es', 'de'];
+  const UI = [['Ver tudo', 'See all', 'Ver todo', 'Alle anzeigen'], ['Ver todas', 'See all', 'Ver todas', 'Alle anzeigen'], ['Ver todos', 'See all', 'Ver todos', 'Alle anzeigen'],
+    ['Playlists', 'Playlists', 'Playlists', 'Playlists'], ['Música', 'Music', 'Música', 'Musik'], ['Literatura', 'Literature', 'Literatura', 'Literatur'],
+    ['Lidomar · Playlists', 'Lidomar · Playlists', 'Lidomar · Playlists', 'Lidomar · Playlists']];
+  W.I18N_DIC = W.I18N_DIC || {};
+  L.forEach((l, i) => { const d = W.I18N_DIC[l] = W.I18N_DIC[l] || {}; UI.forEach(r => { if (!(r[0] in d)) d[r[0]] = r[i + 1]; }); });
+})();
+/* Página inicial reordenada · fim */

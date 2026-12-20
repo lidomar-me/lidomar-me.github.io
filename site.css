@@ -1444,3 +1444,15 @@ html:has(.player:not([hidden])),html:has(.player:not([hidden])) body{overflow:hi
 .alb-gemeo a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .info-gemeo { display: block; margin-top: .9rem; font-size: .85rem; opacity: .75; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .info-gemeo[hidden] { display: none; }
+
+/* página inicial (20/12/2026): título "Playlists" acima do carrossel; página com todas as playlists; livros do tamanho dos álbuns */
+.home-pl .vit-tit{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px) 0;box-sizing:border-box}
+.home-pl + #heroBox .vitrine{padding-top:8px}
+.vit-grade{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;align-items:start}
+.vit-grade .vit-card{flex:none;width:auto}
+.vit-grade .vit-dest{grid-column:1/-1}
+.lit-mini .capa{object-fit:cover;border-radius:var(--raio,10px);display:block}
+.lit-mini .selo{display:inline-block;margin-top:6px}
+.pls-cab{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);box-sizing:border-box}
+.vitrine .vit-dest .lead{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;line-clamp:6;overflow:hidden}
+@media(max-width:640px){.vitrine .vit-dest .lead{-webkit-line-clamp:5;line-clamp:5}}

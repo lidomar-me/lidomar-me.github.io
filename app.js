@@ -328,7 +328,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612200838', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612201105', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -468,9 +468,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612200838').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612201105').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612200838'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612201105'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1507,40 +1507,31 @@ function linhaT(t, opts = {}) {
 
 /* ---------------- Início ---------------- */
 function home() {
-  const d = tid(faixaDoDia());
   const pub = ALB.filter(a => a.status === 'publicado'), breve = ALB.filter(a => a.status === 'em-breve');
-  const horas = Math.round(PLAY.reduce((s, id) => s + (tid(id).seg || 0), 0) / 3600);
+  // ordem da página inicial (20/12/2026): playlists (destaque e música do dia) · música · literatura · curtidas · em breve · plataformas · artistas
   return `
+  <section class="home-sec home-pl"><div class="wrap secao-tit vit-tit"><h2>Playlists</h2><a href="#playlists">Ver tudo</a></div></section>
   <div id="heroBox">${vitrine()}</div>
 
   <section class="band home-sec"><div class="wrap">
-   <div class="secao-tit"><h2>Coletâneas</h2><a href="#discografia">Ver discografia</a></div>
-   <div class="col-grade">${D.coletaneas.map(c => colCard(c)).join('')}</div>
-  </div></section>
-
-  <section class="band home-sec"><div class="wrap">
-   <div class="secao-tit"><h2>Álbuns</h2><a href="#discografia">Ver todos</a></div>
+   <div class="secao-tit"><h2>Música</h2><a href="#discografia">Ver tudo</a></div>
    <div class="fileira">${pub.map(a => albCard(a)).join('')}</div>
   </div></section>
 
-
+  <section class="band home-sec"><div class="wrap">
+   <div class="secao-tit"><h2>Literatura</h2><a href="#literatura">Ver todos</a></div>
+   <div class="fileira">${LIVROS.map(livroMini).join('')}</div>
+  </div></section>
 
   <section class="band home-sec"><div class="wrap">
-   <div class="secao-tit"><h2>Suas curtidas</h2></div>
+   <div class="secao-tit"><h2>Suas curtidas</h2><a href="#curtidas-faixas">Ver todas</a></div>
    <div id="curtidasBox">${curtidasHTML()}</div>
   </div></section>
 
-  <section class="band home-sec"><div class="wrap">
+  ${breve.length ? `<section class="band home-sec"><div class="wrap">
    <div class="secao-tit"><h2>Em breve</h2></div>
    <div class="fileira">${breve.map(a => albCard(a)).join('')}</div>
-  </div></section>
-
-  <section class="band" style="background:var(--painel)"><p class="citacao">“${esc(PA.memorial.citacao)}”<small>Memorial descritivo de Parábolas</small></p></section>
-
-  <section class="band home-sec"><div class="wrap">
-   <div class="secao-tit"><h2>Singles</h2><a href="https://music.apple.com/br/artist/lidomar/1875302492" target="_blank" rel="noopener">Ver na Apple Music</a></div>
-   <div class="fileira">${singlesHTML()}</div>
-  </div></section>
+  </div></section>` : ''}
 
   <section class="band home-sec" id="sec-ouvir"><div class="wrap">
    <div class="secao-tit"><h2>Ouça nas plataformas</h2></div>
@@ -1551,6 +1542,16 @@ function home() {
    <div class="secao-tit"><h2>Artistas</h2></div>
    <div class="artistas"><a class="art-circ" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a></div>
   </div></section>`;
+}
+// livro na página inicial: capa quadrada do tamanho das capas dos álbuns
+function livroMini(l) {
+  return `<a class="alb-card lit-mini" href="${esc(l.url)}"><img class="capa" src="${esc(l.capa)}" alt="" loading="lazy" width="320" height="320"><b>${esc(l.titulo)}</b><span>${esc(l.sub)}</span>${livroLib(l) ? '' : `<span class="selo">${esc(l.selo || 'Em breve')}</span>`}</a>`;
+}
+// todas as playlists numa página: o destaque, a música do dia e cada playlist, com os mesmos cartões da página inicial
+function playlistsPg() {
+  const v = PLS().map(vitPlaylist);
+  return `<section class="band"><div class="pls-cab"><span class="rot">Lidomar · Playlists</span><h1 class="pg-tit" id="albTit">Playlists</h1></div>
+   <div class="vit-grade">${vitDestaque()}${vitDia()}${v.join('')}</div></section>`;
 }
 function singleCard(s, i) {
   const a = SG[i];
@@ -2108,6 +2109,7 @@ function rota() {
   else if (h === 'curtidas-faixas') { nav = 'inicio'; html = curtidasPg(); titulo = 'Suas curtidas · Lidomar'; }
   else if (h === 'metricas') { nav = 'inicio'; html = metricasPg(); titulo = 'Métricas de audição · Lidomar'; }
   else if ((m = h.match(/^p-(.+)$/)) && plBy(m[1])) { nav = 'inicio'; html = playlistPg(m[1]); titulo = plBy(m[1]).titulo + ' · Lidomar'; }
+  else if (h === 'playlists') { nav = 'inicio'; html = playlistsPg(); titulo = 'Playlists · Lidomar'; }
   else if (h === 'discografia' || h === 'musica') { nav = 'discografia'; html = discografia(); titulo = 'Música · Lidomar'; }
   else if (h === 'artes') { nav = 'artes'; html = artes(); titulo = 'Artes · Lidomar'; }
   else if (h === 'sobre') { nav = 'sobre'; html = sobre(); titulo = 'Sobre · Lidomar'; }
@@ -3201,7 +3203,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612200838');
+    const w = new Worker('mp3w.js?v=202612201105');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3488,7 +3490,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612200838' }).src.replace(/app\.js/, 'mp3s.js?v=202612200838'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612201105' }).src.replace(/app\.js/, 'mp3s.js?v=202612201105'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
