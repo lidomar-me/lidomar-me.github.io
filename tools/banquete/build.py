@@ -580,7 +580,8 @@ def ficha_tecnica():
             corpo.append(f'<p><a href="{l}" rel="license noopener" target="_blank">{esc(l)}</a></p>')
         else:
             corpo.append(f'<p>{inl(l)}</p>')
-    return lp_sec('ficha', 'ficha', '<h2 class="cd-t">Ficha técnica</h2>' + ''.join(corpo).replace('<p><strong>O Banquete das Respostas</strong></p>', '<p class="ft-tit">O Banquete das Respostas</p>'), titulo='Ficha técnica', cls='notas')
+    return lp_sec('ficha', 'ficha', '<h2 class="cd-t">Ficha técnica</h2>' + ''.join(corpo).replace('<p><strong>O Banquete das Respostas</strong></p>', '<p class="ft-tit">O Banquete das Respostas</p>')
+                  + '<p class="ft-gemeo"><a href="https://lidomar.art/literatura/banquet-of-answers/" hreflang="en" lang="en">Also in English: The Banquet of Answers</a></p>', titulo='Ficha técnica', cls='notas')
 
 
 def ouca_album():
@@ -657,6 +658,7 @@ LD = {"@context": "https://schema.org", "@type": "Book", "@id": URL + '#livro', 
       "license": "https://creativecommons.org/licenses/by-sa/4.0/", "isAccessibleForFree": True,
       "character": [{"@type": "Person", "name": n} for k, n in CHAVES if k not in ('ANFITRIÃO', 'APRENDIZ', 'PINTOR')],
       "workExample": [{"@type": "Book", "name": "O Banquete das Respostas", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'O_Banquete_das_Respostas.pdf', "inLanguage": "pt-BR"}],
+      "workTranslation": {"@type": "Book", "@id": "https://lidomar.art/literatura/banquet-of-answers/#livro", "name": "The Banquet of Answers", "inLanguage": "en", "url": "https://lidomar.art/literatura/banquet-of-answers/"},
       "isBasedOn": {"@type": "MusicAlbum", "name": "Respostas Geniais — Arte que Acalma", "byArtist": {"@type": "MusicGroup", "name": "Lidomar"}, "url": SITE + '/?a=respostas-geniais', "numTracks": 24}}
 
 
@@ -673,6 +675,8 @@ pagina = f'''<!DOCTYPE html>
 <title>{TITULO}</title>
 <meta name="description" content="{esc(DESC)}">
 <link rel="canonical" href="{URL}">
+<link rel="alternate" hreflang="pt-BR" href="{URL}">
+<link rel="alternate" hreflang="en" href="https://lidomar.art/literatura/banquet-of-answers/">
 <link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
 <meta property="og:type" content="book">
 <meta property="og:locale" content="pt_BR">

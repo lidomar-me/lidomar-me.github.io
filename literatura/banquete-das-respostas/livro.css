@@ -404,3 +404,7 @@ blockquote{margin:.4em 0 .7em;padding:0}
  .pc strong,.pc b,.fala .nome,.c-nome,.cd-l b,.cv-n,.nota-c h3,.gloss dt,.cd-t,.ab-t,.capa-txt h1{font-weight:600}
  .rub,.rub-in,.cad-obs,.nota-intro{color:#5b5348}
 }
+
+/* ligação com a edição em inglês */
+.ft-gemeo{font:calc(var(--pw) * .028) var(--gar);margin:.6em 0 0!important}
+.ft-gemeo a{color:inherit;text-decoration:underline;text-underline-offset:3px}

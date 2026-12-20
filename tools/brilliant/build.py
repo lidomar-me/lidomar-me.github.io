@@ -141,7 +141,6 @@ novo = {'slug': 'brilliant-answers', 'titulo': 'Brilliant Answers', 'sub': 'Art 
         'links': [['Suno', 'https://suno.com/s/Cw8NgQXOZbMCw5lk', 'suno']] + RG['links'],
         'capa': 'img/capas/brilliant-answers', 'faixas': fx, 'qtd': 24, 'cores': RG['cores'], 'rotulo': 'Álbum', 'ordem': 20.5,
         'cadPdf': 'cadernos/brilliant-answers.pdf?v=1', 'folhear': 'cadernos/folhear/brilliant-answers/',
-        'livroDe': 'respostas-geniais',
         'seo': {'t': 'Brilliant Answers — Art That Calms · an album by Lidomar',
                 'd': 'Why art? Michelangelo, Monet, Beethoven, Hokusai and other masters answer in 24 acoustic folk songs sung in English. With the Notebook of the Work.',
                 'g': ['Acoustic folk'], 'og': 'img/og/brilliant-answers.jpg'}}
