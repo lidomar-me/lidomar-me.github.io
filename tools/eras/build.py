@@ -85,6 +85,10 @@ for bl in re.split(r'^### ', secao('Faixas'), flags=re.M)[1:]:
         FX[n] = {'titulo': f'{tit} {ISO(he)}', 'he': he, 'ato': nome, 'genero': cpo['Era'], 'dur': dur, 'info': dtx,
                  'tema': era, 'paralelo': ensina, 'fio': fio, 'direcao': ficha_pt, 'letra': letra, 'brasa': n in (1, 13, 22),
                  'cor': re.search(r'^- Paleta: (.+)$', txt, re.M).group(1).split(', ')[3]}
+        im = re.search(r'^- Imagem: (img/faixas/eras-\d\d)-1200\.webp$', txt, re.M)   # 2ª edição: uma imagem por faixa
+        if im:
+            assert im.group(1).endswith(f'{n:02d}') and os.path.exists(os.path.join(RAIZ, im.group(1) + '-720.webp')), (n, im.group(1))
+            FX[n]['img'] = im.group(1)
     ATOS.append([nome, desc_ato, ns])
 assert sorted(FX) == list(range(1, 23)), sorted(FX)
 seg = sum(int(f['dur'].split(':')[0]) * 60 + int(f['dur'].split(':')[1]) for f in FX.values())
@@ -99,7 +103,8 @@ C = {'slug': SLUG, 'base': BASE, 'titulo': TITULO, 'sub': 'Caderno da Obra · vi
      'secoes': [{'id': 'vinte-e-duas-eras', 'tit': 'Vinte e duas eras', 'sub': 'Da primeira fogueira ao que está nascendo agora.', 'blocos': [{'h': 'As eras', 'p': [limpa(secao('Vinte e duas eras'))]}]},
                 {'id': 'prefacio', 'tit': 'Prefácio', 'sub': 'Édipo, Nínive e o medo diante do que é novo.', 'blocos': blocos(secao('Prefácio'))},
                 {'id': 'inspiracao', 'tit': 'Inspiração', 'sub': 'A semente, as letras, o som, a voz e a imagem.', 'blocos': insp + [{'h': 'Identidade visual', 'p': [ident]}]},
-                {'id': 'ordem', 'tit': 'Ordem dramática', 'sub': '22 faixas · 88 min 58 s · cinco blocos', 'atos': True}],
+                {'id': 'ordem', 'tit': 'Ordem dramática', 'sub': '22 faixas · 88 min 58 s · cinco blocos', 'atos': True}]
+               + ([{'id': 'imagens', 'tit': 'As imagens', 'sub': 'Uma imagem para cada era.', 'blocos': blocos(secao('As imagens')), 'galeria': True}] if '## As imagens' in CAD else []),
      'finais': [{'id': 'consideracoes', 'tit': 'Considerações finais', 'sub': 'O percurso, os fios e o convite.', 'blocos': blocos(secao('Considerações finais'))},
                 {'id': 'ficha', 'tit': 'Ficha técnica', 'sub': TITULO + ' · Lidomar', 'creditos': cred, 'nota': nota_fatos}],
      'faixas': {str(n): FX[n] for n in sorted(FX)},
@@ -133,13 +138,14 @@ COMP = ('Eras · O Que Vai Nascer, o novo álbum de Lidomar, já está no ar.\n\
 fx = []
 for n in range(1, 23):
     t = {'n': n, 'title': f"38.{n:02d} {FX[n]['titulo']}", 'dur': FX[n]['dur'], 'desc': FX[n]['info']}
+    if FX[n].get('img'): t.update({'imgBase': FX[n]['img'], 'imgSz': [320, 720, 1200]})   # imagem da faixa (player e tela bloqueada)
     for k in ('audio', 'seg', 'of', 'pv', 'completa', 'sync'):
         if k in au.get(n, {}): t[k] = au[n][k]
     fx.append(t)
 ALBUM = {'slug': SLUG, 'titulo': TITULO, 'tituloTr': {'en': 'Eras · ' + trad.SUB[0], 'es': 'Eras · ' + trad.SUB[1], 'de': 'Eras · ' + trad.SUB[2]}, 'coletanea': None, 'num': None, 'numObra': 38, 'ano': '2026', 'status': 'publicado', 'lanca': LANCA, 'destaqueDias': DIAS,
          'desc': DESC_ALBUM, 'compartilhar': COMP, 'links': LINKS, 'capa': 'img/capas/eras', 'qtd': 22,
          'cores': ['#B0622E', '#E9DFD0', '#1C363B', '#0F1F23'], 'rotulo': 'Álbum', 'ordem': 22, 'duracao': 'PT88M58S',
-         'cadPdf': 'cadernos/eras.pdf?v=1', 'folhear': 'cadernos/folhear/eras/', 'genero': 'Folk acústico',
+         'cadPdf': 'cadernos/eras.pdf?v=2', 'folhear': 'cadernos/folhear/eras/', 'genero': 'Folk acústico',
          'seo': {'t': 'Eras · O Que Vai Nascer · álbum de Lidomar',
                  'd': 'Do fogo à força de hoje, 22 canções folk sobre o que morre e o que nasce em cada era. Álbum de Lidomar, com letras e Caderno da Obra.',
                  'g': ['Folk acústico'], 'og': 'img/og/eras.jpg'},

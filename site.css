@@ -1484,3 +1484,15 @@ bdi[lang=he]{font-family:"Frank Ruhl Libre","Times New Roman",serif;font-weight:
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cad[data-cad=eras] bdi.brasa{color:#f2ab4e}}
 .cartao p.linhas{white-space:pre-line;font-style:normal}
 .cred-nota{margin:14px 0 0;font-size:14px;color:var(--texto2)}
+.cap .fx-img-topo{box-sizing:border-box;max-width:640px}.cap .fx-img-topo img{max-width:100%}
+@media (max-width:700px){.cap .fx-img-topo{width:100%;max-width:none;margin:0 0 18px;border-radius:12px}}
+
+/* Eras · imagem de cada faixa (2ª edição do Caderno): quadrada, largura toda no celular, até 640 px no computador */
+.fx-img-topo{display:block;width:100%;max-width:640px;margin:0 auto 22px;padding:0;border:0;background:none;cursor:zoom-in;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.fx-img-topo img{display:block;width:100%;height:auto;aspect-ratio:1}
+@media (max-width:700px){.cap .fx-img-topo{border-radius:12px;box-shadow:none}}
+.cap .cx-galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:22px 0}
+.cap .cx-galeria a{position:relative;display:block;border-radius:10px;overflow:hidden;text-decoration:none}
+.cap .cx-galeria img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.cap .cx-galeria span{position:absolute;left:6px;bottom:6px;font:700 12px var(--ui);color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:6px}
+.info-card .info-img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:10px;margin:6px 0 14px}

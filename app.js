@@ -87,7 +87,7 @@ const capaA = (a, s = 720) => !a ? null : a.capaUrl ? ((s <= 320 && a.capaThumb)
 // capa de reserva para álbuns sem capa: quadro no tom do site com o nome do álbum
 const capaReserva = a => { const t = String((a && a.titulo) || 'Lidomar'), pal = t.split(/\s+/), lin = []; let l = ''; for (const w of pal) { if ((l + ' ' + w).trim().length > 13 && l) { lin.push(l); l = w; } else l = (l + ' ' + w).trim(); } if (l) lin.push(l); const L = lin.slice(0, 4), y0 = 300 - L.length * 40; const e = x => x.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5E6449"/><stop offset=".6" stop-color="#3B3A31"/><stop offset="1" stop-color="#2C2B27"/></linearGradient></defs><rect width="360" height="360" fill="url(#g)"/><text x="32" y="58" fill="#E8DEC4" font-family="Georgia,serif" font-size="15" letter-spacing="6">LIDOMAR</text>${L.map((x, i) => `<text x="32" y="${y0 + i * 40}" fill="#F6F0E0" font-family="Georgia,serif" font-weight="700" font-size="34">${e(x)}</text>`).join('')}</svg>`); };
 const capaX = (a, s = 720) => capaA(a, s) || capaReserva(a);
-const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${s <= 160 ? 160 : 540}.webp` : (capaA(t.a, s <= 160 ? 320 : s) || capaReserva(t.a));
+const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${t.imgSz ? (t.imgSz.find(z => z >= s) || t.imgSz[t.imgSz.length - 1]) : s <= 160 ? 160 : 540}.webp` : (capaA(t.a, s <= 160 ? 320 : s) || capaReserva(t.a));
 const trT = x => (window.I18N && I18N.tt) ? I18N.tt(x) : x;   // nome de faixa no idioma escolhido
 const trF = x => (window.I18N && I18N.f) ? I18N.f(x) : x;    // descritivo de faixa no idioma escolhido
 const nomeA = a => a.coletanea ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.single != null ? trT(a.titulo) : (a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo;   // tituloTr: nome traduzido quando a obra pede (Eras)
@@ -328,7 +328,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612232037', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612232046', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -468,9 +468,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612232037').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612232046').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612232037'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612232046'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -931,7 +931,7 @@ au.addEventListener('timeupdate', () => {
    quando a arte é JPG — vai primeiro o JPG (1024 px quando há capa em alta), depois o WEBP de reserva. */
 function artBloqueio(t) {
   const w = art(t, 540), L = [];
-  if (t.imgBase) L.push([`${t.imgBase}-540.jpg`, '540x540']);
+  if (t.imgBase) L.push(t.imgSz ? [`${t.imgBase}-720.jpg`, '720x720'] : [`${t.imgBase}-540.jpg`, '540x540']);
   else { const m = /^(img\/capas\/[\w-]+)-720\.webp$/.exec(w || ''); if (m) { const b = m[1].split('/').pop(); if ((D.galeria.hd || []).includes(b)) L.push([`${m[1]}-1024.jpg`, '1024x1024']); L.push([`${m[1]}-720.jpg`, '720x720']); } }
   if (w) L.push([w, /-720\.webp$/.test(w) ? '720x720' : '540x540']);
   return L;
@@ -1116,10 +1116,15 @@ document.addEventListener('keydown', e => {
 }
 
 /* ---------------- Informações (meta tag da faixa, descritivo do álbum e da coletânea) ---------------- */
-function mostraInfo(tit, sub, txt, link, link2) {
+function mostraInfo(tit, sub, txt, link, link2, img) {
   let d = $('#infoDlg');
   if (!d) { d = document.createElement('div'); d.id = 'infoDlg'; d.className = 'info-dlg'; d.innerHTML = '<div class="info-card" role="dialog" aria-modal="true" aria-labelledby="infoTit"><button class="ic-btn info-x" aria-label="Fechar">' + icon('x') + '</button><span class="rot" id="infoSub"></span><h3 id="infoTit"></h3><p id="infoTxt"></p><a class="btn contorno" id="infoLink" hidden></a><a class="info-gemeo" id="infoLink2" hidden><span></span>: <b translate="no"></b></a></div>'; document.body.appendChild(d); d.addEventListener('click', e => { if (e.target === d || e.target.closest('.info-x')) d.hidden = true; }); addEventListener('keydown', e => { if (e.key === 'Escape') d.hidden = true; }); }
   $('#infoTit').textContent = tit; $('#infoSub').textContent = sub; $('#infoTxt').textContent = txt;
+  // imagem da faixa acima do descritivo (Eras): img = [base, texto alternativo]
+  let im = $('#infoImg');
+  if (img) { if (!im) { im = document.createElement('img'); im.id = 'infoImg'; im.className = 'info-img'; im.width = 720; im.height = 720; $('#infoTxt').before(im); }
+    im.src = img[0] + '-720.webp'; im.srcset = `${img[0]}-320.webp 320w, ${img[0]}-720.webp 720w`; im.sizes = '(max-width:600px) 86vw, 440px'; im.alt = img[1]; im.hidden = false; }
+  else if (im) { im.hidden = true; im.removeAttribute('src'); im.removeAttribute('srcset'); }
   const l = $('#infoLink'); if (link) { l.href = link[0]; l.textContent = link[1]; l.hidden = false; l.onclick = () => { d.hidden = true; try { fechaJanela(); } catch (e) {} }; } else l.hidden = true;
   const l2 = $('#infoLink2'); if (link2) { l2.href = link2[0]; l2.querySelector('span').textContent = link2[1]; l2.querySelector('b').textContent = link2[2]; l2.hidden = false; l2.onclick = () => { d.hidden = true; try { fechaJanela(); } catch (e) {} }; } else l2.hidden = true;
   d.hidden = false; d.querySelector('.info-x').focus();
@@ -1163,7 +1168,7 @@ function infoFaixa(t) {
   const link = b ? ['#' + b + (b === 'parabolas' ? '' : '-' + String(t.n).padStart(2, '0')), 'Ver no Caderno da Obra'] : [linkA(a), 'Ir para o ' + (a.single != null ? 'single' : 'álbum')];
   const tg = gm && gm.faixas && gm.faixas[t.n - 1];
   const link2 = tg ? [linkT(Object.assign({ a: gm }, tg)), (gm.lingua || 'pt') === 'en' ? 'Faixa gêmea em inglês' : 'Faixa gêmea em português', tg.title] : null;
-  mostraInfo(t.title, nomeA(a) + (a.single == null ? ' · faixa ' + t.n : ''), partes.join('\n\n'), link, link2);
+  mostraInfo(t.title, nomeA(a) + (a.single == null ? ' · faixa ' + t.n : ''), partes.join('\n\n'), link, link2, f && f.img ? [f.img, imgAlt(t, t.n)] : null);
 }
 const infoBtn = id => `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(id)}" aria-label="Sobre esta faixa">i</span>`;
 function abreInfo(el) {
@@ -2053,6 +2058,7 @@ function cxSecao(C, id) {
   let c = capCab(num, x.tit, x.sub || '');
   if (x.atos) c += C.atos.map(([nome, desc, ns]) => `<div class="cartao cx-ato"><h3>${esc(nome)}</h3><p>${esc(desc)}</p><ol>${ns.map(n => `<li><a href="#${C.base}-${nn(n)}" data-cx-id="${C.slug}:${n}"><b>${nn(n)}</b> ${esc(C.faixas[n].titulo)}</a> <small>${esc(C.faixas[n].dur)}</small></li>`).join('')}</ol></div>`).join('');
   c += cxBlocos(x.blocos);
+  if (x.galeria) c += `<div class="cx-galeria">${Object.keys(C.faixas).filter(k => C.faixas[k].img).map(k => { const b = C.faixas[k].img, alt = imgAlt(cxT(C, +k), +k); return `<a href="#${C.base}-${nn(+k)}" data-cx-id="${C.slug}:${k}"><img src="${esc(b)}-320.webp" width="320" height="320" alt="${esc(alt)}" loading="lazy"><span>${nn(+k)}</span></a>`; }).join('')}</div>`;
   if (x.creditos) c += `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${x.creditos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${x.nota ? `<p class="cred-nota">${esc(x.nota)}</p>` : ''}</div>`;
   return cadShell(C.base + '-' + id, x.tit, `<article class="cap">${c}</article>`);
 }
@@ -2061,17 +2067,22 @@ function livroNoite(L) {
   return `<div class="fx-livro"><button class="fx-livro-img" type="button" data-tela-cheia="${esc(L.img)}" data-tela-alt="${esc(L.alt)}" aria-label="Ver o painel em tela cheia"><img src="${esc(L.mini)}" alt="${esc(L.alt)}" width="480" height="400" loading="lazy"></button>`
     + `<a class="btn contorno" href="${esc(L.url)}">📖 Ler a noite no livro</a></div>`;
 }
+/* Imagem própria de cada faixa (Eras, 2ª edição do Caderno, 23/12/2026): quadrada, 320/720/1200 com srcset,
+   largura e altura declaradas; toque abre em tela cheia. A letra hebraica já vem desenhada na imagem: nada por cima. */
+const imgAlt = (t, n) => { const tt = String(t ? trT(t.title) : '').replace(/^\d+\.\d\d /, '').replace(/\s*\u2068[^\u2069]*\u2069\s*$/, ''); return `${trS('Imagem da faixa')} 38.${nn(n)}, ${tt}`; };
+const fxImg = (b, alt, cls, primeira) => `<button class="${cls}" type="button" data-tela-cheia="${esc(b)}-1200.webp" data-tela-alt="${esc(alt)}" aria-label="${esc(trS('Ver a imagem em tela cheia'))}"><img src="${esc(b)}-720.webp" srcset="${esc(b)}-320.webp 320w, ${esc(b)}-720.webp 720w, ${esc(b)}-1200.webp 1200w" sizes="(max-width:700px) 100vw, 640px" width="1200" height="1200" alt="${esc(alt)}" ${primeira ? 'fetchpriority="high"' : 'loading="lazy"'}></button>`;
 function cxFaixa(C, n) {
   const f = C.faixas[n], t = cxT(C, n), id = C.slug + ':' + n, A = BY[C.slug];
   const cont = {}; f.letra.forEach(v => { const k = v[0]; cont[k] = (cont[k] || 0) + 1; });
   const letra = f.letra.length ? f.letra.map(v => `<p class="estrofe ${cont[v[0]] > 1 ? 'refrao' : ''}">${v.map(esc).join('<br>')}</p>`).join('') : `<p class="estrofe"><em>${esc(C.semLetra || 'Faixa instrumental.')}</em></p>`;
   return cadShell(C.base + '-' + nn(n), nn(n) + ' · ' + f.titulo, `<article class="cap">
+   ${f.img ? fxImg(f.img, imgAlt(t, n), 'fx-img-topo', true) : ''}
    <header class="fx-cab"><div>
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
      <h1>${esc(f.titulo)}</h1>
      <p class="fx-meta">${[f.ato && `<b>${esc(f.ato)}</b>`, f.genero && esc(f.genero), f.dur && esc(f.dur)].filter(Boolean).join(' · ')}</p>
      <div class="fx-acoes">${t && tocavel(t) ? metal(58, `data-play-id="${id}"`, 'Tocar ' + esc(f.titulo)) + infoBtn(id) + likeBtn(id) + shareBtn(id) : ''}<button class="ic-btn" data-abre-player aria-label="Abrir o player">${icon('fwd')}</button></div>
-    </div><img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220"></header>
+    </div>${f.img ? '' : `<img class="fx-ilu" src="${capaX(A, 720)}" alt="" width="220" height="220">`}</header>
    ${f.livro ? livroNoite(f.livro) : ''}
    <div class="fx-tabs" role="tablist"><button role="tab" id="tb-letra" aria-controls="pn-letra" aria-selected="${aba === 'letra'}" data-tab="letra">Letra</button><button role="tab" id="tb-ficha" aria-controls="pn-ficha" aria-selected="${aba === 'ficha'}" data-tab="ficha">Ficha</button></div>
    <section id="pn-letra" role="tabpanel" aria-labelledby="tb-letra" ${aba === 'letra' ? '' : 'hidden'}><div class="letra">${letra}</div></section>
@@ -3360,7 +3371,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612232037');
+    const w = new Worker('mp3w.js?v=202612232046');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3647,7 +3658,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612232037' }).src.replace(/app\.js/, 'mp3s.js?v=202612232037'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612232046' }).src.replace(/app\.js/, 'mp3s.js?v=202612232046'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));

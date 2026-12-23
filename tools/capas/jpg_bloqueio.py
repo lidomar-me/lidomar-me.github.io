@@ -15,6 +15,7 @@ def jpg(src, dst, lado=None):
     im.save(dst, 'JPEG', quality=86, optimize=True, progressive=True); n += 1
 for f in glob.glob('img/capas/*-1200.webp'): jpg(f, f[:-10] + '-1024.jpg', 1024)
 for f in glob.glob('img/capas/*-720.webp'): jpg(f, f[:-5] + '.jpg')
+for f in glob.glob('img/faixas/*-720.webp'): jpg(f, f[:-5] + '.jpg')   # imagens de faixa em 320/720/1200 (Eras)
 for f in glob.glob('img/**/*-540.webp', recursive=True):
     if not f.startswith('img/capas/'): jpg(f, f[:-5] + '.jpg')
 print(f'capas jpg: {n} novas')
