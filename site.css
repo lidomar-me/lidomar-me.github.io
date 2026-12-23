@@ -1471,3 +1471,8 @@ a.chip-f{display:inline-flex;align-items:center;text-decoration:none}
 .lb-top{display:flex;gap:10px;z-index:2}
 .lb-dl{text-decoration:none}
 .lb-dl.ocupado{opacity:.6;pointer-events:none}
+
+/* Endereço reservado (álbum ainda não publicado) */
+.reserva .wrap{min-height:52vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.reserva .pg-tit{margin-bottom:4px}
+.reserva-breve{font:italic 600 20px var(--serifa,serif);color:var(--texto2);margin:0 0 22px}

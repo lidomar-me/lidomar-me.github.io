@@ -111,7 +111,12 @@ async function principal({ request, env, next }) {
         .transform(res);
     }
     const a = (D.albuns || []).find(x => x.slug === slug && (x.status === 'publicado' || x.status === 'em-breve'));
-    if (!a) return new HTMLRewriter().on('head', { element: e => e.append(canon(`${SITE}/`), { html: true }) }).transform(res);
+    if (!a) {
+      // endereço reservado de álbum ainda não publicado (D.reservas): título "em breve" e fora dos buscadores
+      const rv = (D.reservas || []).find(r => r.slug === slug);
+      if (rv) { const t = `${rv.titulo} · em breve · Lidomar`; return new HTMLRewriter().on('title', { element: e => e.setInnerContent(t) }).on('meta[property="og:title"]', { element: e => e.setAttribute('content', t) }).on('head', { element: e => e.append('<meta name="robots" content="noindex">', { html: true }) }).transform(res); }
+      return new HTMLRewriter().on('head', { element: e => e.append(canon(`${SITE}/`), { html: true }) }).transform(res);
+    }
     if (a.status !== estado(a)) a.status = estado(a);
     const sx = a.seo || {}, titulo = sx.t || `Lidomar · ${a.titulo}`, desc = sx.d ? sx.d + (a.status !== 'publicado' && !a.lanca && !/breve/.test(sx.d) ? ' Lançamento em breve.' : '') : a.slug === 'parabolas' ? 'Doze canções inspiradas nas parábolas de Jesus, com Caderno da Obra.' : ([a.sub, a.desc].filter(Boolean).join(' · ').slice(0, 160) || 'Álbum de Lidomar') + (a.status === 'publicado' ? ` · ${a.faixas.length} faixas para ouvir no site.` : ' · Lançamento em breve, com o Caderno da Obra já no site.');
     // capa: a enviada pelo painel; senão a imagem de prévia do repositório; senão Parábolas
