@@ -1476,3 +1476,11 @@ a.chip-f{display:inline-flex;align-items:center;text-decoration:none}
 .reserva .wrap{min-height:52vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .reserva .pg-tit{margin-bottom:4px}
 .reserva-breve{font:italic 600 20px var(--serifa,serif);color:var(--texto2);margin:0 0 22px}
+
+/* Eras (23/12/2026): letra hebraica isolada nos títulos; no Caderno, brasa nas faixas 01, 13 e 22 */
+bdi[lang=he]{font-family:"Frank Ruhl Libre","Times New Roman",serif;font-weight:inherit;unicode-bidi:isolate}
+.cad[data-cad=eras] bdi.brasa{color:#d9761b}
+:root[data-theme=dark] .cad[data-cad=eras] bdi.brasa{color:#f2ab4e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cad[data-cad=eras] bdi.brasa{color:#f2ab4e}}
+.cartao p.linhas{white-space:pre-line;font-style:normal}
+.cred-nota{margin:14px 0 0;font-size:14px;color:var(--texto2)}

@@ -90,7 +90,7 @@ const capaX = (a, s = 720) => capaA(a, s) || capaReserva(a);
 const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${s <= 160 ? 160 : 540}.webp` : (capaA(t.a, s <= 160 ? 320 : s) || capaReserva(t.a));
 const trT = x => (window.I18N && I18N.tt) ? I18N.tt(x) : x;   // nome de faixa no idioma escolhido
 const trF = x => (window.I18N && I18N.f) ? I18N.f(x) : x;    // descritivo de faixa no idioma escolhido
-const nomeA = a => a.coletanea ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.single != null ? trT(a.titulo) : a.titulo;
+const nomeA = a => a.coletanea ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.single != null ? trT(a.titulo) : (a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo;   // tituloTr: nome traduzido quando a obra pede (Eras)
 const seoT = a => a && a.seo && (!window.I18N || I18N.lang === 'pt') ? a.seo.t : '';   // título de busca (só em português)
 const linkA = a => a.slug === 'parabolas' ? '#parabolas' : '#a-' + a.slug;
 const CADS = D.cadernos || {};
@@ -328,7 +328,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612231751', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612231934', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -468,9 +468,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612231751').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612231934').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612231751'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612231934'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1509,7 +1509,7 @@ function linhaT(t, opts = {}) {
   const ok = tocavel(t);
   return `<li class="linha ${ok ? '' : 'off'}" data-id="${esc(t.id)}" ${ok ? `tabindex="0" role="button" aria-label="Tocar ${esc(t.title)}"` : ''}>
     ${opts.num ? `<span class="num">${t.n}</span>` : `<img src="${art(t, 160)}" alt="" loading="lazy">`}
-    <span><b>${opts.prefixo ? nn(t.n) + '-' : ''}${esc(t.title)}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.sync ? tg('letra', 'Letra sincronizada') : ''}${OFFS.has(t.id) ? tg('dl-ok', 'Baixada: toca off-line') : ''}${t.completa && ok ? tg('unlock', 'Música completa disponível') : tg('lock', ok ? 'Só a prévia' : 'Ainda indisponível', ' tg-fecha')}</small></span>
+    <span><b>${opts.prefixo && !/^\d+\.\d\d /.test(t.title) ? nn(t.n) + '-' : ''}${esc(trT(t.title))}</b><small>${esc(opts.sub || (ok ? 'Lidomar' : 'Em breve'))}${t.sync ? tg('letra', 'Letra sincronizada') : ''}${OFFS.has(t.id) ? tg('dl-ok', 'Baixada: toca off-line') : ''}${t.completa && ok ? tg('unlock', 'Música completa disponível') : tg('lock', ok ? 'Só a prévia' : 'Ainda indisponível', ' tg-fecha')}</small></span>
     <span class="dur">${ok || t.a.lanca ? (t.dur || '') : ''}</span>
     <span class="lin-acoes">${ok ? infoBtn(t.id) + likeBtn(t.id) + `<button class="ic-btn" data-mais="${esc(t.id)}" aria-label="Mais opções de ${esc(t.title)}">${icon('more')}</button>` : t.desc ? infoBtn(t.id) : ''}</span></li>`;
 }
@@ -1697,10 +1697,10 @@ function albumPg(slug) {
   return `<div class="alb-topo" style="${cores(a)}"><div class="alb-share-top">${shareBtn(slug)}</div><div class="alb-cab">
     ${capaImg(a, 720, 'alb-capa', 'width="236" height="236"')}
     ${c ? `<a class="alb-col" href="#c-${c.slug}">${esc(c.titulo)}${a.num ? ' · ' + esc(a.rotulo.split(' ').pop()) : ''}</a>` : ''}
-    <h1 id="albTit">${esc(a.titulo)}${a.desc || a.sub ? ` <span class="info-btn" role="button" tabindex="0" data-info-a="${esc(a.slug)}" aria-label="Sobre ${esc(a.titulo)}">i</span>` : ''}</h1>
+    <h1 id="albTit">${esc((a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo)}${a.desc || a.sub ? ` <span class="info-btn" role="button" tabindex="0" data-info-a="${esc(a.slug)}" aria-label="Sobre ${esc(a.titulo)}">i</span>` : ''}</h1>
     ${a.sub ? `<p class="alb-sub">${esc(a.sub)}</p>` : ''}
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
-    <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}` : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
+    <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? (a.numObra && a.genero && /^PT\d+M\d+S$/.test(a.duracao || '') ? `Álbum ${a.numObra} · ${a.ano} · ${a.faixas.length} faixas · ${a.duracao.replace(/^PT(\d+)M(\d+)S$/, '$1 min $2 s')} · ${a.genero}` : `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}`) : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
 
     ${seloLanc(a)}
     ${!ok && ids.length ? `<p class="alb-antes">${ids.length} faixa${ids.length === 1 ? '' : 's'} já para ouvir, antes do lançamento</p>` : ''}
@@ -1759,7 +1759,7 @@ function cadShell(ativa, rotulo, corpo) {
   const { ant, prox } = cadVizinhos(ativa);
   const nav = `<div class="cad-pag">${ant ? `<a class="cad-pg ant" href="#${ant[0]}" aria-label="Página anterior: ${esc(ant[1])}"><span class="seta">‹</span><span><small>Anterior</small><b>${esc(ant[1])}</b></span></a>` : '<span></span>'}${prox ? `<a class="cad-pg prox" href="#${prox[0]}" aria-label="Próxima página: ${esc(prox[1])}"><span><small>Próxima</small><b>${esc(prox[1])}</b></span><span class="seta">›</span></a>` : '<span></span>'}</div>`;
   const CX = cadDe(ativa);
-  return `<div class="cad" style="${cores(CX ? BY[CX.slug] : PA)}" data-ativa="${esc(ativa)}"><nav class="abas" aria-label="Caderno da Obra">${abas(ativa)}</nav>
+  return `<div class="cad" style="${cores(CX ? BY[CX.slug] : PA)}" data-ativa="${esc(ativa)}" data-cad="${esc(CX ? CX.base : '')}"><nav class="abas" aria-label="Caderno da Obra">${abas(ativa)}</nav>
    <div class="cad-corpo"><div class="cad-menu"><button class="cad-menu-btn" data-menu aria-expanded="false">${icon('menu')}Caderno</button>
     ${ant ? `<a class="cad-mini" href="#${ant[0]}" aria-label="Página anterior: ${esc(ant[1])}">‹ Anterior</a>` : '<span class="cad-mini off">‹ Anterior</span>'}
     ${prox ? `<a class="cad-mini cheio" href="#${prox[0]}" aria-label="Próxima página: ${esc(prox[1])}">Próxima ›</a>` : '<span class="cad-mini off">Próxima ›</span>'}</div>
@@ -2038,7 +2038,7 @@ function cxCapa(C) {
    ${ok ? `<div class="compacto" id="compacto"><b>${esc(C.titulo)}</b>${metal(44, `data-play-album="${C.slug}"`, 'Tocar o álbum')}</div>` : ''}
    <div class="alb-topo"><div class="alb-share-top">${shareBtn(C.slug)}</div><div class="alb-cab">
     <img class="alb-capa" src="${capaX(A, 720)}" alt="Capa do álbum ${esc(C.titulo)}" width="236" height="236">
-    <h1 id="albTit">${esc(C.titulo)}</h1>
+    <h1 id="albTit">${esc((A.tituloTr && A.tituloTr[(window.I18N && I18N.lang) || 'pt']) || C.titulo)}</h1>
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${ok ? (A.single != null ? 'Single' : 'Álbum') + ' · ' + (A.ano || '') : 'Em breve'} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>${seloLanc(A)}
     ${ok ? ctlLinha('a:' + C.slug, metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')) : ''}
@@ -2053,7 +2053,7 @@ function cxSecao(C, id) {
   let c = capCab(num, x.tit, x.sub || '');
   if (x.atos) c += C.atos.map(([nome, desc, ns]) => `<div class="cartao cx-ato"><h3>${esc(nome)}</h3><p>${esc(desc)}</p><ol>${ns.map(n => `<li><a href="#${C.base}-${nn(n)}" data-cx-id="${C.slug}:${n}"><b>${nn(n)}</b> ${esc(C.faixas[n].titulo)}</a> <small>${esc(C.faixas[n].dur)}</small></li>`).join('')}</ol></div>`).join('');
   c += cxBlocos(x.blocos);
-  if (x.creditos) c += `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${x.creditos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
+  if (x.creditos) c += `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${x.creditos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${x.nota ? `<p class="cred-nota">${esc(x.nota)}</p>` : ''}</div>`;
   return cadShell(C.base + '-' + id, x.tit, `<article class="cap">${c}</article>`);
 }
 // faixa com livro (9 de Dante): miniatura do painel daquela parte, inteira (6:5, contain), e o botão para a noite
@@ -2080,8 +2080,9 @@ function cxFaixa(C, n) {
      ${f.tema ? `<div class="cartao"><h3>${esc((C.rotulos || {}).tema || 'Tema central')}</h3><p>${esc(f.tema)}</p></div>` : ''}
      ${f.paralelo ? `<div class="cartao"><h3>${esc((C.rotulos || {}).paralelo || 'O paralelo')}</h3><p>${esc(f.paralelo)}</p></div>` : ''}
      ${(f.imagens || []).length ? `<div class="cartao"><h3>Imagens-chave</h3><ul>${f.imagens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}
-     ${f.direcao ? `<div class="cartao larga"><h3>${esc((C.rotulos || {}).direcao || 'Direção musical')}</h3><p>${esc(f.direcao)}</p></div>` : ''}
+     ${f.direcao ? `<div class="cartao larga"><h3>${esc((C.rotulos || {}).direcao || 'Direção musical')}</h3><p class="${/\n/.test(f.direcao) ? 'linhas' : ''}">${esc(f.direcao)}</p></div>` : ''}
      ${f.funcao ? `<div class="cartao larga"><h3>${esc((C.rotulos || {}).funcao || 'Função no arco')}</h3><p>${esc(f.funcao)}</p></div>` : ''}
+     ${f.fio ? `<div class="cartao larga"><h3>${esc((C.rotulos || {}).fio || 'O fio')}</h3><p>${esc(f.fio)}</p></div>` : ''}
     </div>` : `<p class="adm-nota">${esc(C.semFicha || 'Esta faixa ainda não tem ficha no caderno.')}</p>`}
    </section>
   </article>`);
@@ -2103,6 +2104,32 @@ const reservaPg = r => `<section class="band reserva"><div class="wrap">
   <p class="reserva-breve">em breve</p>
   <a class="btn cheio" href="#inicio">${icon('back')}Ir para a página inicial</a>
  </div></section>`;
+/* Letras hebraicas nos títulos (Eras, 23/12/2026): o texto guarda a letra entre os isoladores U+2068/U+2069
+   (assim ela fica no lugar certo também na tela bloqueada e nos atributos); no HTML, vira <bdi lang="he">. */
+(() => {
+  const RX = /\u2068([\u0590-\u05FF]+)\u2069/;
+  const cad = () => document.querySelector('.cad[data-cad="eras"]');
+  function pinta(b) {
+    const C = CADS.eras; if (!C || !b.closest('.cad[data-cad="eras"]')) return;
+    const n = Object.keys(C.faixas).find(k => C.faixas[k].he === b.textContent); if (!n) return;
+    b.classList.toggle('brasa', !!C.faixas[n].brasa);
+    if (!C.faixas[n].brasa && C.faixas[n].cor) b.style.color = C.faixas[n].cor;
+  }
+  function embrulha(raiz) {
+    const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, { acceptNode: n => RX.test(n.nodeValue) && !(n.parentNode && n.parentNode.closest && n.parentNode.closest('bdi,script,style,textarea,title')) ? 1 : 3 });
+    const L = []; let n; while ((n = w.nextNode())) L.push(n);
+    for (const t of L) {
+      let x = t;
+      while (x && RX.test(x.nodeValue)) {
+        const m = RX.exec(x.nodeValue), r = x.splitText(m.index); x = r.splitText(m[0].length);
+        const b = document.createElement('bdi'); b.lang = 'he'; b.textContent = m[1]; r.replaceWith(b); pinta(b);
+      }
+    }
+  }
+  const ob = new MutationObserver(ms => { for (const m of ms) for (const a of m.addedNodes) { if (a.nodeType === 1) embrulha(a); else if (a.nodeType === 3 && a.parentNode) embrulha(a.parentNode); } if (ms.some(m => m.type === 'characterData')) embrulha(document.body); });
+  const liga = () => { embrulha(document.body); ob.observe(document.body, { childList: true, subtree: true, characterData: true }); };
+  document.body ? liga() : addEventListener('DOMContentLoaded', liga);
+})();
 function cxRota(C, k) {
   if (!k) return [cxCapa(C), C.titulo + ' · Lidomar'];
   if (/^\d{2}$/.test(k) && C.faixas[+k]) return [cxFaixa(C, +k), C.faixas[+k].titulo + ' · ' + C.titulo];
@@ -3333,7 +3360,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612231751');
+    const w = new Worker('mp3w.js?v=202612231934');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3620,7 +3647,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612231751' }).src.replace(/app\.js/, 'mp3s.js?v=202612231751'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612231934' }).src.replace(/app\.js/, 'mp3s.js?v=202612231934'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
