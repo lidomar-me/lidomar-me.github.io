@@ -5,4 +5,6 @@ sed -i -E "s#href=\"site\.css(\?v=[0-9]+)?\"#href=\"site.css?v=$V\"#; s#src=\"da
 sed -i -E "s#new Worker\('mp3w\.js(\?v=[0-9]+)?'\)#new Worker('mp3w.js?v=$V')#; s#'mp3s\.js(\?v=[0-9]+)?'#'mp3s.js?v=$V'#g" app.js
 # Literatura: manifesto de "Ler sem internet" de cada livro com offline (o aparelho baixa só o que mudou)
 python3 tools/livros/manifesto.py
+# Capas em JPG para a tela bloqueada do iPhone (só cria as que faltam)
+python3 tools/capas/jpg_bloqueio.py
 echo "versão $V"

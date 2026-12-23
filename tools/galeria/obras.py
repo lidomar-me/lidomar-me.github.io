@@ -70,7 +70,7 @@ for slug, f, t in PAINEIS:
     novos.append({'id': 'pr-' + f.rsplit('.', 1)[0], 'src': f'literatura/{slug}/img/{f}', 'thumb': miniatura(slug, f), 'titulo': t, 'estilo': 'Painéis e Retábulos', 'sub': '', 'livro': slug, 'album': '', 'desc': ''})
 g['itens'] = novos + itens
 g['estilos'] = ESTILOS
-g['hd'] = sorted(os.path.basename(p)[:-11] for p in glob.glob('img/capas/*-1200.webp'))
+g['hd'] = sorted(os.path.basename(p)[:-10] for p in glob.glob('img/capas/*-1200.webp'))
 open('data.js', 'w', encoding='utf-8').write('window.LIDO=' + json.dumps(D, separators=(',', ':'), ensure_ascii=False) + ';\n')
 from collections import Counter
 print(len(g['itens']), Counter((i['estilo'], i.get('sub') or '') for i in g['itens']))
