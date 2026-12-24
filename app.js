@@ -3806,3 +3806,19 @@ document.addEventListener('click', e => {
   addEventListener('pageshow', () => setTimeout(ajusta, 150));
 })();
 }
+// LIDOMAR PRESS · link "Imprensa" no menu lateral (no idioma do site)
+(function menuImprensa() {
+  const T = { pt: 'Imprensa', en: 'Press', es: 'Prensa', de: 'Presse' };
+  const poe = () => {
+    const g = document.querySelector('#menuTopo .mt-grupo'); if (!g) return;
+    const lg = (document.documentElement.lang || 'pt').slice(0, 2), l = T[lg] ? lg : 'pt';
+    let a = g.querySelector('a.mt-imprensa');
+    if (!a) { a = document.createElement('a'); a.className = 'mt-imprensa'; a.innerHTML = '<svg><use href="#i-mail"></use></svg><span></span>'; g.appendChild(a); }
+    const href = '/imprensa/' + (l === 'pt' ? '' : l + '/');
+    if (a.getAttribute('href') !== href) a.setAttribute('href', href);
+    if (a.lastChild.textContent !== T[l]) a.lastChild.textContent = T[l];
+  };
+  const m = document.getElementById('menuTopo'); poe();
+  if (m) new MutationObserver(poe).observe(m, { childList: true, subtree: true, characterData: true });
+  new MutationObserver(poe).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+})();
