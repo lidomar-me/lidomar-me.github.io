@@ -210,9 +210,17 @@ async function monta() {
   aplicaMemoria();
 }
 function visiveis() { if (!livro) return [atualTela]; const i = livro.getCurrentPageIndex(); if (livro.getOrientation() === 'portrait' || i === 0) return [i]; return i % 2 ? [i, i + 1] : [i - 1, i]; }
-// no tablet o folhear animado às vezes não pega (o StPageFlip recusa o canto): aí a página vira sem animação
-function virar(d) { const i = livro.getCurrentPageIndex(); if (d > 0) livro.flipNext(); else livro.flipPrev(); if (livro.getState() === 'flipping') return;
-  const alvo = Math.max(0, Math.min(livro.getPageCount() - 1, i + d * (livro.getOrientation() === 'portrait' ? 1 : 2))); if (alvo === i) return; livro.turnToPage(alvo); chegou(alvo); }
+// no tablet (iPad) o folhear animado do StPageFlip pode não responder: lá a página vira direto, com um esmaecer;
+// nos outros aparelhos o folhear segue, e se em 1,5 s a página não tiver virado, vira direto do mesmo jeito
+const TABLET = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 700;
+function viraDireto(i, d) { const alvo = Math.max(0, Math.min(livro.getPageCount() - 1, i + d * (livro.getOrientation() === 'portrait' ? 1 : 2))); if (alvo === i) return;
+  const pal = document.getElementById('palco'); if (pal) { pal.style.transition = 'opacity .14s'; pal.style.opacity = 0; }
+  setTimeout(() => { livro.turnToPage(alvo); chegou(alvo); if (pal) pal.style.opacity = 1; }, pal ? 140 : 0); }
+function virar(d) { const i = livro.getCurrentPageIndex(); if (TABLET) return viraDireto(i, d);
+  if (d > 0) livro.flipNext(); else livro.flipPrev();
+  if (livro.getState() !== 'flipping') return viraDireto(i, d);
+  const marca = ++toques; setTimeout(() => { if (toques === marca && livro.getCurrentPageIndex() === i) viraDireto(i, d); }, 1500); }
+let toques = 0; ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => toques++, true));
 function irTela(i) { if (!livro) return; i = Math.max(0, Math.min(telas.length - 1, i)); if (i === livro.getCurrentPageIndex()) return; if (CFG.mov && i - livro.getCurrentPageIndex() === 1) virar(1); else if (i - livro.getCurrentPageIndex() === -1 && livro.getOrientation() === 'portrait') volta(); else { livro.turnToPage(i); chegou(i); } }
 function irLp(id) { if (id in primeira) irTela(primeira[id]); }
 function avanca() { if (livro) { if (CFG.mov) virar(1); else irTela(livro.getCurrentPageIndex() + (livro.getOrientation() === 'portrait' ? 1 : 2)); } }
