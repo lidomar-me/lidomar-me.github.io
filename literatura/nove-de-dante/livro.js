@@ -116,7 +116,9 @@ async function monta() {
 function visiveis() { if (!livro) return [atual]; const i = livro.getCurrentPageIndex(); if (livro.getOrientation() === 'portrait' || i === 0) return [i]; return i % 2 ? [i, i + 1] : [i - 1, i]; }
 // no tablet (iPad) o folhear animado do StPageFlip pode não responder: lá a página vira direto, com um esmaecer;
 // nos outros aparelhos o folhear segue, e se em 1,5 s a página não tiver virado, vira direto do mesmo jeito
-const TABLET = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 700;
+// o iPad com teclado ou trackpad não se apresenta como tela de toque: por isso também a identificação direta do iPad
+const IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const TABLET = IPAD || (matchMedia('(any-pointer:coarse)').matches && Math.min(screen.width, screen.height) >= 700);
 function viraDireto(i, d) { const alvo = Math.max(0, Math.min(livro.getPageCount() - 1, i + d * (livro.getOrientation() === 'portrait' ? 1 : 2))); if (alvo === i) return;
   const pal = document.getElementById('palco'); if (pal) { pal.style.transition = 'opacity .14s'; pal.style.opacity = 0; }
   setTimeout(() => { livro.turnToPage(alvo); chegou(alvo); if (pal) pal.style.opacity = 1; }, pal ? 140 : 0); }
