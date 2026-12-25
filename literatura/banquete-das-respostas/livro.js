@@ -489,7 +489,10 @@ async function compartilha() {
     });
   }
   window.__offMostra = () => mostra(...est);
-  LO.guardado(SLUG).then(m => { mostra(m ? 'ok' : 'nao'); if (m) LO.atualizar(SLUG); });
+  LO.guardado(SLUG).then(m => { mostra(m ? 'ok' : 'nao'); if (m) LO.atualizar(SLUG).then(n => {
+    // a cópia guardada estava desatualizada (o app instalado pode ter aberto a versão antiga): recarrega uma vez com a nova
+    try { if (n > 0 && !sessionStorage.getItem('lido.recarregou')) { sessionStorage.setItem('lido.recarregou', '1'); location.reload(); } } catch (e) {}
+  }); });
   document.addEventListener('click', async e => {
     if (e.target.closest('[data-off-remover]')) { e.preventDefault(); await LO.remover(SLUG); mostra('nao'); legenda(L[5], 2600); return; }
     if (!e.target.closest('[data-off-baixar]') || baixando) return;
