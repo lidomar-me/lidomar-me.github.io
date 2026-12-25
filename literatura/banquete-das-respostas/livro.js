@@ -208,11 +208,14 @@ async function monta() {
   aplicaMemoria();
 }
 function visiveis() { if (!livro) return [atualTela]; const i = livro.getCurrentPageIndex(); if (livro.getOrientation() === 'portrait' || i === 0) return [i]; return i % 2 ? [i, i + 1] : [i - 1, i]; }
-function irTela(i) { if (!livro) return; i = Math.max(0, Math.min(telas.length - 1, i)); if (i === livro.getCurrentPageIndex()) return; if (CFG.mov && i - livro.getCurrentPageIndex() === 1) livro.flipNext(); else if (i - livro.getCurrentPageIndex() === -1 && livro.getOrientation() === 'portrait') volta(); else { livro.turnToPage(i); chegou(i); } }
+// no tablet o folhear animado às vezes não pega (o StPageFlip recusa o canto): aí a página vira sem animação
+function virar(d) { const i = livro.getCurrentPageIndex(); if (d > 0) livro.flipNext(); else livro.flipPrev(); if (livro.getState() === 'flipping') return;
+  const alvo = Math.max(0, Math.min(livro.getPageCount() - 1, i + d * (livro.getOrientation() === 'portrait' ? 1 : 2))); if (alvo === i) return; livro.turnToPage(alvo); chegou(alvo); }
+function irTela(i) { if (!livro) return; i = Math.max(0, Math.min(telas.length - 1, i)); if (i === livro.getCurrentPageIndex()) return; if (CFG.mov && i - livro.getCurrentPageIndex() === 1) virar(1); else if (i - livro.getCurrentPageIndex() === -1 && livro.getOrientation() === 'portrait') volta(); else { livro.turnToPage(i); chegou(i); } }
 function irLp(id) { if (id in primeira) irTela(primeira[id]); }
-function avanca() { if (livro) { if (CFG.mov) livro.flipNext(); else irTela(livro.getCurrentPageIndex() + (livro.getOrientation() === 'portrait' ? 1 : 2)); } }
+function avanca() { if (livro) { if (CFG.mov) virar(1); else irTela(livro.getCurrentPageIndex() + (livro.getOrientation() === 'portrait' ? 1 : 2)); } }
 function volta() { if (!livro) return; const i = livro.getCurrentPageIndex(); if (i <= 0) return;
-  if (livro.getOrientation() !== 'portrait') { if (CFG.mov) livro.flipPrev(); else irTela(i <= 2 ? 0 : i - 2); return; }
+  if (livro.getOrientation() !== 'portrait') { if (CFG.mov) virar(-1); else irTela(i <= 2 ? 0 : i - 2); return; }
   const pal = $('#palco'), alvo = i - 1;
   if (!CFG.mov) { livro.turnToPage(alvo); chegou(alvo); return; }
   pal.style.transition = 'opacity .16s'; pal.style.opacity = 0;
