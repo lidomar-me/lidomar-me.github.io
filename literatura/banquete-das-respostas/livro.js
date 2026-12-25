@@ -358,6 +358,13 @@ palco.addEventListener('click', e => {
   if (x > .5) avanca(); else volta();
 });
 $('#ant').onclick = volta; $('#prox').onclick = avanca;
+// no Safari do iPad, em certos tamanhos de tela, uma camada invisível do folhear cobre os botões ‹ ›:
+// o toque é conferido pela posição e a página vira mesmo assim (o clique que viria depois é descartado)
+let viaPonto = 0;
+const sobre = (e, el) => { const r = el.getBoundingClientRect(); return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+document.addEventListener('pointerup', e => { if (!e.target.closest || !e.target.closest('#palco')) return;
+  for (const [id, f] of [['prox', avanca], ['ant', volta]]) { const el = document.getElementById(id); if (el && sobre(e, el)) { viaPonto = Date.now(); f(); return; } } }, true);
+document.addEventListener('click', e => { if (Date.now() - viaPonto < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
 addEventListener('keydown', e => { if (e.target.closest('textarea,input')) return; if (e.key === 'ArrowRight') avanca(); else if (e.key === 'ArrowLeft') volta(); else if (e.key === 'Escape') { fechaGaveta(); fechaCfg(); } });
 $('#sair').addEventListener('touchend', e => { e.preventDefault(); location.href = '/#literatura'; }, { passive: false });
 

@@ -241,6 +241,18 @@ palco.addEventListener('click', e => {
   if (x > .5) avanca(); else volta();
 });
 $('#ant').onclick = volta; $('#prox').onclick = avanca;
+// no Safari do iPad, em certos tamanhos de tela, uma camada invisível do folhear cobre os botões ‹ ›:
+// o toque é conferido pela posição e a página vira mesmo assim (o clique que viria depois é descartado)
+let viaPonto = 0;
+const sobre = (e, el) => { const r = el.getBoundingClientRect(); return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+document.addEventListener('pointerup', e => { if (!e.target.closest || !e.target.closest('#palco')) return;
+  for (const [id, f] of [['prox', avanca], ['ant', volta]]) { const el = document.getElementById(id); if (el && sobre(e, el)) { viaPonto = Date.now(); f(); return; } } }, true);
+// diagnóstico no aparelho: abra o livro com ?diag=1 para ver o estado do folhear e onde o toque caiu
+if (/[?&]diag\b/.test(location.search)) { const dg = document.createElement('div'); dg.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#000c;color:#ff0;font:12px monospace;padding:4px 8px;pointer-events:none';
+  document.body.appendChild(dg); let alvo = '-'; const v = (document.querySelector('script[src*="livro.js"]') || {}).src || '';
+  addEventListener('pointerup', e => { const t = e.target; alvo = (t.id || t.className || t.tagName) + ' @' + Math.round(e.clientX) + ',' + Math.round(e.clientY); }, true);
+  setInterval(() => { dg.textContent = `v=${v.split('v=')[1] || '?'} tablet=${TABLET} ipad=${IPAD} pag=${livro && livro.getCurrentPageIndex()}/${livro && livro.getPageCount()} ${livro && livro.getOrientation()} ${livro && livro.getState()} tela=${innerWidth}x${innerHeight} toque=${alvo}`; }, 400); }
+document.addEventListener('click', e => { if (Date.now() - viaPonto < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
 addEventListener('keydown', e => { if (!tc.hidden) { if (e.key === 'Escape') fechaTC(); return; } if (e.key === 'ArrowRight') avanca(); else if (e.key === 'ArrowLeft') volta(); });
 $('#sair').addEventListener('touchend', e => { e.preventDefault(); location.href = '/#literatura'; }, { passive: false });
 addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h in primeira && telas[atual] && telas[atual].lp.id !== h) irLp(h); });

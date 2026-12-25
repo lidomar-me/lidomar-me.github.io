@@ -35,7 +35,7 @@ a{color:var(--ouro)}
 @media (max-width:420px){.topo-t{display:none}}
 
 /* palco e botões de virar */
-#palco{position:absolute;inset:calc(62px + env(safe-area-inset-top)) 4px calc(84px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
+#palco{position:absolute;overflow:hidden;inset:calc(62px + env(safe-area-inset-top)) 4px calc(84px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
 #navs{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:80px;display:flex;align-items:center;justify-content:center;gap:34px;z-index:20;padding:0 6px 12px}
 .nav{width:60px;height:60px;border-radius:50%;border:1px solid var(--pill-b);border-bottom:4px solid var(--pill-b);background:var(--pill);color:var(--ouro);font:26px var(--cin);cursor:pointer;line-height:1;flex:none;touch-action:manipulation}
 #barra{display:flex;justify-content:center;align-items:center;gap:6px;min-width:0}

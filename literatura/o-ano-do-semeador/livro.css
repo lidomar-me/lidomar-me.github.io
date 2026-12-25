@@ -22,7 +22,7 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 .topo-d{display:flex;gap:8px}
 .chip{border:1px solid var(--ouro);border-bottom:3px solid var(--ouro2);border-radius:999px;padding:7px 14px;background:var(--trigo);color:var(--tit);font:17px var(--fell);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;justify-content:center;touch-action:manipulation}
 .chip[aria-pressed=false]{opacity:.62}
-#palco{position:absolute;inset:calc(60px + env(safe-area-inset-top)) 4px calc(78px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
+#palco{position:absolute;overflow:hidden;inset:calc(60px + env(safe-area-inset-top)) 4px calc(78px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
 .pe{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:74px;display:flex;align-items:center;justify-content:center;gap:10px;z-index:20;padding:0 6px 14px}
 .nav{width:48px;height:48px;border-radius:50%;border:1px solid var(--ouro);border-bottom:3px solid var(--ouro2);background:var(--trigo);color:var(--tit);font:26px var(--fell);cursor:pointer;line-height:1}
 .lic{pointer-events:none;user-select:none;position:absolute;left:0;right:0;bottom:1px;margin:0;text-align:center;font:12px var(--gar);color:#5b4632}

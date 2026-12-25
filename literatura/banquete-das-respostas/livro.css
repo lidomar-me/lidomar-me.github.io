@@ -39,7 +39,7 @@ button{font-family:inherit}
 .cad-n{position:absolute;right:-2px;top:-3px;background:var(--ouro);color:var(--noite);font:600 11px/16px var(--gar);font-style:normal;min-width:16px;height:16px;border-radius:8px;padding:0 3px}
 .cad-n[hidden]{display:none}
 @media (max-width:380px){.chip{padding:6px 10px;font-size:14px}#bt-som span{display:none}}
-#palco{position:absolute;inset:calc(60px + env(safe-area-inset-top)) 4px calc(90px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
+#palco{position:absolute;overflow:hidden;inset:calc(60px + env(safe-area-inset-top)) 4px calc(90px + env(safe-area-inset-bottom)) 4px;display:flex;align-items:center;justify-content:center}
 .pe{position:fixed;bottom:env(safe-area-inset-bottom);left:0;right:0;height:84px;display:flex;align-items:center;justify-content:center;gap:34px;z-index:20;padding:0 6px 14px}
 .nav{width:60px;height:60px;border-radius:50%;border:1px solid #c9a45c88;border-bottom:3px solid var(--ouro2);background:#243061;color:#f3e7c9;font:26px var(--cin);cursor:pointer;line-height:1;flex:none}
 .lic{pointer-events:none;user-select:none;position:absolute;left:0;right:0;bottom:1px;margin:0;text-align:center;font:12px var(--gar);color:#c8c3d8}
