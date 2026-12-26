@@ -16,13 +16,13 @@
    Igual ao PDF: fundo preto puro do começo ao fim, texto creme, títulos em Cinzel dourado, acento carmim usado pouco.
    Painéis SEMPRE inteiros: object-fit contain, 6:5, nunca cortados, nunca com texto por cima. */
 :root{--preto:#000;--creme:#e7dac1;--ouro:#d6b57a;--det:#c9a56a;--carmim:#b3122a;--pill:#120d08;--pill-b:#6b5636;--apagado:#8e8068;
- --cin:'Cinzel',Georgia,serif;--gar:'EB Garamond',Georgia,serif;--fs:18px}
+ --cin:'Cinzel',Georgia,serif;--gar:'EB Garamond',Georgia,serif;--fs:24px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000}
 body{color:var(--creme);font-family:var(--gar);-webkit-text-size-adjust:100%;overflow:hidden}
 body.sem-js{overflow:auto}
 #fonte{display:none}
-body.sem-js #fonte{display:block;max-width:660px;margin:76px auto 120px;padding:0 18px;font-size:18px;line-height:1.5}
+body.sem-js #fonte{display:block;max-width:660px;margin:76px auto 120px;padding:0 18px;font-size:24px;line-height:1.5}
 body.sem-js #fonte .lp{padding:24px 0;border-bottom:1px solid #2a2218}
 body.sem-js #fonte img[data-src]{display:none}
 button{font-family:inherit}
