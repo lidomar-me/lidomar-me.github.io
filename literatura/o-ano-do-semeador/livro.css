@@ -5,13 +5,13 @@
 @font-face{font-family:'EB Garamond';font-style:italic;src:url(fonts/eb-garamond-latin-400-italic.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'EB Garamond';font-weight:600;src:url(fonts/eb-garamond-latin-600-normal.woff2) format('woff2');font-display:swap}
 :root{--tinta:#2e2118;--tit:#3a2414;--ocre:#8a5a1c;--trigo:#F6E4C8;--ouro:#d6bb8c;--ouro2:#c4a06a;--circ:#c9963b;--papel-c:#FFFEFB;--papel-b:#EED6B8;
- --fell:'IM Fell English',Georgia,serif;--gar:'EB Garamond',Georgia,serif;--fs:18px}
+ --fell:'IM Fell English',Georgia,serif;--gar:'EB Garamond',Georgia,serif;--fs:24px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{background:radial-gradient(ellipse at 50% 40%,#f4e6d0 0%,#e2c9a6 70%,#cfb08a 100%);color:var(--tinta);font-family:var(--gar);-webkit-text-size-adjust:100%;overflow:hidden}
 /* sem JS: o livro inteiro se lê como página comum */
 body.sem-js{overflow:auto}
-body.sem-js #fonte{display:block;max-width:640px;margin:70px auto 120px;padding:0 18px}
+body.sem-js #fonte{display:block;max-width:640px;margin:70px auto 120px;padding:0 18px;font-size:24px;line-height:1.5}
 body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-c) 55%,var(--papel-b) 100%);padding:28px 26px;margin:0 0 18px;border-radius:6px}
 #fonte{display:none}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
