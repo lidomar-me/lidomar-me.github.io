@@ -137,23 +137,51 @@ function novaTela(lp, cont) {
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
+// corta um parágrafo de texto simples entre frases, deixando nesta tela a maior parte que couber (pelo menos 2 linhas);
+// devolve o resto (cópia) ou null. O parágrafo original fica guardado fora das telas, para repaginar noutro tamanho.
+const INL = /^(EM|I|B|STRONG|SPAN|BR|SMALL|SUP|SUB)$/;
+function parte(pc, b) {
+  if (b.tagName !== 'P' || b.id || b.classList.contains('kn') || b.classList.contains('kp') || [...b.children].some(e => !INL.test(e.tagName))) return null;
+  const nos = [...b.childNodes], lh = parseFloat(getComputedStyle(b).lineHeight) || 30;
+  const monta2 = ([i, o]) => { const a = b.cloneNode(false), z = b.cloneNode(false);
+    nos.forEach((n, j) => { if (j < i) a.appendChild(n.cloneNode(true)); else if (j > i) z.appendChild(n.cloneNode(true));
+      else { a.appendChild(document.createTextNode(n.data.slice(0, o).replace(/\s+$/, ''))); z.appendChild(document.createTextNode(n.data.slice(o))); } });
+    return [a, z]; };
+  const cabe = c => { const [a] = monta2(c); pc.replaceChild(a, b); const ok = !passa(pc) && a.getBoundingClientRect().height >= lh * 2 - 1; pc.replaceChild(b, a); return ok; };
+  // primeiro entre frases; se nenhuma frase couber, entre vírgulas e travessões; por último, entre palavras
+  for (const re of [/[.!?…;:]["”»’)]?\s+/g, /[,—–]\s+/g, /\s+/g]) {
+    const cortes = [];
+    nos.forEach((n, i) => { if (n.nodeType !== 3) return; re.lastIndex = 0; let m; while ((m = re.exec(n.data))) if (m.index + m[0].length < n.data.length) cortes.push([i, m.index + m[0].length]); });
+    let lo = 0, hi = cortes.length - 1, melhor = -1;   // busca binária: o maior corte que ainda cabe
+    while (lo <= hi) { const k = (lo + hi) >> 1; if (cabe(cortes[k])) { melhor = k; lo = k + 1; } else hi = k - 1; }
+    if (melhor >= 0) { const [a, z] = monta2(cortes[melhor]); pc.replaceChild(a, b); a.classList.add('corte-a'); z.classList.add('corte-z'); return z; }
+  }
+  return null;
+}
 function paginar() {
   // devolve os blocos às páginas lógicas (para poder paginar de novo num outro tamanho)
   LPS.forEach(l => l.blocos.forEach(b => l.s.appendChild(b)));
   $$('.aq.menor').forEach(f => f.classList.remove('menor'));
   const med = document.createElement('div'); med.className = 'medidor'; document.body.appendChild(med);
   telas = []; primeira = {};
+  try { eiraMonta(); } catch (e) {}   // os grãos da eira entram antes de medir, para a página já nascer com eles
+  $$('[data-pn]').forEach(el => { el.textContent = '000'; });   // reserva o lugar do número (preenchido no fim): sem isso a linha do sumário cresce depois de medida
   const guarda = document.createDocumentFragment();   // telas prontas saem do medidor (medir fica rápido)
   for (const lp of LPS) {
     if (med.firstChild) guarda.appendChild(med.firstChild);
     let page = novaTela(lp, false); med.appendChild(page); let pc = $('.pc', page);
     primeira[lp.id] = telas.length; telas.push({ page, lp });
     if (lp.parte === 'capa') { lp.blocos.forEach(b => pc.appendChild(b)); continue; }
-    for (const b of lp.blocos) {
+    const fila = [...lp.blocos];
+    while (fila.length) {
+      const b = fila.shift();
       pc.appendChild(b);
       if (!passa(pc)) continue;
       const fig = $('.aq:not(.peq):not(.menor)', pc);
       if (fig) { fig.classList.add('menor'); if (!passa(pc)) continue; }
+      // parágrafo longo: o que cabe fica nesta tela e o resto continua na próxima (corte entre frases)
+      const resto = parte(pc, b);
+      if (resto) { guarda.appendChild(page); page = novaTela(lp, true); med.appendChild(page); pc = $('.pc', page); telas.push({ page, lp }); fila.unshift(resto); continue; }
       if (pc.children.length > 1) {
         pc.removeChild(b);
         const leva = [];
@@ -163,6 +191,8 @@ function paginar() {
         leva.forEach(x => pc.appendChild(x)); pc.appendChild(b);
         if (passa(pc)) { const f2 = $('.aq:not(.peq):not(.menor)', pc); if (f2) f2.classList.add('menor'); }
       }
+      if (passa(pc) && pc.contains(b)) { const r2 = parte(pc, b);
+        if (r2) { guarda.appendChild(page); page = novaTela(lp, true); med.appendChild(page); pc = $('.pc', page); telas.push({ page, lp }); fila.unshift(r2); continue; } }
       if (passa(pc)) page.firstChild.classList.add('rola');   // um parágrafo maior que a tela inteira: último recurso
     }
   }
