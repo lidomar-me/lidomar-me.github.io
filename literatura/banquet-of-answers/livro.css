@@ -416,3 +416,9 @@ blockquote{margin:.4em 0 .7em;padding:0}
 .capa-gemeo,.ft-gemeo{font:calc(var(--pw) * .028) var(--gar);margin:.6em 0 0!important}
 .capa-gemeo a{color:#d8cfb8;text-decoration:underline;text-underline-offset:3px}
 .ft-gemeo a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+
+/* parágrafo cortado entre telas: a continuação não recua nem ganha espaço em cima */
+.pc .corte-a{margin-bottom:0}.pc .corte-z{margin-top:0;text-indent:0}
+.pc li.corte-z{list-style:none}.pc .corte-z>li.corte-z:first-child{list-style:none}
+.convite-txt.corte-z p:first-child{font:inherit;color:inherit;margin-bottom:.15em!important}
+.q-txt.corte-z p:first-child{font-size:inherit}

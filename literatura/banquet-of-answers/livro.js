@@ -151,29 +151,83 @@ function novaTela(lp, cont) {
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
+// corta um bloco que não cabe: o que couber fica nesta tela e a continuação (cópia) vai para a próxima.
+// Parágrafo: entre frases; se nenhuma frase couber, entre vírgulas; por último, entre palavras (pelo menos 2 linhas ficam).
+// Caixa de texto (div, lista, citação): entre os parágrafos/itens de dentro, descendo nos níveis se for preciso.
+// Nunca corta blocos interativos. O bloco original fica guardado fora das telas, para repaginar noutro tamanho.
+const INL = /^(EM|I|B|STRONG|SPAN|BR|SMALL|SUP|SUB|CITE|Q|ABBR)$/, BLOQ = /^(DIV|UL|OL|LI|BLOCKQUOTE|SECTION|DL|DD|DT)$/;
+const VIVO = 'button,input,textarea,select,canvas,video,audio,iframe,svg,a,[data-ir],[id],.g-area,.gesto,.graos,.gezer,.roda';
+const comData = el => [...el.attributes].some(x => x.name.startsWith('data-'));
+function cortaP(pc, b) {
+  if (b.tagName !== 'P' || b.id || b.classList.contains('kn') || comData(b) || [...b.children].some(e => !INL.test(e.tagName))) return null;
+  const nos = [...b.childNodes], lh = parseFloat(getComputedStyle(b).lineHeight) || 30, pai = b.parentNode;
+  const monta2 = ([i, o]) => { const a = b.cloneNode(false), z = b.cloneNode(false);
+    nos.forEach((n, j) => { if (j < i) a.appendChild(n.cloneNode(true)); else if (j > i) z.appendChild(n.cloneNode(true));
+      else { a.appendChild(document.createTextNode(n.data.slice(0, o).replace(/\s+$/, ''))); z.appendChild(document.createTextNode(n.data.slice(o))); } });
+    return [a, z]; };
+  const cabe = c => { const [a] = monta2(c); pai.replaceChild(a, b); const ok = !passa(pc) && a.getBoundingClientRect().height >= lh * 2 - 1; pai.replaceChild(b, a); return ok; };
+  for (const re of [/[.!?…;:]["”»’)]?\s+/g, /[,—–]\s+/g, /\s+/g]) {
+    const cortes = [];
+    nos.forEach((n, i) => { if (n.nodeType !== 3) return; re.lastIndex = 0; let m; while ((m = re.exec(n.data))) if (m.index + m[0].length < n.data.length) cortes.push([i, m.index + m[0].length]); });
+    let lo = 0, hi = cortes.length - 1, melhor = -1;   // busca binária: o maior corte que ainda cabe
+    while (lo <= hi) { const k = (lo + hi) >> 1; if (cabe(cortes[k])) { melhor = k; lo = k + 1; } else hi = k - 1; }
+    if (melhor >= 0) { const [a, z] = monta2(cortes[melhor]); pai.replaceChild(a, b); a.classList.add('corte-a'); z.classList.add('corte-z'); return z; }
+  }
+  return null;
+}
+function apara(pc, no) {   // "no" está dentro da tela: tira do fim o que não cabe e devolve a continuação
+  if ([...no.childNodes].some(n => n.nodeType === 3 && n.data.trim())) return null;
+  const fs = [...no.children]; if (!fs.length) return null;
+  const tira = k => { const fora = fs.slice(k); fora.forEach(f => f.remove()); return fora; };
+  const volta = fora => fora.forEach(f => no.appendChild(f));
+  let lo = 1, hi = fs.length - 1, melhor = 0;
+  while (lo <= hi) { const k = (lo + hi) >> 1; const fora = tira(k); const ok = !passa(pc); volta(fora); if (ok) { melhor = k; lo = k + 1; } else hi = k - 1; }
+  if (melhor && fs[melhor - 1].classList.contains('kn')) melhor--;   // título não fica sozinho no pé da tela
+  if (melhor) { const fora = tira(melhor); const z = no.cloneNode(false); fora.forEach(f => z.appendChild(f)); return z; }
+  const fora = tira(1), f0 = fs[0];   // nem o primeiro de dentro cabe sozinho: corta dentro dele
+  const z0 = f0.tagName === 'P' ? cortaP(pc, f0) : BLOQ.test(f0.tagName) ? apara(pc, f0) : null;
+  if (!z0) { volta(fora); return null; }
+  if (z0.tagName !== 'P') { z0.classList.add('corte-z'); f0.classList.add('corte-a'); }
+  const z = no.cloneNode(false); z.appendChild(z0); fora.forEach(f => z.appendChild(f)); return z;
+}
+function parte(pc, b) {
+  if (b.id || b.classList.contains('kn') || comData(b)) return null;
+  if (b.tagName === 'P') return cortaP(pc, b);
+  if (!BLOQ.test(b.tagName) || b.matches(VIVO) || b.querySelector(VIVO)) return null;
+  const a = b.cloneNode(true); pc.replaceChild(a, b);
+  const z = apara(pc, a);
+  if (z) { a.classList.add('corte-a'); z.classList.add('corte-z'); return z; }
+  pc.replaceChild(b, a); return null;
+}
 function paginar() {
   LPS.forEach(l => l.blocos.forEach(b => l.s.appendChild(b)));
   $$('.il.menor').forEach(f => f.classList.remove('menor'));
   const med = document.createElement('div'); med.className = 'medidor'; document.body.appendChild(med);
   telas = []; primeira = {};
+  $$('[data-pn]').forEach(el => { el.textContent = '000'; });   // reserva o lugar do número (preenchido no fim)
   const guarda = document.createDocumentFragment();
   for (const lp of LPS) {
     if (lp.esc && !m6Liberada()) continue;
     if (med.firstChild) guarda.appendChild(med.firstChild);
     let page = novaTela(lp, false); med.appendChild(page); let pc = $('.pc', page);
     primeira[lp.id] = telas.length; telas.push({ page, lp });
-    if (lp.parte === 'capa' || lp.parte === 'abertura') { lp.blocos.forEach(b => pc.appendChild(b)); continue; }
-    for (const b of lp.blocos) {
+    if (lp.parte === 'capa' || lp.parte === 'abertura') { lp.blocos.forEach(b => pc.appendChild(b)); if (passa(pc)) page.firstChild.classList.add('rola'); continue; }
+    const fila = [...lp.blocos];
+    while (fila.length) {
+      const b = fila.shift();
       pc.appendChild(b);
       if (!passa(pc)) continue;
       const fig = $('.il:not(.peq):not(.menor)', pc);
       if (fig) { fig.classList.add('menor'); if (!passa(pc)) continue; }
+      const resto = parte(pc, b);   // parágrafo longo: o que cabe fica, o resto continua na próxima tela
+      if (resto) { guarda.appendChild(page); page = novaTela(lp, true); med.appendChild(page); pc = $('.pc', page); telas.push({ page, lp }); fila.unshift(resto); continue; }
       if (pc.children.length > 1) {
         pc.removeChild(b);
         const leva = []; while (pc.children.length > 1 && pc.lastElementChild.classList.contains('kn')) leva.unshift(pc.removeChild(pc.lastElementChild));
         guarda.appendChild(page); page = novaTela(lp, true); med.appendChild(page); pc = $('.pc', page); telas.push({ page, lp });
         leva.forEach(x => pc.appendChild(x)); pc.appendChild(b);
       }
+      if (passa(pc) && pc.contains(b)) { const r2 = parte(pc, b); if (r2) { guarda.appendChild(page); page = novaTela(lp, true); med.appendChild(page); pc = $('.pc', page); telas.push({ page, lp }); fila.unshift(r2); continue; } }
       if (passa(pc)) page.firstChild.classList.add('rola');
     }
   }

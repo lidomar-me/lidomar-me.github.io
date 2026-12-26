@@ -232,3 +232,4 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 
 /* parágrafo cortado entre telas: a continuação não recua nem ganha espaço em cima */
 .pc .corte-a{margin-bottom:0}.pc .corte-z{margin-top:0;text-indent:0}
+.pc li.corte-z{list-style:none}.pc .corte-z>li.corte-z:first-child{list-style:none}
