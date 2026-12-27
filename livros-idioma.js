@@ -19,6 +19,10 @@
       const h = '/' + (a.getAttribute('href') || '').replace(/^\//, '');
       it.style.display = esconde.has(h) ? 'none' : '';
     });
+    document.querySelectorAll('a.lit-mini').forEach(a => {
+      const h = '/' + (a.getAttribute('href') || '').replace(/^\//, '');
+      a.style.display = esconde.has(h) ? 'none' : '';
+    });
     document.querySelectorAll('a.alb-livro').forEach(a => {
       const h = '/' + (a.getAttribute('href') || '').replace(/^\//, '');
       if (!a.dataset.orig) a.dataset.orig = h;
