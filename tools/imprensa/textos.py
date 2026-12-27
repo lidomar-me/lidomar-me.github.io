@@ -4,7 +4,7 @@ A transparência sobre o uso de ferramentas fica na página institucional."""
 L = ['pt', 'en', 'es', 'de']
 
 UI = {
- 'pt': dict(imprensa='Imprensa', press_title='Imprensa · Lidomar', voltar='Voltar ao site', assinatura='Livros para ler, tocar e ouvir.',
+ 'pt': dict(cadernos='Cadernos da Obra (PDF)', cadernos_txt='O Caderno da Obra de cada álbum, com a história, as letras e as fichas das faixas, para leitura e citação. No site, as obras que têm livro levam direto ao livro interativo.', cad_pdf='Caderno da Obra (PDF)', imprensa='Imprensa', press_title='Imprensa · Lidomar', voltar='Voltar ao site', assinatura='Livros para ler, tocar e ouvir.',
    intro='Materiais para jornalistas, criadores de conteúdo, editoras, professores e instituições culturais. Tudo aqui pode ser usado para divulgação das obras, com crédito a Lidomar.',
    bio_curta='Biografia curta', bio_completa='Biografia completa', fotos='Fotos oficiais', baixar_foto='Baixar em alta resolução', projeto='O projeto',
    livros_interativos='Livros interativos', processo='Como as obras são feitas', catalogo='Catálogo', historico='Lançamentos', materias='Na imprensa',
@@ -19,7 +19,7 @@ UI = {
    f_erro='Não foi possível enviar agora. Tente de novo em instantes ou escreva para', f_lgpd='Usamos estes dados só para responder ao seu contato. Eles ficam guardados por até 24 meses e podem ser apagados a pedido. Veja a',
    privacidade='política de privacidade', ou_email='Ou escreva para', ouvir_site='Ouvir no site', caderno='Caderno da Obra', livro='Livro interativo', plataformas='Nas plataformas',
    lancamento='Lançamento', idade='Faixa etária'),
- 'en': dict(imprensa='Press', press_title='Press · Lidomar', voltar='Back to the site', assinatura='Books to read, touch and hear.',
+ 'en': dict(cadernos='Notebooks of the Work (PDF)', cadernos_txt='The Notebook of the Work for each album, with the story, lyrics and track notes, for reading and quoting. On the site, works that have a book lead straight to the interactive book.', cad_pdf='Notebook of the Work (PDF)', imprensa='Press', press_title='Press · Lidomar', voltar='Back to the site', assinatura='Books to read, touch and hear.',
    intro='Materials for journalists, content creators, publishers, teachers and cultural institutions. Everything here may be used to promote the works, with credit to Lidomar.',
    bio_curta='Short bio', bio_completa='Full bio', fotos='Official photos', baixar_foto='Download in high resolution', projeto='The project',
    livros_interativos='Interactive books', processo='How the works are made', catalogo='Catalogue', historico='Releases', materias='In the press',
@@ -34,7 +34,7 @@ UI = {
    f_erro='Could not send right now. Please try again shortly or write to', f_lgpd='We use this data only to answer your request. It is kept for up to 24 months and can be deleted on request. See the',
    privacidade='privacy policy', ou_email='Or write to', ouvir_site='Listen on the site', caderno='Notebook of the Work', livro='Interactive book', plataformas='On the platforms',
    lancamento='Release date', idade='Age range'),
- 'es': dict(imprensa='Prensa', press_title='Prensa · Lidomar', voltar='Volver al sitio', assinatura='Libros para leer, tocar y escuchar.',
+ 'es': dict(cadernos='Cuadernos de la Obra (PDF)', cadernos_txt='El Cuaderno de la Obra de cada álbum, con la historia, las letras y las fichas de las pistas, para leer y citar. En el sitio, las obras que tienen libro llevan directo al libro interactivo.', cad_pdf='Cuaderno de la Obra (PDF)', imprensa='Prensa', press_title='Prensa · Lidomar', voltar='Volver al sitio', assinatura='Libros para leer, tocar y escuchar.',
    intro='Materiales para periodistas, creadores de contenido, editoriales, docentes e instituciones culturales. Todo puede usarse para difundir las obras, con crédito a Lidomar.',
    bio_curta='Biografía breve', bio_completa='Biografía completa', fotos='Fotos oficiales', baixar_foto='Descargar en alta resolución', projeto='El proyecto',
    livros_interativos='Libros interactivos', processo='Cómo se hacen las obras', catalogo='Catálogo', historico='Lanzamientos', materias='En la prensa',
@@ -49,7 +49,7 @@ UI = {
    f_erro='No se pudo enviar ahora. Inténtelo de nuevo en unos momentos o escriba a', f_lgpd='Usamos estos datos solo para responder a su contacto. Se guardan hasta 24 meses y pueden borrarse a pedido. Vea la',
    privacidade='política de privacidad', ou_email='O escriba a', ouvir_site='Escuchar en el sitio', caderno='Cuaderno de la Obra', livro='Libro interactivo', plataformas='En las plataformas',
    lancamento='Lanzamiento', idade='Edad'),
- 'de': dict(imprensa='Presse', press_title='Presse · Lidomar', voltar='Zurück zur Website', assinatura='Bücher zum Lesen, Berühren und Hören.',
+ 'de': dict(cadernos='Werkhefte (PDF)', cadernos_txt='Das Werkheft jedes Albums mit Geschichte, Liedtexten und Titelangaben, zum Lesen und Zitieren. Auf der Website führen Werke mit Buch direkt zum interaktiven Buch.', cad_pdf='Werkheft (PDF)', imprensa='Presse', press_title='Presse · Lidomar', voltar='Zurück zur Website', assinatura='Bücher zum Lesen, Berühren und Hören.',
    intro='Material für Journalistinnen und Journalisten, Content Creator, Verlage, Lehrkräfte und Kulturinstitutionen. Alles darf zur Vorstellung der Werke genutzt werden, mit Nennung von Lidomar.',
    bio_curta='Kurzbiografie', bio_completa='Ausführliche Biografie', fotos='Offizielle Fotos', baixar_foto='In hoher Auflösung herunterladen', projeto='Das Projekt',
    livros_interativos='Interaktive Bücher', processo='Wie die Werke entstehen', catalogo='Katalog', historico='Veröffentlichungen', materias='In der Presse',

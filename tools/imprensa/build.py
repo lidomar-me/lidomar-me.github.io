@@ -20,7 +20,8 @@ LOC = {'pt': 'pt_BR', 'en': 'en_US', 'es': 'es_ES', 'de': 'de_DE'}
 HL = {'pt': 'pt-BR', 'en': 'en', 'es': 'es', 'de': 'de'}
 NOME_L = {'pt': 'Português', 'en': 'English', 'es': 'Español', 'de': 'Deutsch'}
 EMAIL = 'imprensa@lidomar.art'
-VER = re.search(r'site\.css\?v=(\d+)', open('index.html', encoding='utf-8').read()).group(1)
+import hashlib   # versão pelo conteúdo dos estilos e do script da área
+VER = hashlib.md5(b''.join(open(f, 'rb').read() for f in ('site.css', 'imprensa/imprensa.css', 'imprensa/imprensa.js'))).hexdigest()[:10]
 
 def url(lg, obra=None):
     return '/imprensa/' + ('' if lg == 'pt' else lg + '/') + (obra + '/' if obra else '')
@@ -161,6 +162,10 @@ def pagina_inicial(lg):
     pub = [a for a in D['albuns'] if a['status'] == 'publicado' and not a.get('coletanea') and a.get('capa')]
     cat = ''.join(f'<li><a href="/?a={E(a["slug"])}"><img src="/{E(a["capa"])}-320.webp" alt="" width="160" height="160" loading="lazy"><span>{E((a.get("tituloTr") or {}).get(lg) or a["titulo"])}</span></a></li>' for a in pub)
     livs = ''.join(f'<li><a href="{E(l["url"] if l["url"].startswith("/") else "/" + l["url"])}"><img src="{E(l["capa"] if l["capa"].startswith("/") else "/" + l["capa"])}" alt="" width="160" height="160" loading="lazy"><span>{E(l["titulo"])}</span></a></li>' for l in D['livros'])
+    # Cadernos da Obra em PDF: no site ficam só aqui, na área de imprensa
+    nomeArq = lambda a: re.sub(r'[?\\/:*"<>|]', '', a['titulo']).strip() + ' - Caderno da Obra.pdf'
+    cads = ''.join(f'<li><a href="/{E(a["cadPdf"])}" download="{E(nomeArq(a))}"><img src="/{E(a["capa"])}-320.webp" alt="" width="64" height="64" loading="lazy"><span>{E((a.get("tituloTr") or {}).get(lg) or a["titulo"])}</span><small>PDF</small></a></li>'
+                   for a in D['albuns'] if a.get('cadPdf') and a['status'] == 'publicado')
     hist = sorted([(a['lanca'][:10], (a.get('tituloTr') or {}).get(lg) or a['titulo'], '/?a=' + a['slug']) for a in D['albuns'] if a.get('lanca')], reverse=True)
     fmt = lambda d: f'{d[8:10]}/{d[5:7]}/{d[:4]}'
     h += f'''<section class="pr-hero"><div><span class="rot">LIDOMAR PRESS</span><h1 class="pg-tit">{E(U['imprensa'])}</h1><p class="pr-ass">{E(U['assinatura'])}</p><p>{E(U['intro'])}</p>
@@ -173,6 +178,7 @@ def pagina_inicial(lg):
 {secao(U['processo'], P(T.PROCESSO[lg]))}
 {secao(U['bio_completa'], P(T.BIO_COMPLETA[lg]))}
 {secao(U['catalogo'], f'<ul class="pr-cat">{cat}</ul><ul class="pr-cat">{livs}</ul>')}
+{secao(U['cadernos'], f'<p>{E(U["cadernos_txt"])}</p><ul class="pr-cad">{cads}</ul>', 'cadernos')}
 {secao(U['historico'], '<ul class="pr-hist">' + ''.join(f'<li><time datetime="{d}">{fmt(d)}</time><a href="{E(u)}">{E(t)}</a></li>' for d, t, u in hist) + '</ul>')}
 {secao(U['materias'], f'<p class="pr-vazio">{E(U["materias_vazio"])}</p>')}
 {form(lg)}'''
@@ -190,6 +196,8 @@ def pagina_obra(o, lg, imgs):
     h = cabeca(lg, tit, o['curta'][lg], o['og'], url(lg, slug), alts, ld) + topo(lg, alts)
     rel = txt_release(o, lg)
     links = ''.join(f'<a class="btn contorno" href="{E(u)}">{E(U[k])}{" · " + E((BY.get(u.split("=")[-1]) or {}).get("titulo", "")) if k == "ouvir_site" and o.get("album2") else ""}{" · " + E(LV[u.strip("/").split("/")[-1]]["titulo"]) if k == "livro" and len(o["livros"]) > 1 else ""}</a>' for k, u in o['links'])
+    cadl = ''.join(f'<a class="btn contorno" href="/{E(BY[s]["cadPdf"])}" download>{E(U["cad_pdf"])}{" · " + E(BY[s]["titulo"]) if o.get("album2") else ""}</a>' for s in [o['album'], o.get('album2')] if s and BY.get(s, {}).get('cadPdf'))
+    links += cadl
     plat = ''.join(f'<a href="{E(l[1])}" target="_blank" rel="noopener">{E(l[0])}</a>' for l in A['links'])
     fic = {**o['ficha'], 'genero': o['genero'][lg], 'idioma': o['idioma'][lg]}
     ficha = '<dl class="pr-ficha">' + ''.join(f'<dt>{E(U[k])}</dt><dd>{E(v)}</dd>' for k, v in fic.items()) + '</dl>'
