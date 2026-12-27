@@ -145,7 +145,7 @@ for n in range(1, 23):
 ALBUM = {'slug': SLUG, 'titulo': TITULO, 'tituloTr': {'en': 'Eras · ' + trad.SUB[0], 'es': 'Eras · ' + trad.SUB[1], 'de': 'Eras · ' + trad.SUB[2]}, 'coletanea': None, 'num': None, 'numObra': 38, 'ano': '2026', 'status': 'publicado', 'lanca': LANCA, 'destaqueDias': DIAS,
          'desc': DESC_ALBUM, 'compartilhar': COMP, 'links': LINKS, 'capa': 'img/capas/eras', 'qtd': 22,
          'cores': ['#B0622E', '#E9DFD0', '#1C363B', '#0F1F23'], 'rotulo': 'Álbum', 'ordem': 22, 'duracao': 'PT88M58S',
-         'cadPdf': 'cadernos/eras.pdf?v=2', 'folhear': 'cadernos/folhear/eras/', 'genero': 'Folk acústico',
+         'cadPdf': 'cadernos/eras.pdf?v=3', 'folhear': 'cadernos/folhear/eras/', 'genero': 'Folk acústico',
          'seo': {'t': 'Eras · O Que Vai Nascer · álbum de Lidomar',
                  'd': 'Do fogo à força de hoje, 22 canções folk sobre o que morre e o que nasce em cada era. Álbum de Lidomar, com letras e Caderno da Obra.',
                  'g': ['Folk acústico'], 'og': 'img/og/eras.jpg'},
