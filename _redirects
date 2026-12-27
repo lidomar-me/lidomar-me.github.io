@@ -1,2 +1,7 @@
+# Eras · O Que Vai Nascer (livro): chaves para quando o livro entrar nas lojas.
+#  - só o PDF: tire o "#" da 1ª linha, ponha COM_PDF=false em literatura/eras/index.html e apague "pdf" do card em data.js
+#  - o livro inteiro (leitura e PDF): tire o "#" das duas linhas e apague o card de D.livros em data.js
+# /literatura/eras/Eras_O_Que_Vai_Nascer.pdf /#a-eras 302
+# /literatura/eras/* /#a-eras 302
 /admin/ /admin 301
 /admin / 200
