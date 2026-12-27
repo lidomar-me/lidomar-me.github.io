@@ -71,7 +71,7 @@ button.sv{position:fixed;top:0;bottom:0;margin:auto;width:52px;height:52px;borde
 :focus-visible{outline:2px solid #9ccf63;outline-offset:2px}
 
 /* lidomar.art: saída para a Literatura e botões do fim */
-.pe .pe-e{display:flex;gap:14px;align-items:center}.pe .sair{white-space:nowrap}
+.pe{justify-content:center;gap:0}.pe>a:first-child{order:0;margin-right:auto}.pe .ant{order:1}.pe .pn-n{order:2;min-width:3.2em;text-align:center}.pe .pro{order:3}.pe>a[href^="#n"],.pe>a[href="#notas"]{order:4;margin-left:auto}.pe .vp{width:38px;height:34px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:600 20px/1 J,sans-serif;cursor:pointer;padding:0 0 2px}.pe .vp:disabled{opacity:.3;cursor:default}
 .capa .sair{position:absolute;left:12px;top:12px;z-index:2;font:600 14px/1 J,sans-serif;color:#f3e3c6;background:rgba(15,32,36,.72);border:1px solid #c07a45;border-radius:999px;padding:9px 13px;text-shadow:none}
 .fimbt{display:flex;gap:10px;flex-wrap:wrap;margin-top:1em}.fimbt .bt{flex:1 1 9em;margin:0;cursor:pointer;border-width:0 0 3px}
 #aviso{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f2024;color:#f3e3c6;border:1px solid #c07a45;border-radius:10px;padding:10px 14px;font:600 14px J,sans-serif;z-index:30;display:none}
@@ -109,7 +109,7 @@ const verso=el('div','verso'),som=el('div','som');
 const ESC=new Set(['folha','abre','forca','bloco','enigma']);
 function nova(sec,m,k,ancora){
   const c=sec.classList[0],p=el('section','pg '+sec.className+(ESC.has(c)?' esc':''));
-  p.innerHTML=`<nav class="tp"><button type="button" class="toca" data-f="${m}"><img src="img/play.webp" alt=""><span><small>Ouvir</small><b>${TIT[m]}</b></span></button><a class="d" href="${SITE}">lidomar.art ↗</a></nav><div class="bd"></div><nav class="pe"><span class="pe-e"><a class="sair" href="/#literatura" aria-label="Voltar para a Literatura do lidomar.art">‹ Literatura</a><a href="#sumario">Sumário</a></span><span></span><a href="#${k}">Notas</a></nav>`;
+  p.innerHTML=`<nav class="tp"><button type="button" class="toca" data-f="${m}"><img src="img/play.webp" alt=""><span><small>Ouvir</small><b>${TIT[m]}</b></span></button><a class="d" href="${SITE}">lidomar.art ↗</a></nav><div class="bd"></div><nav class="pe"><a href="#sumario">Sumário</a><span class="pn-n"></span><a href="#${k}">Notas</a><button type="button" class="vp ant" aria-label="Página anterior">‹</button><button type="button" class="vp pro" aria-label="Próxima página">›</button></nav>`;
   p.style.display='block';p.style.visibility='hidden';L.append(p);P.push(p);p.bd=p.children[1];p.chave=ancora;return p;
 }
 const cheio=p=>p.bd.scrollHeight>p.bd.clientHeight+1;
@@ -153,7 +153,7 @@ async function montar(){
   let i=P.findIndex(p=>p.chave===(chave||guarda.ler('pagina')));cur=i<0?Math.min(P.length-1,Math.round(frac*P.length)):i;mostra();som2();window.pronto=true;
 }
 function mostra(){P.forEach((p,i)=>{p.classList.toggle('on',i===cur);p.style.transform='';p.style.zIndex=''});verso.style.display='none';som.style.opacity=0;guarda.por('pagina',P[cur].chave);for(let q=cur;q<cur+4&&P[q];q++)P[q].querySelectorAll('img[loading]').forEach(x=>x.loading='eager');som2();
-  document.getElementById('ant').disabled=!cur;document.getElementById('pro').disabled=cur==P.length-1}
+  document.getElementById('ant').disabled=!cur;document.getElementById('pro').disabled=cur==P.length-1;const pe=P[cur].querySelector?.('.pe');if(pe){pe.querySelector('.ant').disabled=!cur;pe.querySelector('.pro').disabled=cur==P.length-1}}
 // a folha que gira: a = 0 (deitada) ate 1 (virada)
 let folha=null,baixo=null;
 function prepara(d,alvo){const j=alvo??cur+d;if(j<0||j>=P.length||j===cur)return false;
@@ -191,7 +191,7 @@ function aperta(b){const topo=b.classList.contains('toca');if(faixa&&!mus.paused
 for(const e of ['play','pause','ended'])mus.addEventListener(e,()=>som2());
 mus.addEventListener('timeupdate',()=>passo());
 L.addEventListener('dragstart',e=>e.preventDefault());
-L.addEventListener('click',e=>{if(L.dataset.mov){e.preventDefault();return}const br=e.target.closest('.ref,.toca');if(br){aperta(br);return}if(e.target.closest('[data-compartilhar]')){compartilha();return}if(e.target.closest('a.sair,a.pdf'))return;const a=e.target.closest('a');
+L.addEventListener('click',e=>{if(L.dataset.mov){e.preventDefault();return}const vp=e.target.closest('.vp');if(vp){vai(vp.classList.contains('pro')?1:-1);return}const br=e.target.closest('.ref,.toca');if(br){aperta(br);return}if(e.target.closest('[data-compartilhar]')){compartilha();return}if(e.target.closest('a.sair,a.pdf'))return;const a=e.target.closest('a');
   if(a){const h=a.getAttribute('href');if(h[0]=='#'){e.preventDefault();ir(ids[h.slice(1)])}else{a.target='_blank';a.rel='noopener'}return}
   if(e.target.closest('textarea'))return;const x=(e.clientX-L.getBoundingClientRect().left)/W;if(x>.72||!cur)vai(1);else if(x<.28)vai(-1)});
 document.getElementById('ant').onclick=()=>vai(-1);document.getElementById('pro').onclick=()=>vai(1);
