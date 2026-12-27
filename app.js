@@ -96,14 +96,10 @@ const linkA = a => a.slug === 'parabolas' ? '#parabolas' : '#a-' + a.slug;
 const CADS = D.cadernos || {};
 // botão de baixar o Caderno da Obra em PDF (campo cadPdf do álbum)
 const shufBtn = (attr, rot) => `<button class="ic-btn shuf-metal" ${attr} aria-label="${rot || 'Tocar em ordem aleatória'}" title="${rot || 'Tocar em ordem aleatória'}"><img src="img/shuffle-metal.webp" alt="" width="40" height="27"></button>`;
-// Os PDFs dos Cadernos da Obra ficam só na área de imprensa (decisão de 27/12/2026).
-// Na música, no lugar do PDF: o link do livro da obra, quando existir (campo "album" do livro em data.js —
-// cada livro novo publicado com esse campo ganha o link sozinho).
-const livroDe = a => a && ((window.LIDO && window.LIDO.livros) || []).find(l => l.album === a.slug);
-const cadPdfBtn = a => { const l = livroDe(a); if (!l) return '';
-  const u = l.url.startsWith('/') ? l.url : '/' + l.url;
-  return `<a class="alb-flip alb-livro" href="${esc(u)}" title="${esc(l.titulo)}">${icon('book')}<span>Ler o livro</span></a>`; };
-const cadPdfBtnVelho = a => cadPdfBtn(a);
+// Os PDFs dos Cadernos da Obra ficam só na área de imprensa (decisão de 27/12/2026): na música não há mais botão de PDF.
+// O link "Ler o livro" do álbum vem de livroDe(slug) (campo "album" do livro em data.js): cada livro novo ganha o link sozinho.
+const cadPdfBtn = () => '';
+const cadPdfBtnVelho = () => '';
 const cadBase = a => a && a.slug === 'parabolas' ? 'parabolas' : (Object.keys(CADS).find(k => CADS[k].slug === (a && a.slug)) || null);
 const linkT = t => cadBase(t.a) ? '#' + cadBase(t.a) + '-' + nn(t.n) : linkA(t.a);
 const cores = a => a && a.cores ? `--capa-cor:light-dark(${a.cores[0]},${a.cores[2]});--capa-meio:light-dark(${a.cores[1]},${a.cores[3]})` : '';
@@ -334,7 +330,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612270928', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612270935', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -474,9 +470,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612270928').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612270935').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612270928'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612270935'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -3377,7 +3373,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612270928');
+    const w = new Worker('mp3w.js?v=202612270935');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3664,7 +3660,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612270928' }).src.replace(/app\.js/, 'mp3s.js?v=202612270928'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612270935' }).src.replace(/app\.js/, 'mp3s.js?v=202612270935'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
