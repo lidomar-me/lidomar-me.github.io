@@ -97,6 +97,8 @@ const CADS = D.cadernos || {};
 // botão de baixar o Caderno da Obra em PDF (campo cadPdf do álbum)
 const shufBtn = (attr, rot) => `<button class="ic-btn shuf-metal" ${attr} aria-label="${rot || 'Tocar em ordem aleatória'}" title="${rot || 'Tocar em ordem aleatória'}"><img src="img/shuffle-metal.webp" alt="" width="40" height="27"></button>`;
 // Os PDFs dos Cadernos da Obra ficam só na área de imprensa (decisão de 27/12/2026): na música não há mais botão de PDF.
+// Álbum com livro publicado: some o "Folhear o Caderno da Obra" (o caderno fica só na área de imprensa) e fica o "Ler o livro".
+const temLivro = (slug, a) => !!(livroDe(slug) || (a && a.livroDe && livroDe(a.livroDe)));
 // O link "Ler o livro" do álbum vem de livroDe(slug) (campo "album" do livro em data.js): cada livro novo ganha o link sozinho.
 const cadPdfBtn = () => '';
 const cadPdfBtnVelho = () => '';
@@ -330,7 +332,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612270935', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612270957', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -470,9 +472,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612270935').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612270957').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612270935'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612270957'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1712,7 +1714,7 @@ function albumPg(slug) {
     ${seloLanc(a)}
     ${!ok && ids.length ? `<p class="alb-antes">${ids.length} faixa${ids.length === 1 ? '' : 's'} já para ouvir, antes do lançamento</p>` : ''}
     ${tem ? ctlLinha('a:' + slug, metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')) : ''}
-    ${ok || a.folhear ? `<div class="alb-cad-linha">${ok ? offBtn('a:' + slug) : ''}${a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear<i class="fx"> o Caderno da Obra</i></span></button>` : cadBase(a) ? `<a class="alb-flip" href="#${cadBase(a)}">${icon('book')}<span>Caderno da Obra</span></a>` : ''}${cadPdfBtn(a)}</div>` : ''}
+    ${ok || (a.folhear && !temLivro(slug, a)) ? `<div class="alb-cad-linha">${ok ? offBtn('a:' + slug) : ''}${temLivro(slug, a) ? '' : a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear<i class="fx"> o Caderno da Obra</i></span></button>` : cadBase(a) ? `<a class="alb-flip" href="#${cadBase(a)}">${icon('book')}<span>Caderno da Obra</span></a>` : ''}${cadPdfBtn(a)}</div>` : ''}
     ${livroDe(slug) ? `<a class="alb-livro" href="${esc(livroDe(slug).url)}">${icon('book')}<span>Ler o livro</span></a>` : a.livroDe && livroDe(a.livroDe) ? `<a class="alb-livro" href="${esc(livroDe(a.livroDe).url)}">${icon('book')}<span>Ler o livro (em português)</span></a>` : ''}
    </div></div>
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
@@ -2049,7 +2051,7 @@ function cxCapa(C) {
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
     <p class="alb-linha">${ok ? (A.single != null ? 'Single' : 'Álbum') + ' · ' + (A.ano || '') : 'Em breve'} · ${A.faixas.length} ${A.faixas.length === 1 ? 'faixa' : 'faixas'} · Caderno da Obra</p>${seloLanc(A)}
     ${ok ? ctlLinha('a:' + C.slug, metal(68, `data-play-album="${C.slug}"`, 'Tocar o álbum')) : ''}
-    <div class="alb-cad-linha dupla">${ok ? offBtn('a:' + C.slug) : ''}${A.folhear ? `<button class="alb-flip" data-folhear="${C.slug}">${icon('book')}<span>Folhear</span></button>` : ''}${cadPdfBtn(A)}</div>
+    <div class="alb-cad-linha dupla">${ok ? offBtn('a:' + C.slug) : ''}${A.folhear && !temLivro(C.slug, A) ? `<button class="alb-flip" data-folhear="${C.slug}">${icon('book')}<span>Folhear</span></button>` : ''}${cadPdfBtn(A)}</div>
    </div></div>
    ${A.desc ? `<p class="alb-desc">${esc(trC(A.desc)).replace(/\n\s*\n/g, '<br><br>')}</p>` : ''}${notaLanc(A)}${avisoPrevia(A)}
    <ol class="lista">${rows}</ol>
@@ -3373,7 +3375,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612270935');
+    const w = new Worker('mp3w.js?v=202612270957');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3660,7 +3662,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612270935' }).src.replace(/app\.js/, 'mp3s.js?v=202612270935'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612270957' }).src.replace(/app\.js/, 'mp3s.js?v=202612270957'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
