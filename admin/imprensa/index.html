@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Imprensa · mensagens</title>
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/imprensa/imprensa.css">
+<style>
+.msg{border:1px solid var(--bordas);border-radius:14px;padding:14px 16px;margin:12px 0;background:var(--painel)}
+.msg header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;font:600 13px var(--ui);color:var(--texto2)}
+.msg h3{margin:6px 0;font:600 19px/1.3 var(--serif);color:var(--tinta)}
+.msg p{white-space:pre-wrap;margin:8px 0}
+.msg .ac{display:flex;gap:8px;flex-wrap:wrap}.msg .ac button{height:34px;padding:0 12px;font-size:13px}
+.msg[data-s=nova]{border-color:var(--destaque)}
+.st{font:800 11px var(--ui);letter-spacing:.1em;text-transform:uppercase}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+</style>
+</head>
+<body class="pr">
+<header class="pr-topo"><a class="assin" href="/admin"><span class="orn"></span>LIDOMAR<span class="orn"></span></a><a class="btn contorno pr-volta" href="/api/admin/imprensa?csv=1">Exportar CSV</a></header>
+<main class="pr-main"><span class="rot">LIDOMAR PRESS</span><h1 class="pg-tit">Mensagens da imprensa</h1>
+<div class="filtros" id="filtros"></div><div id="lista">Carregando…</div></main>
+<script>
+const MOT = ['Entrevista','Material jornalístico','Exemplar para resenha','Divulgação editorial','Parceria comercial','Publicação e distribuição','Tradução e licenciamento','Projeto educacional','Evento ou palestra','Outros'];
+let todas = [], filtro = 'abertas';
+const E = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function carrega() {
+  const r = await fetch('/api/admin/imprensa', { credentials: 'include' });
+  if (!r.ok) { document.getElementById('lista').textContent = r.status === 401 ? 'Entre pelo painel /admin para ver as mensagens.' : 'Erro ao carregar.'; return; }
+  todas = await r.json(); mostra();
+}
+function mostra() {
+  const fs = { abertas: m => m.status === 'nova' || m.status === 'lida', todas: () => true, respondida: m => m.status === 'respondida', arquivada: m => m.status === 'arquivada' };
+  document.getElementById('filtros').innerHTML = Object.keys(fs).map(k => `<button class="btn ${k === filtro ? 'cheio' : 'contorno'}" data-f="${k}">${k} (${todas.filter(fs[k]).length})</button>`).join('');
+  const l = todas.filter(fs[filtro]);
+  document.getElementById('lista').innerHTML = l.length ? l.map(m => `<article class="msg" data-s="${E(m.status)}" data-id="${E(m.id)}">
+<header><span class="st">${E(m.status)}</span><time>${new Date(m.quando).toLocaleString('pt-BR')}</time><span>${E(MOT[+m.motivo] || m.motivo)}</span><span>${E(m.obra || 'geral')}</span><span>${E(m.lg)}</span></header>
+<h3>${E(m.assunto)}</h3><div>${E(m.nome)} · ${E(m.veiculo)} · ${E(m.pais)}${m.paisIp ? ' (' + E(m.paisIp) + ')' : ''}<br><a href="mailto:${E(m.email)}?subject=${encodeURIComponent('Re: ' + m.assunto)}">${E(m.email)}</a>${m.tel ? ' · ' + E(m.tel) : ''}</div>
+<p>${E(m.msg)}</p><div class="ac">${['lida', 'respondida', 'arquivada'].map(s => `<button class="btn contorno" data-s="${s}">${s}</button>`).join('')}<button class="btn contorno" data-del>apagar</button></div></article>`).join('') : '<p>Nenhuma mensagem.</p>';
+}
+document.addEventListener('click', async e => {
+  const f = e.target.closest('[data-f]'); if (f) { filtro = f.dataset.f; return mostra(); }
+  const a = e.target.closest('.msg'); if (!a) return;
+  const id = a.dataset.id;
+  const d = e.target.closest('[data-del]');
+  if (d && !d.dataset.ok) { d.dataset.ok = 1; d.textContent = 'confirmar apagar'; return; }
+  if (d) { await fetch('/api/admin/imprensa?id=' + encodeURIComponent(id), { method: 'DELETE', credentials: 'include' }); todas = todas.filter(m => m.id !== id); return mostra(); }
+  const s = e.target.closest('button[data-s]'); if (!s) return;
+  await fetch('/api/admin/imprensa', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, status: s.dataset.s }) });
+  todas.find(m => m.id === id).status = s.dataset.s; mostra();
+});
+carrega();
+</script>
+</body></html>
