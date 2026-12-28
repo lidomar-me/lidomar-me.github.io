@@ -1,5 +1,9 @@
 """LIDOMAR PRESS · textos da área de imprensa em pt, en, es e de (24/12/2026).
 Regras: Eras não revela a resposta do enigma nem nomeia a força de hoje (sem falar de IA na página do Eras).
+Eras (28/12/2026): à imprensa, só o Caderno da Obra em PDF (cadernos/eras.pdf); o eras-caderno-da-obra.md é de uso interno.
+Os "Cuidados (não publicar)" do .md valem para imprensa, SEO, cartões e textos de compartilhar, em todos os idiomas:
+não revelar a resposta do enigma nem explicar as três letras em brasa (faixas 1, 13 e 22); não nomear a força de hoje (19 a 21);
+não explicar a brasa na testa das imagens 01, 13 e 22 nem o rosto de espelho da 22; não explicar os brancos de propósito nas faixas 19 a 21.
 A transparência sobre o uso de ferramentas fica na página institucional."""
 L = ['pt', 'en', 'es', 'de']
 
@@ -123,7 +127,7 @@ PROCESSO = {
 OBRAS = [
  {'slug': 'eras', 'album': 'eras', 'livros': [], 'capa': 'img/capas/eras-1200.webp', 'og': 'img/og/eras.jpg',
   'imgs': ['img/faixas/eras-02-1200.webp', 'img/faixas/eras-04-1200.webp', 'img/faixas/eras-09-1200.webp', 'img/faixas/eras-13-1200.webp', 'img/faixas/eras-17-1200.webp', 'img/faixas/eras-18-1200.webp'],
-  'links': [('ouvir_site', '/?a=eras'), ('caderno', '/#eras')],
+  'links': [('ouvir_site', '/?a=eras')],   # Caderno da Obra: à imprensa, só o PDF (o .md é de uso interno)
   'ficha': {'ano': '2026', 'faixas': '22', 'duracao': '88 min 58 s', 'lancamento': '23/12/2026'},
   'genero': {'pt': 'Folk acústico', 'en': 'Acoustic folk', 'es': 'Folk acústico', 'de': 'Akustik-Folk'},
   'idioma': {'pt': 'Português do Brasil', 'en': 'Brazilian Portuguese', 'es': 'Portugués de Brasil', 'de': 'Brasilianisches Portugiesisch'},
