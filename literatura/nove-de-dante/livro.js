@@ -8,7 +8,12 @@
 document.body.classList.remove('sem-js');
 const D = window.NOVE;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const K = 'nove-de-dante-';
+const K = D.k || 'nove-de-dante-';
+// edição em inglês (/en/): textos de interface em D.ui; os caminhos relativos sobem um nível (D.base)
+const U = Object.assign({ sumario: 'Sumário', fxPagina: 'Ouvir a faixa desta parte da noite', naoSite: 'Esta faixa ainda não está no site.', pausada: 'pausada', carregando: 'carregando…', naoCarregou: 'a faixa não carregou. Toque de novo.', fechaFx: 'Fechar a faixa', volta: 'Voltar à leitura', pagina: 'página', cont: n => `Continuar na ${D.ordinal[n - 1].toLowerCase()} noite`, noite: n => `${D.ordinal[n - 1]} noite`, material: 'Material', vermelho: 'O vermelho', lerNoite: 'Ler a noite ›', tit: 'Nove de Dante · Lidomar', url: 'https://lidomar.art/literatura/nove-de-dante/' }, D.ui || {});
+if (typeof U.cont === 'string') { const c = U.cont; U.cont = n => c.replace('%s', D.ordinalCont[n - 1]); }
+if (typeof U.noite === 'string') { const c = U.noite; U.noite = n => c.replace('%s', D.ordinal[n - 1]); }
+const B = D.base || '';
 const lerJ = (k, d) => { try { const v = localStorage.getItem(K + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const gravar = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} };
 const MOV = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,8 +55,8 @@ function novaTela(lp, extra) {
   pg.className = 'pg p-' + lp.parte + (lp.parte === 'capa' ? ' sem-rod' : '') + (extra ? ' ' + extra : '');
   pg.dataset.lp = lp.id;
   const pc = document.createElement('div'); pc.className = 'pc'; pg.appendChild(pc);
-  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', `<div class="rod"><button type="button" data-ir="sumario">☰ Sumário</button><span class="n"></span>`
-    + `<button type="button" data-rod-faixa${lp.faixa ? '' : ' hidden'} aria-label="Ouvir a faixa desta parte da noite">▶</button></div>`);
+  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', `<div class="rod"><button type="button" data-ir="sumario">☰ ${U.sumario}</button><span class="n"></span>`
+    + `<button type="button" data-rod-faixa${lp.faixa ? '' : ' hidden'} aria-label="${U.fxPagina}">▶</button></div>`);
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
@@ -212,14 +217,14 @@ function chegou(i, inicio) {
 /* ---------------- faixas: tocam dentro do livro, numa barra abaixo da página ---------------- */
 const faixaAu = new Audio(); faixaAu.preload = 'none'; let faixaN = null, voltaPara = null;
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-const SEM_REDE = { pt: 'Disponível com internet', en: 'Available with internet', es: 'Disponible con internet', de: 'Mit Internet verfügbar' }[(() => { try { return localStorage.getItem('lido.lang') || 'pt'; } catch (e) { return 'pt'; } })()] || 'Disponível com internet';
+const SEM_REDE = { pt: 'Disponível com internet', en: 'Available with internet', es: 'Disponible con internet', de: 'Mit Internet verfügbar' }[(D.lang || (() => { try { return localStorage.getItem('lido.lang') || 'pt'; } catch (e) { return 'pt'; } })())] || 'Disponível com internet';
 const FAIXAS_OFF = new Set();
 if ('caches' in window) caches.open('lido-off').then(c => c.keys()).then(ks => ks.forEach(k => { const m = new URL(k.url).pathname.match(/^\/audio\/f\/nove-de-dante-(\d\d)\.mp3$/); if (m) FAIXAS_OFF.add(m[1]); })).catch(() => {});
 const mmss = x => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '';
-const tempo = () => faixaAu.duration ? `${mmss(faixaAu.currentTime)} / ${mmss(faixaAu.duration)}` : (faixaAu.paused ? 'pausada' : 'carregando…');
+const tempo = () => faixaAu.duration ? `${mmss(faixaAu.currentTime)} / ${mmss(faixaAu.duration)}` : (faixaAu.paused ? U.pausada : U.carregando);
 function tocaFaixa(nn) {
   // no link de prévia (?previa=1), as faixas que já estão no site tocam antes do lançamento
-  if (!liberado() && !(PREVIA && D.faixas[nn].audio)) { legenda(PREVIA ? 'Esta faixa ainda não está no site.' : `Esta faixa chega ${dataLanca}.`, 2800); return; }
+  if (!liberado() && !(PREVIA && D.faixas[nn].audio)) { legenda(PREVIA ? U.naoSite : `Esta faixa chega ${dataLanca}.`, 2800); return; }
   if (faixaN === nn && !faixaAu.paused) { faixaAu.pause(); barra(); return; }
   if (faixaN !== nn) {
     const arq = '/audio/f/nove-de-dante-' + nn + '.mp3', baixada = FAIXAS_OFF.has(nn) && navigator.serviceWorker && navigator.serviceWorker.controller;
@@ -236,21 +241,21 @@ faixaAu.addEventListener('timeupdate', () => { const t = $('#faixa-t'); if (t) t
 ['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, () => { const bt = $('#bt-faixa'); if (bt) { $('.pi', bt).textContent = faixaAu.paused ? '▶' : '❚❚'; bt.setAttribute('aria-pressed', !faixaAu.paused); } }));
 faixaAu.addEventListener('ended', fechaFaixa);
 faixaAu.addEventListener('error', () => { if (!faixaN || !faixaAu.src) return; const nn = faixaN; fechaFaixa();
-  legenda(navigator.onLine ? `37.${nn} ${D.faixas[nn].t}: a faixa não carregou. Toque de novo.` : SEM_REDE, 3200); });
+  legenda(navigator.onLine ? `37.${nn} ${D.faixas[nn].t}${': ' + U.naoCarregou}` : SEM_REDE, 3200); });
 
 function barra() {
   const b = $('#barra');
   if (faixaN) {
     const on = !faixaAu.paused;
-    b.innerHTML = `<button class="pill" type="button" id="bt-faixa" aria-pressed="${on}"><i class="pi" aria-hidden="true">${on ? '❚❚' : '▶'}</i><span>37.${faixaN} ${D.faixas[faixaN].t}<small id="faixa-t">${tempo()}</small></span></button><button class="nav fx-x" type="button" id="bt-faixa-x" aria-label="Fechar a faixa">✕</button>`;
+    b.innerHTML = `<button class="pill" type="button" id="bt-faixa" aria-pressed="${on}"><i class="pi" aria-hidden="true">${on ? '❚❚' : '▶'}</i><span>37.${faixaN} ${D.faixas[faixaN].t}<small id="faixa-t">${tempo()}</small></span></button><button class="nav fx-x" type="button" id="bt-faixa-x" aria-label="${U.fechaFx}">✕</button>`;
     $('#bt-faixa').onclick = () => tocaFaixa(faixaN); $('#bt-faixa-x').onclick = fechaFaixa; return;
   }
   if (voltaPara != null) {
-    b.innerHTML = `<button class="pill" type="button" id="bt-volta"><i class="pi" aria-hidden="true">↩</i><span>Voltar à leitura<small>página ${voltaPara + 1}</small></span></button>`;
+    b.innerHTML = `<button class="pill" type="button" id="bt-volta"><i class="pi" aria-hidden="true">↩</i><span>${U.volta}<small>${U.pagina} ${voltaPara + 1}</small></span></button>`;
     $('#bt-volta').onclick = () => { const v = voltaPara; voltaPara = null; irTela(v); barra(); }; return;
   }
   if (continuar) {
-    b.innerHTML = `<button class="pill" type="button" id="bt-cont"><i class="pi" aria-hidden="true">☾</i><span>Continuar na ${D.ordinal[continuar - 1].toLowerCase()} noite</span></button>`;
+    b.innerHTML = `<button class="pill" type="button" id="bt-cont"><i class="pi" aria-hidden="true">☾</i><span>${U.cont(continuar)}</span></button>`;
     $('#bt-cont').onclick = () => { const n = continuar; continuar = null; irLp('noite-' + n); barra(); }; return;
   }
   b.innerHTML = '';
@@ -265,8 +270,8 @@ tc.addEventListener('click', e => { if (e.target === tc || e.target.tagName === 
 function fichaPainel(k) {
   const p = D.ret[k]; if (!p) return;
   const f = p.f, ft = D.faixas[f];
-  telaCheia('img/' + p.img + '.webp', p.alt, `<h3>${D.ordinal[p.n - 1]} noite · ${p.parte}</h3><p>${D.noites[p.n]}. Material: ${p.mat}. O vermelho: ${p.verm}.</p>`
-    + `<p class="tcb"><button class="pill" type="button" data-faixa="${f}"><i class="pi" aria-hidden="true">▶</i><span>37.${f} ${ft.t}</span></button><button class="pill suave" type="button" data-ir-tc="noite-${p.n}"><span>Ler a noite ›</span></button></p>`);
+  telaCheia(B + 'img/' + p.img + '.webp', p.alt, `<h3>${U.noite(p.n)} · ${p.parte}</h3><p>${D.noites[p.n]}. ${U.material}: ${p.mat}. ${U.vermelho}: ${p.verm}.</p>`
+    + `<p class="tcb"><button class="pill" type="button" data-faixa="${f}"><i class="pi" aria-hidden="true">▶</i><span>37.${f} ${ft.t}</span></button><button class="pill suave" type="button" data-ir-tc="noite-${p.n}"><span>${U.lerNoite}</span></button></p>`);
 }
 
 /* ---------------- toques: botões não viram a página ---------------- */
@@ -313,7 +318,7 @@ addEventListener('hashchange', () => { const h = decodeURIComponent(location.has
 
 /* ---------------- compartilhar ---------------- */
 async function compartilha() {
-  const SH = { title: 'Nove de Dante · Lidomar', text: D.compartilhar, url: 'https://lidomar.art/literatura/nove-de-dante/' };
+  const SH = { title: U.tit, text: D.compartilhar, url: U.url };
   try { if (navigator.share) { await navigator.share(SH); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const t = SH.text + ' ' + SH.url; try { await navigator.clipboard.writeText(t); } catch (e) {} window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
 }
@@ -321,7 +326,7 @@ async function compartilha() {
 /* ---------------- Ler sem internet ---------------- */
 (function lerSemInternet() {
   const LO = window.LerOffline, SLUG = 'nove-de-dante'; if (!LO) return;
-  let g = 'pt'; try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
+  let g = D.lang || 'pt'; if (!D.lang) try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
   const T = { pt: ['Ler sem internet', 'Disponível sem internet', 'Remover do aparelho', 'Baixando', 'Livro guardado neste aparelho', 'Livro removido do aparelho', 'Não foi possível guardar o livro agora. Tente de novo com internet.', 'O livro tem %s. Baixar usando dados móveis?', 'Para o livro ficar guardado, adicione o lidomar.art à Tela de Início: Compartilhar → Adicionar à Tela de Início.'],
     en: ['Read offline', 'Available offline', 'Remove from device', 'Downloading', 'Book saved on this device', 'Book removed from device', 'Could not save the book now. Try again with internet.', 'The book is %s. Download using mobile data?', 'To keep the book saved, add lidomar.art to your Home Screen: Share → Add to Home Screen.'],
     es: ['Leer sin conexión', 'Disponible sin conexión', 'Quitar del dispositivo', 'Descargando', 'Libro guardado en este dispositivo', 'Libro quitado del dispositivo', 'No se pudo guardar el libro ahora. Inténtalo de nuevo con internet.', 'El libro ocupa %s. ¿Descargar con datos móviles?', 'Para que el libro quede guardado, agrega lidomar.art a la pantalla de inicio: Compartir → Agregar a inicio.'],

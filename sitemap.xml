@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://lidomar.art/</loc>
     <lastmod>2026-12-14</lastmod>
@@ -182,7 +182,17 @@
   </url>
   <url>
     <loc>https://lidomar.art/literatura/nove-de-dante/</loc>
-    <lastmod>2026-12-17</lastmod>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lidomar.art/literatura/nove-de-dante/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lidomar.art/literatura/nove-de-dante/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lidomar.art/literatura/nove-de-dante/en/"/>
+  </url>
+  <url>
+    <loc>https://lidomar.art/literatura/nove-de-dante/en/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lidomar.art/literatura/nove-de-dante/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lidomar.art/literatura/nove-de-dante/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lidomar.art/literatura/nove-de-dante/en/"/>
   </url>
   <url>
     <loc>https://lidomar.art/literatura/banquete-das-respostas/</loc>

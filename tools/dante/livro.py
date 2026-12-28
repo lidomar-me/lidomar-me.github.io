@@ -16,6 +16,8 @@ TXT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/ndd/txt'
 PASTA = os.path.join(RAIZ, 'literatura', 'nove-de-dante')
 SITE = 'https://lidomar.art'
 PDF = 'Nove_de_Dante.pdf?v=3'   # v=3 (19/12/2026): pacote consolidado, 37.09 com 5:14
+PDF_EN = 'Dantes_Nine.pdf?v=1'   # edição em inglês (27/12/2026): /en/, gerada por livro_en.py
+from livro_idioma import BOTAO, SCRIPT, HEAD as IDIOMA
 md = lambda n: open(os.path.join(TXT, f'nove-de-dante-{n}.md'), encoding='utf-8').read()
 
 s = open(os.path.join(RAIZ, 'data.js'), encoding='utf-8').read()
@@ -261,6 +263,7 @@ LD = {'@context': 'https://schema.org', '@type': 'Book', '@id': U + '#livro', 'n
       'numberOfPages': 94, 'image': U + 'img/capa-com-titulo.webp', 'url': U,
       'isBasedOn': {'@type': 'MusicAlbum', 'name': '9 de Dante', 'byArtist': {'@type': 'Person', 'name': 'Lidomar'}, 'url': SITE + '/?a=nove-de-dante'},
       'workExample': {'@type': 'Book', 'bookFormat': 'https://schema.org/EBook', 'encodingFormat': 'application/pdf', 'inLanguage': 'pt-BR', 'url': U + 'Nove_de_Dante.pdf'},
+      'workTranslation': {'@type': 'Book', 'name': "Dante's Nine", 'inLanguage': 'en', 'url': U + 'en/'},
       'hasPart': [{'@type': 'Chapter', 'position': n, 'name': f'{ORDINAL[n - 1]} noite · {NOITES[n]}', 'url': f'{U}#noite-{n}'} for n in range(1, 10)]}
 # retábulo: galeria com os 27 painéis (selo "Licenciável" na busca de imagens)
 GAL = {'@context': 'https://schema.org', '@type': 'ImageGallery', '@id': U + '#retabulo', 'name': 'O Retábulo · Nove de Dante', 'url': U + '#retabulo',
@@ -277,6 +280,7 @@ HEAD = f'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{IDIOMA("pt")}
 <title>{TIT}</title>
 <meta name="description" content="{DESC}">
 <meta name="author" content="Lidomar">
@@ -287,9 +291,13 @@ HEAD = f'''<!doctype html>
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="alternate" type="application/pdf" href="{U}Nove_de_Dante.pdf" title="Nove de Dante (PDF)">
 <link rel="canonical" href="{U}">
+<link rel="alternate" hreflang="pt-BR" href="{U}">
+<link rel="alternate" hreflang="en" href="{U}en/">
+<link rel="alternate" hreflang="x-default" href="{U}en/">
 <link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
 <meta property="og:type" content="book">
 <meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:site_name" content="Lidomar">
 <meta property="og:title" content="Nove de Dante · romance de Lidomar">
 <meta property="og:description" content="Ravena, 1321. Nas nove últimas noites de Dante, a memória desce pela vida e a febre sobe pelo poema, até uma menina de vestido vermelho.">
@@ -321,6 +329,7 @@ HEAD = f'''<!doctype html>
 <header id="topo">
  <a class="chip sair" id="sair" href="/#literatura" aria-label="Voltar para a Literatura">‹ Literatura</a>
  <span class="topo-t">Nove de Dante</span>
+ {BOTAO("pt")}
  <a class="chip" id="bt-site" href="/#a-nove-de-dante" aria-label="Ler no site: o álbum 9 de Dante">↗ lidomar.art</a>
 </header>
 <div id="palco"><div id="livro"></div></div>
@@ -337,6 +346,7 @@ TAIL = f'''</main>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v=VOFF"></script>
 <script src="livro.js?v=VJS"></script>
+{SCRIPT("pt")}
 </body>
 </html>
 '''
@@ -354,11 +364,13 @@ open(os.path.join(PASTA, 'index.html'), 'w', encoding='utf-8').write(page)
 # ---------------- vitrine (D.livros, no topo) ----------------
 LIV = {'slug': 'nove-de-dante', 'album': 'nove-de-dante', 'titulo': 'Nove de Dante', 'sub': 'romance', 'url': URL, 'capa': URL + 'capa-card.webp',
        'desc': 'Ravena, 1321. Nas nove últimas noites de Dante, a memória desce pela vida e a febre sobe pelo poema, até o primeiro olhar. Romance ilustrado e sonoro.',
-       'compartilhar': LIVRO['compartilhar'], 'pdf': {'pt': URL + PDF}, 'offline': True, 'soPt': True,
+       'compartilhar': LIVRO['compartilhar'], 'pdf': {'pt': URL + PDF, 'en': URL + PDF_EN}, 'offline': True,
+       'edicoes': {'en': {'url': URL + 'en/', 'capa': URL + 'capa-card-en.webp'}},
        'lanca': ALB['lanca'], 'selo': 'Presente de Natal · 25/12'}
 s = open(os.path.join(RAIZ, 'data.js'), encoding='utf-8').read()
 D = json.loads(s[s.index('=') + 1:s.rstrip().rindex(';')])
-D['livros'] = [LIV] + [l for l in D['livros'] if l['slug'] != 'nove-de-dante']
+pos = next((k for k, l in enumerate(D['livros']) if l['slug'] == 'nove-de-dante'), 0)   # mantém o lugar na vitrine
+D['livros'] = [l for l in D['livros'] if l['slug'] != 'nove-de-dante']; D['livros'].insert(pos, LIV)
 open(os.path.join(RAIZ, 'data.js'), 'w', encoding='utf-8').write(s[:s.index('=') + 1] + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(f'ok: {len(LPS)} páginas lógicas, {len(page) // 1024} KB de HTML; áudio pronto: {PRONTO}; publicado: {PUBLICADO}')
 

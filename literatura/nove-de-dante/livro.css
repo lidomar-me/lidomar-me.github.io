@@ -206,3 +206,9 @@ a{color:var(--ouro)}
 /* parágrafo cortado entre telas: a continuação não recua nem ganha espaço em cima */
 .pc .corte-a{margin-bottom:0}.pc .corte-z{margin-top:0;text-indent:0}
 .pc li.corte-z{list-style:none}.pc .corte-z>li.corte-z:first-child{list-style:none}
+/* PT · EN: as duas edições */
+.chip.lg{padding:6px 10px;gap:4px;font:13px var(--cin);letter-spacing:.1em;cursor:default}
+.chip.lg a{color:var(--det);text-decoration:none;padding:4px 3px}
+.chip.lg a[aria-current]{color:var(--creme);border-bottom:1px solid currentColor}
+.chip.lg span{opacity:.5}
+#topo .topo-t{flex:1;text-align:center}

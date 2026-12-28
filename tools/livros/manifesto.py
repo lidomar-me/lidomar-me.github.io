@@ -27,15 +27,19 @@ def manifesto(slug):
     arq = []
     def poe(url, caminho):
         arq.append({'u': url, 'h': resumo(caminho), 'b': os.path.getsize(caminho)})
-    # a página (pelo endereço da pasta) e o que ela pede com ?v=
-    poe(base, os.path.join(pasta, 'index.html'))
-    for ref in re.findall(r'(?:src|href)="([^"#]+\?v=[^"]+)"', html):
-        u = ref if ref.startswith('/') else base + ref
-        caminho = os.path.join(RAIZ, u.split('?')[0].lstrip('/'))
-        if os.path.isfile(caminho) and not caminho.lower().endswith('.pdf') and u not in {a['u'] for a in arq}:
-            poe(u, caminho)
-    for ref in re.findall(r'<script src="(/vendor/[^"?]+)"', html):
-        poe(ref, os.path.join(RAIZ, ref.lstrip('/')))
+    # a página (pelo endereço da pasta) e o que ela pede com ?v=; a edição em inglês (en/), se houver, vai junto
+    paginas = [(base, os.path.join(pasta, 'index.html'))]
+    if os.path.isfile(os.path.join(pasta, 'en', 'index.html')): paginas.append((base + 'en/', os.path.join(pasta, 'en', 'index.html')))
+    for pag, cam_pag in paginas:
+        html = open(cam_pag, encoding='utf-8').read()
+        poe(pag, cam_pag)
+        for ref in re.findall(r'(?:src|href)="([^"#]+\?v=[^"]+)"', html):
+            u = ref if ref.startswith('/') else os.path.normpath(pag + ref.split('?')[0]) + '?' + ref.split('?', 1)[1]
+            caminho = os.path.join(RAIZ, u.split('?')[0].lstrip('/'))
+            if os.path.isfile(caminho) and not caminho.lower().endswith('.pdf') and u not in {a['u'] for a in arq}:
+                poe(u, caminho)
+        for ref in re.findall(r'<script src="(/vendor/[^"?]+)"', html):
+            if ref not in {a['u'] for a in arq}: poe(ref, os.path.join(RAIZ, ref.lstrip('/')))
     # fontes, imagens, sons e capas da pasta do livro (sem PDF, sem o próprio manifesto)
     vistos = {a['u'].split('?')[0] for a in arq}
     for raiz, _, nomes in os.walk(pasta):
