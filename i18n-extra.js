@@ -67,9 +67,9 @@
     ['Compartilhar o livro', 'Share the book', 'Compartir el libro', 'Das Buch teilen'],
     ["Literatura", "Literature", "Literatura", "Literatur"],
     ["Lidomar · Livros", "Lidomar · Books", "Lidomar · Libros", "Lidomar · Bücher"],
-    ["O Ano do Semeador", "The Year of the Sower", "El Año del Sembrador", "Das Jahr des Sämanns"],
+    ["O Ano do Semeador", "The Year of the Sower", "The Year of the Sower", "The Year of the Sower"],
     ["um almanaque das Parábolas", "an almanac of the Parables", "un almanaque de las Parábolas", "ein Almanach der Gleichnisse"],
-    ["Um ano inteiro num campo à beira do Mar da Galileia, da primeira chuva à última colheita. Livro ilustrado, sonoro e interativo, a partir de 14 anos.", "A whole year in a field on the shore of the Sea of Galilee, from the first rain to the last harvest. An illustrated, sound-filled, interactive book, for ages 14 and up.", "Un año entero en un campo a orillas del mar de Galilea, de la primera lluvia a la última cosecha. Libro ilustrado, sonoro e interactivo, a partir de 14 años.", "Ein ganzes Jahr auf einem Feld am Ufer des Sees Genezareth, vom ersten Regen bis zur letzten Ernte. Ein illustriertes, klingendes, interaktives Buch, ab 14 Jahren."],
+    ["Um ano inteiro num campo à beira do Mar da Galileia, da primeira chuva à última colheita. Livro ilustrado, sonoro e interativo, a partir de 14 anos.", "A whole year in a field on the shore of the Sea of Galilee, from the first rain to the last harvest. An illustrated, sound-filled, interactive book, for ages 14 and up.", "Un año entero en un campo a orillas del mar de Galilea, de la primera lluvia a la última cosecha. Libro ilustrado, sonoro e interactivo, a partir de 14 años. Edición en inglés.", "Ein ganzes Jahr auf einem Feld am Ufer des Sees Genezareth, vom ersten Regen bis zur letzten Ernte. Ein illustriertes, klingendes, interaktives Buch, ab 14 Jahren. Englische Ausgabe."],
     ["O livro interativo está em português; o PDF, em inglês.", "The interactive book is in Portuguese; the PDF is in English.", "El libro interactivo está en portugués; el PDF, en inglés.", "Das interaktive Buch ist auf Portugiesisch, das PDF auf Englisch."],
     ["Edição em inglês", "English edition", "Edición en inglés", "Englische Ausgabe"],
     ["O Banquete das Respostas", "The Banquet of Answers", "El Banquete de las Respuestas", "Das Bankett der Antworten"],
@@ -118,6 +118,14 @@
   L.forEach((l, i) => { const d = W.I18N_DIC[l] = W.I18N_DIC[l] || {}; UI.forEach(r => { d[r[0]] = r[i + 1]; }); });
 })();
 /* Eras · edição em inglês (card) · fim */
+
+/* O Ano do Semeador · edição em inglês (card) · início */
+(() => {
+  const W = window, L = ['en', 'es', 'de'], UI = [["O Ano do Semeador, o livro do álbum Parábolas.\n\nUm ano inteiro num campo à beira do Mar da Galileia: a cada mês, uma parábola de Jesus encontra um momento da história humana, de Gutenberg a Rosa Parks.\n\nLeia no site, com as canções, ou baixe o PDF:", "The Year of the Sower, the book of the album Parábolas.\n\nA whole year in a field on the shore of the Sea of Galilee: each month, a parable of Jesus meets a moment of human history, from Gutenberg to Rosa Parks.\n\nRead it on the site, with the songs, or download the PDF:", "The Year of the Sower, el libro del álbum Parábolas (edición en inglés).\n\nUn año entero en un campo a orillas del mar de Galilea: cada mes, una parábola de Jesús se encuentra con un momento de la historia humana, de Gutenberg a Rosa Parks.\n\nLéelo en el sitio, con las canciones, o descarga el PDF:", "The Year of the Sower, das Buch zum Album Parábolas (englische Ausgabe).\n\nEin ganzes Jahr auf einem Feld am See Genezareth: Jeden Monat begegnet ein Gleichnis Jesu einem Moment der Menschheitsgeschichte, von Gutenberg bis Rosa Parks.\n\nLies es auf der Website, mit den Liedern, oder lade das PDF herunter:"]];
+  W.I18N_DIC = W.I18N_DIC || {}; W.I18N_CONT = W.I18N_CONT || {};
+  L.forEach((l, i) => { const d = W.I18N_DIC[l] = W.I18N_DIC[l] || {}, c = W.I18N_CONT[l] = W.I18N_CONT[l] || {}; UI.forEach(r => { d[r[0]] = r[i + 1]; c[r[0]] = r[i + 1]; }); });
+})();
+/* O Ano do Semeador · edição em inglês (card) · fim */
 
 /* 9 de Dante · início */
 (() => {

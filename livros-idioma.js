@@ -45,8 +45,9 @@
           if (u.origin !== location.origin && u.hostname !== 'lidomar.art') return;
           const ok = (u.pathname === base || u.pathname === base + 'index.html') || (pdfPt && u.pathname + u.search === pdfPt.split('#')[0]);
           if (!ok) return;
-          a.dataset.edOrig = a.getAttribute('href');
+          a.dataset.edOrig = a.getAttribute('href'); a.dataset.edLivro = b.slug;
         }
+        if (a.dataset.edLivro !== b.slug) return;   // link de outro livro
         const o = a.dataset.edOrig;
         if (ehPt) { if (a.getAttribute('href') !== o) a.setAttribute('href', o); return; }
         let u = new URL(o, location.href), novo;
@@ -55,10 +56,10 @@
         if (a.getAttribute('href') !== novo) a.setAttribute('href', novo);
       });
       // o card não precisa mais avisar "o livro interativo é em português; o PDF é em inglês": as duas edições existem
-      document.querySelectorAll('a.lit-card').forEach(a => { if (!a.dataset.edOrig) return; const it = a.closest('.lit-item');
-        if (it) it.querySelectorAll('.so-tr').forEach(n => { if (n.style.display !== 'none') n.style.display = 'none'; }); });
+      document.querySelectorAll('a.lit-card').forEach(a => { if (a.dataset.edLivro !== b.slug) return; const it = a.closest('.lit-item');
+        if (it) it.querySelectorAll('.lit-nota').forEach(n => { if (n.style.display !== 'none') n.style.display = 'none'; }); });
       if (en.capa) document.querySelectorAll('a.lit-card img, a.lit-mini img').forEach(im => {
-        const a = im.closest('a'); if (!a || !a.dataset.edOrig) return;
+        const a = im.closest('a'); if (!a || a.dataset.edLivro !== b.slug) return;
         if (!im.dataset.edOrig) im.dataset.edOrig = im.getAttribute('src') || '';
         const quer = ehPt ? im.dataset.edOrig : en.capa;
         if (im.getAttribute('src') !== quer) { im.setAttribute('src', quer); im.removeAttribute('srcset'); }

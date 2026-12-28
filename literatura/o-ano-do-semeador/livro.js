@@ -8,7 +8,12 @@
 'use strict';
 const D = window.SEMEADOR, M = D.meses;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const K = 'semeador-';
+const K = D.k || 'semeador-';
+// edição em inglês (/en/): D.tr traduz os textos da interface (exatos) e D.trp os que levam nomes ou números; D.base sobe um nível nos caminhos
+const TR = D.tr || {}, TRP = (D.trp || []).map(([a, b]) => [new RegExp(a), b]);
+const T = s => { if (typeof s !== 'string' || !s) return s; if (s in TR) return TR[s]; for (const [re, b] of TRP) if (re.test(s)) return s.replace(re, b); return s; };
+const BASE = D.base || '';
+function traduzDom(r) { if (!D.tr) return; r.querySelectorAll('[aria-label],[title]').forEach(e => { ['aria-label', 'title'].forEach(a => { const v = e.getAttribute(a); if (v && T(v) !== v) e.setAttribute(a, T(v)); }); }); }
 const lerJ = (k, d) => { try { const v = localStorage.getItem(K + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
 const gravar = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); } catch (e) {} };
 document.body.classList.remove('sem-js');
@@ -24,7 +29,7 @@ const salvaCfg = () => gravar('cfg', CFG);
 
 /* ---------------- legenda ---------------- */
 const leg = $('#legenda'); let tLeg;
-function legenda(t, ms = 2800) { if (!t) return; leg.textContent = t; leg.classList.add('on'); clearTimeout(tLeg); tLeg = setTimeout(() => leg.classList.remove('on'), ms); }
+function legenda(t, ms = 2800) { if (!t) return; leg.textContent = T(t); leg.classList.add('on'); clearTimeout(tLeg); tLeg = setTimeout(() => leg.classList.remove('on'), ms); }
 
 /* ---------------- som (Web Audio: o volume funciona também no iPhone) ---------------- */
 let AC = null; const BUF = {}; let atual = null; let refraoTocando = null;
@@ -36,7 +41,7 @@ function destrava() { const c = ctx(); if (!c) return; if (c.state !== 'running'
 function ctx() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
 async function buffer(f) {
   if (BUF[f]) return BUF[f];
-  BUF[f] = fetch('sons/' + f + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, erro) => ctx().decodeAudioData(b, ok, erro)));
+  BUF[f] = fetch(BASE + 'sons/' + f + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((ok, erro) => ctx().decodeAudioData(b, ok, erro)));
   return BUF[f];
 }
 function para(fade = .4) {
@@ -100,7 +105,7 @@ const ESTACAO = { outono: ['estacao-outono', 'Sementes ao Vento'], inverno: ['es
 
 /* ---------------- botão de som e ajustes ---------------- */
 const btSom = $('#bt-som');
-function aplicaSom() { btSom.setAttribute('aria-pressed', CFG.som); btSom.lastChild.textContent = CFG.som ? 'Som' : 'Sem som'; if (!CFG.som) { para(.2); refraoBt(false); if (faixaN) faixaAu.pause(); } }
+function aplicaSom() { btSom.setAttribute('aria-pressed', CFG.som); btSom.lastChild.textContent = T(CFG.som ? 'Som' : 'Sem som'); if (!CFG.som) { para(.2); refraoBt(false); if (faixaN) faixaAu.pause(); } }
 function ligaSom(on) { CFG.som = on; escolheuSom = true; salvaCfg(); aplicaSom(); if (on) ctx(); }
 btSom.onclick = () => ligaSom(!CFG.som);
 addEventListener('pointerdown', e => { if (!escolheuSom && !e.target.closest('#bt-som,#bt-cfg,#cfg,#sair')) { CFG.som = true; escolheuSom = true; salvaCfg(); aplicaSom(); ctx(); } }, { capture: true });
@@ -133,7 +138,7 @@ function novaTela(lp, cont) {
   const pg = document.createElement('div'); pg.className = 'pg p-' + lp.parte + (lp.parte === 'capa' ? ' capa sem-rod' : '') + (lp.parte === 'notas' ? ' notas' : '') + (lp.est ? ' est-' + lp.est : '') + (cont ? ' cont' : '');
   pg.dataset.lp = lp.id;
   const pc = document.createElement('div'); pc.className = 'pc'; pg.appendChild(pc);
-  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', '<div class="rod"><button type="button" data-ir="sumario-p">☰ Sumário</button><span class="n"></span><button type="button" data-ir="notas-1">✎ Notas do campo</button></div>');
+  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', '<div class="rod"><button type="button" data-ir="sumario-p">☰ ' + T('Sumário') + '</button><span class="n"></span><button type="button" data-ir="notas-1">✎ ' + T('Notas do campo') + '</button></div>');
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
@@ -232,8 +237,20 @@ function paginar() {
 /* ---------------- folhear ---------------- */
 let atualTela = 0, pronto = false;
 function posicaoSalva() { const p = lerJ('pos', null); if (!p || !(p.id in primeira)) return null; return Math.min(primeira[p.id] + (p.off || 0), telas.length - 1); }
+// âncoras: #<página lógica> (ex.: #marco-3, que o livro grava ao folhear) ou os nomes curtos (#outubro, #cena-marco, #nota-marco, #ficha…);
+// iguais nas duas edições, para a troca PT · EN cair no mesmo lugar
+const ALIAS = { sumario: 'sumario-p', prefacio: 'pref-1', guia: 'guia-1', notas: 'notas-1', ano: 'ano-agricola' };
+function telaDaAncora(h) {
+  h = decodeURIComponent(h || '').replace(/^#/, ''); if (!h) return null;
+  if (ALIAS[h]) h = ALIAS[h];
+  let m = h.match(/^cena-(\w+)$/); if (m) h = m[1] + '-2';
+  m = h.match(/^nota-(\w+)$/); if (m) { const k = M.findIndex(x => x.slug === m[1]); const n = document.querySelector(`.nota[data-nota-mes="${k}"]`); const pg = n && n.closest('.pg'); h = pg ? pg.dataset.lp : 'notas-1'; }
+  if (M.some(x => x.slug === h)) h += '-1';
+  return h in primeira ? primeira[h] : null;
+}
 function telaInicial() {
   const q = new URLSearchParams(location.search).get('p'); if (q) return Math.max(0, Math.min(telas.length - 1, +q - 1));
+  const ha = telaDaAncora(location.hash); if (ha != null) return ha;
   const s = posicaoSalva();
   if (modo === 'mes') {
     const id = M[MES_AGORA].slug + '-'; const p = lerJ('pos', null);
@@ -293,6 +310,7 @@ function chegou(i, inicio) {
   const vis = visiveis(); const t = telas[i]; if (!t) return;
   // memória: onde o leitor está, e os capítulos lidos (a semente cresce)
   if (t.lp.parte !== 'capa') gravar('pos', { id: t.lp.id, off: i - primeira[t.lp.id] });
+  if (pronto) try { history.replaceState(null, '', t.lp.parte === 'capa' ? location.pathname + location.search : '#' + t.lp.id); } catch (e) {}
   vis.forEach(k => { const l = telas[k] && telas[k].lp; if (l && l.parte === 'verso' && !lidos.has(l.mes)) { lidos.add(l.mes); gravar('lidos', [...lidos]); semente(); } });
   barra(); vis.forEach(k => telas[k] && aoMostrar(telas[k]));
   if (inicio || faixaToca()) return;
@@ -329,13 +347,13 @@ function barra() {
   const m = M[v.lp.mes];
   if (b.dataset.mes == v.lp.mes && b.innerHTML) return;
   b.dataset.mes = v.lp.mes;
-  b.innerHTML = `<button class="pill" type="button" id="bt-refrao"><i class="pi play" aria-hidden="true">▶</i><span>Refrão · ${m.faixa}</span></button><button class="ouvir" type="button" data-faixa="${m.nn}">Ouvir a faixa inteira</button>`;
+  b.innerHTML = `<button class="pill" type="button" id="bt-refrao"><i class="pi play" aria-hidden="true">▶</i><span>${T('Refrão')} · ${m.faixa}</span></button><button class="ouvir" type="button" data-faixa="${m.nn}">${T('Ouvir a faixa inteira')}</button>`;
   $('#bt-refrao').onclick = () => { if (refraoTocando) { refraoBt(false); return; } if (!CFG.som) ligaSom(true);
     if (faixaN) fechaFaixa(); refraoBt(true); toca('refrao-' + m.nn, 1, `(refrão de ${m.faixa})`, () => refraoBt(false, true)); };
 }
 /* a faixa inteira toca dentro do livro (o leitor não sai da página) */
 const mmss = x => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '';
-function tempoFaixa() { return faixaAu.duration ? `${mmss(faixaAu.currentTime)} / ${mmss(faixaAu.duration)}` : (faixaAu.paused ? 'pausada' : 'carregando…'); }
+function tempoFaixa() { return faixaAu.duration ? `${mmss(faixaAu.currentTime)} / ${mmss(faixaAu.duration)}` : T(faixaAu.paused ? 'pausada' : 'carregando…'); }
 const faixaToca = () => faixaN && !faixaAu.paused;
 function tocaFaixa(nn) {
   if (faixaN === nn && !faixaAu.paused) { faixaAu.pause(); barra(); return; }
@@ -383,7 +401,7 @@ document.addEventListener('click', e => {
   if (fx) { const nn = fx.dataset.faixa || (fx.getAttribute('href').match(/#parabolas-(\d\d)/) || [])[1]; if (nn) { e.preventDefault(); tocaFaixa(nn); return; } }
   const gd = e.target.closest('[data-guardar]'); if (gd) { e.preventDefault(); const k = gd.dataset.guardar, t = $('#cad-' + k);
     caderno[k] = t.value; gravar('caderno', caderno); eiraFeita = false; t.blur();
-    const ok = gd.parentNode.querySelector('.cad-ok'); ok.textContent = t.value.trim() ? 'Guardado neste aparelho ✓' : 'Nada escrito ainda.';
+    const ok = gd.parentNode.querySelector('.cad-ok'); ok.textContent = T(t.value.trim() ? 'Guardado neste aparelho ✓' : 'Nada escrito ainda.');
     legenda(t.value.trim() ? 'Resposta guardada. Ela volta na eira, em setembro.' : 'Escreva algo antes de guardar.', 3000); return; }
   const ir = e.target.closest('[data-ir]'); if (ir) { e.preventDefault(); irLp(ir.dataset.ir); return; }
   const sg = e.target.closest('[data-nota]'); if (sg) { e.preventDefault(); abreNota(+sg.dataset.nota); return; }
@@ -405,6 +423,7 @@ palco.addEventListener('click', e => {
   if (x > .5) avanca(); else volta();
 });
 $('#ant').onclick = volta; $('#prox').onclick = avanca;
+addEventListener('hashchange', () => { const i = telaDaAncora(location.hash); if (i != null && i !== atualTela) irTela(i); });
 // no Safari do iPad, em certos tamanhos de tela, uma camada invisível do folhear cobre os botões ‹ ›:
 // o toque é conferido pela posição e a página vira mesmo assim (o clique que viria depois é descartado)
 let viaPonto = 0;
@@ -424,7 +443,7 @@ document.addEventListener('pointerdown', e => {
 }, true);
 function continuar() {
   const b = $('.continuar'); if (!b) return; const s = posicaoSalva();
-  if (modo === 'corrido' && s && s > 2 && atualTela === 0) { b.hidden = false; b.textContent = `Continuar na página ${s + 1}`; b.onclick = () => irTela(s); } else b.hidden = true;
+  if (modo === 'corrido' && s && s > 2 && atualTela === 0) { b.hidden = false; b.textContent = T(`Continuar na página ${s + 1}`); b.onclick = () => irTela(s); } else b.hidden = true;
 }
 function marcaModo() { $$('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo)); }
 marcaModo();
@@ -440,18 +459,18 @@ if (gez) {
 (function roda() {
   const el = $('.roda'); if (!el) return;
   const COR = { outono: '#d7a75c', inverno: '#9fb0b3', primavera: '#a9b678', verao: '#e2bd63' };
-  const ab = ['Out', 'Nov', 'Dez', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set'];
+  const ab = D.ab || ['Out', 'Nov', 'Dez', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set'];
   const P = (r, a) => [r * Math.sin(a), -r * Math.cos(a)];
-  let s = '<svg viewBox="-160 -160 320 320" role="img" aria-label="A roda do ano">';
+  let s = '<svg viewBox="-160 -160 320 320" role="img" aria-label="' + T('A roda do ano') + '">';
   M.forEach((m, k) => {
     const a0 = k * Math.PI / 6, a1 = (k + 1) * Math.PI / 6, [x0, y0] = P(146, a0), [x1, y1] = P(146, a1), [x2, y2] = P(84, a1), [x3, y3] = P(84, a0), am = (a0 + a1) / 2;
     const [lx, ly] = P(118, am), [tx, ty] = P(98, am);
-    s += `<g class="seg${k === MES_AGORA ? ' agora' : ''}" data-ir="${m.slug}-1" tabindex="0" role="button" aria-label="${m.nome} · faixa ${m.nn} ${m.faixa}">`
+    s += `<g class="seg${k === MES_AGORA ? ' agora' : ''}" data-ir="${m.slug}-1" tabindex="0" role="button" aria-label="${m.nome} · ${T('faixa')} ${m.nn} ${m.faixa}">`
       + `<path d="M${x0},${y0} A146,146 0 0 1 ${x1},${y1} L${x2},${y2} A84,84 0 0 0 ${x3},${y3} Z" fill="${COR[m.est]}"/>`
       + `<text x="${lx}" y="${ly + 5}" text-anchor="middle" font-size="16">${ab[k]}</text><text x="${tx}" y="${ty + 4}" text-anchor="middle" font-size="10" opacity=".75">${m.nn}</text></g>`;
   });
-  [['Outono', 0, 3], ['Inverno', 3, 7], ['Primavera', 7, 10], ['Verão', 10, 12]].forEach(([n, a, b]) => { const [x, y] = P(64, (a + b) / 2 * Math.PI / 6); s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-style="italic" fill="#8a5a1c">${n}</text>`; });
-  s += '<text x="0" y="-2" text-anchor="middle" font-size="13">a roda</text><text x="0" y="14" text-anchor="middle" font-size="13">do ano</text></svg>';
+  [['Outono', 0, 3], ['Inverno', 3, 7], ['Primavera', 7, 10], ['Verão', 10, 12]].map(([n, a, b]) => [T(n), a, b]).forEach(([n, a, b]) => { const [x, y] = P(64, (a + b) / 2 * Math.PI / 6); s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-style="italic" fill="#8a5a1c">${n}</text>`; });
+  s += '<text x="0" y="-2" text-anchor="middle" font-size="13">' + T('a roda') + '</text><text x="0" y="14" text-anchor="middle" font-size="13">' + T('do ano') + '</text></svg>';
   el.innerHTML = s;
   el.addEventListener('keydown', e => { const g = e.target.closest('[data-ir]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); irLp(g.dataset.ir); } });
 })();
@@ -463,8 +482,8 @@ function fechaNota() { gav.hidden = true; }
 gav.addEventListener('click', fechaNota);
 
 /* ---------------- a semente do leitor ---------------- */
-function palavraTxt() { return palavra || 'semente'; }
-function aplicaPalavra() { $$('[data-palavra]').forEach(e => e.textContent = palavra ? `“${palavra}”` : 'uma palavra'); const i = $('#palavra'); if (i && palavra && !i.value) i.value = palavra; }
+function palavraTxt() { return palavra || T('semente'); }
+function aplicaPalavra() { $$('[data-palavra]').forEach(e => e.textContent = palavra ? `“${palavra}”` : T('uma palavra')); const i = $('#palavra'); if (i && palavra && !i.value) i.value = palavra; }
 $('#bt-plantar') && ($('#bt-plantar').onclick = () => {
   const v = $('#palavra').value.trim().split(/\s+/)[0] || ''; if (!v) { $('#palavra').focus(); return; }
   palavra = v.slice(0, 24); gravar('palavra', palavra); aplicaPalavra(); semente();
@@ -544,31 +563,31 @@ async function levar() {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
   const gr = g.createRadialGradient(540, 640, 120, 540, 640, 820); gr.addColorStop(0, '#FFFEFB'); gr.addColorStop(1, '#EED6B8'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
   try { await document.fonts.load('60px "IM Fell English"'); } catch (e) {}
-  g.fillStyle = '#3a2414'; g.textAlign = 'center'; g.font = '64px "IM Fell English", Georgia'; g.fillText('O Ano do Semeador', 540, 170);
-  g.font = 'italic 36px "IM Fell English", Georgia'; g.fillStyle = '#8a5a1c'; g.fillText('a minha colheita', 540, 230);
+  g.fillStyle = '#3a2414'; g.textAlign = 'center'; g.font = '64px "IM Fell English", Georgia'; g.fillText(T('O Ano do Semeador'), 540, 170);
+  g.font = 'italic 36px "IM Fell English", Georgia'; g.fillStyle = '#8a5a1c'; g.fillText(T('a minha colheita'), 540, 230);
   g.fillStyle = '#2e2118'; g.font = 'italic 50px "EB Garamond", Georgia';
-  const fr = frase || 'Que estas páginas sejam semente.'; const ls = linhas(g, '“' + fr + '”', 860).slice(0, 8);
+  const fr = frase || T('Que estas páginas sejam semente.'); const ls = linhas(g, '“' + fr + '”', 860).slice(0, 8);
   ls.forEach((l, i) => g.fillText(l, 540, 520 - ls.length * 30 + i * 66));
-  g.font = '34px "EB Garamond", Georgia'; g.fillStyle = '#8a5a1c'; g.fillText(`Em outubro, eu plantei: ${palavraTxt()}`, 540, 1060);
-  g.font = '28px "IM Fell English", Georgia'; g.fillText('lidomar.art · O Ano do Semeador', 540, 1260);
+  g.font = '34px "EB Garamond", Georgia'; g.fillStyle = '#8a5a1c'; g.fillText(T(`Em outubro, eu plantei: ${palavraTxt()}`), 540, 1060);
+  g.font = '28px "IM Fell English", Georgia'; g.fillText(T('lidomar.art · O Ano do Semeador'), 540, 1260);
   c.toBlob(async b => {
     const f = new File([b], 'minha-colheita.png', { type: 'image/png' });
-    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'A minha colheita' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: T('A minha colheita') }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'minha-colheita.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }, 'image/png');
 }
 
 /* ---------------- PDF conforme o idioma escolhido no site: pt → original; en, es e de → edição em inglês ---------------- */
 (function pdfIdioma() {
-  let g = 'pt'; try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
-  if (g === 'pt') return;
+  let g = D.lang || 'pt'; if (!D.lang) try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
+  if (g === 'pt' || D.lang) return;   // a edição em inglês já leva ao PDF em inglês
   const ROT = { en: ['Download PDF', 'English edition'], es: ['Descargar PDF', 'Edición en inglés'], de: ['PDF herunterladen', 'Englische Ausgabe'] }[g] || ['Download PDF', 'English edition'];
-  $$('a.pill.pdf').forEach(a => { a.href = 'The_Year_of_the_Sower.pdf?v=1'; a.setAttribute('hreflang', 'en'); const sp = $('span', a); sp.innerHTML = `${ROT[0]}<small>${ROT[1]}</small>`; });
+  $$('a.pill.pdf').forEach(a => { a.href = 'The_Year_of_the_Sower.pdf?v=2'; a.setAttribute('hreflang', 'en'); const sp = $('span', a); sp.innerHTML = `${ROT[0]}<small>${ROT[1]}</small>`; });
 })();
 
 /* ---------------- compartilhar ---------------- */
 async function compartilha() {
-  const SH = { title: 'O Ano do Semeador · Lidomar', text: D.compartilhar, url: 'https://lidomar.art/literatura/o-ano-do-semeador/' };
+  const SH = { title: T('O Ano do Semeador · Lidomar'), text: D.compartilhar, url: D.url || 'https://lidomar.art/literatura/o-ano-do-semeador/' };
   try { if (navigator.share) { await navigator.share(SH); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const t = SH.text + ' ' + SH.url; try { await navigator.clipboard.writeText(t); } catch (e) {} window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
 }
@@ -577,7 +596,7 @@ async function compartilha() {
 /* ---------------- Ler sem internet (guarda o livro no aparelho; o PDF não entra) ---------------- */
 (function lerSemInternet() {
   const LO = window.LerOffline, SLUG = 'o-ano-do-semeador'; if (!LO) return;
-  let g = 'pt'; try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
+  let g = D.lang || 'pt'; if (!D.lang) try { g = localStorage.getItem('lido.lang') || 'pt'; } catch (e) {}
   const T = { pt: ['Ler sem internet', 'Disponível sem internet', 'Remover do aparelho', 'Baixando', 'Livro guardado neste aparelho', 'Livro removido do aparelho', 'Não foi possível guardar o livro agora. Tente de novo com internet.', 'O livro tem %s. Baixar usando dados móveis?', 'Para o livro ficar guardado, adicione o lidomar.art à Tela de Início: Compartilhar → Adicionar à Tela de Início.'],
     en: ['Read offline', 'Available offline', 'Remove from device', 'Downloading', 'Book saved on this device', 'Book removed from device', 'Could not save the book now. Try again with internet.', 'The book is %s. Download using mobile data?', 'To keep the book saved, add lidomar.art to your Home Screen: Share → Add to Home Screen.'],
     es: ['Leer sin conexión', 'Disponible sin conexión', 'Quitar del dispositivo', 'Descargando', 'Libro guardado en este dispositivo', 'Libro quitado del dispositivo', 'No se pudo guardar el libro ahora. Inténtalo de nuevo con internet.', 'El libro ocupa %s. ¿Descargar con datos móviles?', 'Para que el libro quede guardado, agrega lidomar.art a la pantalla de inicio: Compartir → Agregar a inicio.'],
@@ -613,7 +632,7 @@ async function compartilha() {
 })();
 
 /* ---------------- sem internet: a faixa inteira só toca se estiver baixada; links externos avisam ---------------- */
-const SEM_REDE = { pt: 'Disponível com internet', en: 'Available with internet', es: 'Disponible con internet', de: 'Mit Internet verfügbar' }[(() => { try { return localStorage.getItem('lido.lang') || 'pt'; } catch (e) { return 'pt'; } })()] || 'Disponível com internet';
+const SEM_REDE = { pt: 'Disponível com internet', en: 'Available with internet', es: 'Disponible con internet', de: 'Mit Internet verfügbar' }[D.lang || (() => { try { return localStorage.getItem('lido.lang') || 'pt'; } catch (e) { return 'pt'; } })()] || 'Disponível com internet';
 document.addEventListener('click', e => {
   if (navigator.onLine) return;
   const a = e.target.closest('a[href^="http"]'); if (!a || a.href.includes('lidomar.art/#parabolas-')) return;
@@ -733,11 +752,11 @@ function armaGesto(g) {
   const k = +g.dataset.g, velha = $('.g-area', g), area = document.createElement('div'), res = $('.g-res', g);
   area.className = 'g-area'; velha.replaceWith(area); res.textContent = ''; g.classList.remove('feito');
   ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => area.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
-  const api = { foi: () => g.classList.contains('feito'), res: t => { res.textContent = t; },
-    feito: t => { res.textContent = t; if (!g.classList.contains('feito')) { g.classList.add('feito'); gestosFeitos.add(k); gravar('gestos', [...gestosFeitos]); } } };
+  const api = { foi: () => g.classList.contains('feito'), res: t => { res.textContent = T(t); },
+    feito: t => { res.textContent = T(t); if (!g.classList.contains('feito')) { g.classList.add('feito'); gestosFeitos.add(k); gravar('gestos', [...gestosFeitos]); } } };
   if (k === 9 && gestosFeitos.has(9) && !lerJ('sova', 0)) {} else if (k === 9 && gestosFeitos.has(9)) gravar('sova', 0);
   delete g._mostra;
-  const mostrar = G[k](area, api);
+  const mostrar = G[k](area, api); traduzDom(area);
   g._mostrar = som => mostrar(som);
   $('.mostrar', g).onclick = () => mostrar(true);
   if (k === 3) { const m0 = g._mostra; g._mostra = () => { if (area._anda) area._anda(); if (m0) m0(); }; }

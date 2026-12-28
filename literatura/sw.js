@@ -23,7 +23,8 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     const slug = livro(url.pathname); if (!slug) return;
     e.respondWith((async () => {
-      const g = await guardado(url.origin + '/literatura/' + slug + '/', slug);
+      // a própria página (ex.: a edição em inglês, /en/); se não estiver guardada, a do livro
+      const g = await guardado(url.origin + url.pathname.replace(/index\.html$/, ''), slug) || await guardado(url.origin + '/literatura/' + slug + '/', slug);
       const rede = fetch(req);
       if (!g) return rede;
       return Promise.race([rede.then(r => r.ok ? r : g, () => g), espera(3000).then(() => g)]);

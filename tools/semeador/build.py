@@ -13,6 +13,8 @@ Regras (comando do site, 14/12/2026):
 - Todo o texto vai no HTML como texto, para o Google ler o livro inteiro.
 """
 import sys, os, re, html, json, hashlib
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dante'))
+from livro_idioma import BOTAO, SCRIPT, HEAD as IDIOMA   # edição em inglês em /en/ (build_en.py)
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/semeador/txt'
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -425,7 +427,7 @@ LD = {"@context": "https://schema.org", "@type": "Book", "name": "O Ano do Semea
       "@id": URL + '#livro',
       "workExample": [{"@type": "Book", "name": "O Ano do Semeador", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'O_Ano_do_Semeador.pdf', "inLanguage": "pt-BR"},
                       {"@type": "Book", "name": "The Year of the Sower", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'The_Year_of_the_Sower.pdf', "inLanguage": "en", "translationOfWork": {"@id": URL + '#livro'}}],
-      "workTranslation": {"@type": "Book", "@id": URL + '#the-year-of-the-sower', "name": "The Year of the Sower", "alternativeHeadline": "an almanac of the Parables", "inLanguage": "en",
+      "workTranslation": {"@type": "Book", "@id": URL + 'en/#book', "url": URL + 'en/', "name": "The Year of the Sower", "alternativeHeadline": "an almanac of the Parables", "inLanguage": "en",
                           "author": {"@type": "Person", "name": "Lidomar", "url": SITE}, "translationOfWork": {"@id": URL + '#livro'},
                           "workExample": {"@type": "Book", "bookFormat": "https://schema.org/EBook", "encodingFormat": "application/pdf", "url": URL + 'The_Year_of_the_Sower.pdf', "inLanguage": "en"}},
       "isBasedOn": {"@type": "MusicAlbum", "name": "Parábolas", "byArtist": {"@type": "MusicGroup", "name": "Lidomar"}, "url": SITE + '/?a=parabolas'}}
@@ -439,12 +441,17 @@ pagina = f'''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{IDIOMA("pt")}
 <title>{TITULO}</title>
 <meta name="description" content="{esc(DESC)}">
 <link rel="canonical" href="{URL}">
+<link rel="alternate" hreflang="pt-BR" href="{URL}">
+<link rel="alternate" hreflang="en" href="{URL}en/">
+<link rel="alternate" hreflang="x-default" href="{URL}en/">
 <link rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">
 <meta property="og:type" content="book">
 <meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
 <meta property="og:site_name" content="Lidomar">
 <meta property="og:title" content="O Ano do Semeador · um almanaque das Parábolas">
 <meta property="og:description" content="{esc(DESC)}">
@@ -462,7 +469,7 @@ pagina = f'''<!DOCTYPE html>
 <body class="sem-js">
 <header class="topo">
  <a class="chip sair" id="sair" href="/#literatura" aria-label="Voltar para a Literatura">‹ Literatura</a>
- <span class="topo-d"><button class="chip" id="bt-som" type="button" aria-pressed="false" aria-label="Som">♪ <span>Som</span></button><button class="chip" id="bt-cfg" type="button" aria-label="Ajustes: som, movimento e gestos" aria-expanded="false">⚙</button></span>
+ <span class="topo-d">{BOTAO("pt")}<button class="chip" id="bt-som" type="button" aria-pressed="false" aria-label="Som">♪ <span>Som</span></button><button class="chip" id="bt-cfg" type="button" aria-label="Ajustes: som, movimento e gestos" aria-expanded="false">⚙</button></span>
 </header>
 <div id="palco"><div id="livro"></div></div>
 <main id="fonte">{corpo}</main>
@@ -484,6 +491,7 @@ pagina = f'''<!DOCTYPE html>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v={v('../ler-offline.js')}"></script>
 <script src="livro.js?v={v('livro.js')}"></script>
+{SCRIPT("pt")}
 </body>
 </html>
 '''
