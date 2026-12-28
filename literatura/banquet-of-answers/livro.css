@@ -422,3 +422,21 @@ blockquote{margin:.4em 0 .7em;padding:0}
 .pc li.corte-z{list-style:none}.pc .corte-z>li.corte-z:first-child{list-style:none}
 .convite-txt.corte-z p:first-child{font:inherit;color:inherit;margin-bottom:.15em!important}
 .q-txt.corte-z p:first-child{font-size:inherit}
+/* padrão comum dos livros (28/12/2026): topo com o player da cena, rodapé Cardápio · ‹ n › · Notas dentro da página */
+:root{--lp-fg:#f3e7c9;--lp-ac:var(--ouro);--lp-bg:#141b36;--lp-li:#c9a45c55}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lp-ouvir b{font:400 13.5px var(--cin);letter-spacing:.02em}
+.lp-acoes{gap:5px}.lp-acoes button{width:38px;height:38px}
+.lp-acoes .i-ic{font:italic 600 18px var(--gar)}
+.lp-acoes .cad-n{position:absolute;top:-3px;right:-3px}
+#palco{inset:calc(58px + env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom)) 4px}
+.pc{bottom:52px}
+.lp-rod{font-family:var(--cin);color:#6b5530;border-top-color:#c9a45c55}
+.lp-rod .lp-e,.lp-rod .lp-d{font-size:13px}
+.lp-rod .lp-n{font:16px var(--gar);font-variant-numeric:lining-nums;color:var(--tinta)}
+.pg.escura .lp-rod{color:var(--ouro)}.pg.escura .lp-rod .lp-n{color:#f3e7c9}
+.legenda{bottom:calc(122px + env(safe-area-inset-bottom))}
+.lp-flutua button{background:var(--noite);color:#f3e7c9;border-color:var(--ouro);font-family:var(--gar);font-size:16px}
+.pc .cv-ed{position:absolute;top:6px;right:10px;margin:0;z-index:2}
+.cv-ed .lp-idioma{margin:0;padding:6px 13px;font:15px var(--gar);color:var(--ocre);border-color:var(--ouro2);background:#fbf9f4cc}
+@media (max-width:480px){.lp-topo{gap:6px;padding-left:8px;padding-right:6px}.lp-acoes{gap:4px}.lp-acoes button{width:34px;height:34px;font-size:15px}.lp-acoes .i-ic{width:20px;height:20px;font-size:15px}.lp-acoes svg{width:18px;height:18px}.lp-site{font-size:12.5px}}

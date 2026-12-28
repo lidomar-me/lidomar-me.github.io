@@ -130,7 +130,7 @@ function tamanho() {
   const r = $('#palco').getBoundingClientRect();
   let h = Math.floor(r.height), w = Math.floor(h / 1.42);
   const duplo = r.width >= w * 2 + 16 && r.width > 760;
-  if (!duplo) { w = Math.floor(Math.min(r.width, h / 1.2)); if (h > w * 1.75) h = Math.floor(w * 1.75); }
+  if (!duplo) { w = Math.floor(Math.min(r.width, h / 1.2)); if (h > w * 2.15) h = Math.floor(w * 2.15); }   // no celular a página ocupa a altura toda: o rodapé fica embaixo
   return [w, h];
 }
 function novaTela(lp, cont) {
@@ -138,7 +138,7 @@ function novaTela(lp, cont) {
   const pg = document.createElement('div'); pg.className = 'pg p-' + lp.parte + (lp.parte === 'capa' ? ' capa sem-rod' : '') + (lp.parte === 'notas' ? ' notas' : '') + (lp.est ? ' est-' + lp.est : '') + (cont ? ' cont' : '');
   pg.dataset.lp = lp.id;
   const pc = document.createElement('div'); pc.className = 'pc'; pg.appendChild(pc);
-  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', '<div class="rod"><button type="button" data-ir="sumario-p">☰ ' + T('Sumário') + '</button><span class="n"></span><button type="button" data-ir="notas-1">✎ ' + T('Notas do campo') + '</button></div>');
+  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', LP.rodape({ sumario: '☰ ' + T('Sumário'), notas: '✎ ' + T('Notas do campo'), ant: T('Página anterior'), pro: T('Próxima página'), irSumario: 'sumario-p', irNotas: 'notas-1' }));
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
@@ -229,7 +229,7 @@ function paginar() {
     }
   }
   if (med.firstChild) guarda.appendChild(med.firstChild);
-  telas.forEach((t, i) => { const n = $('.rod .n', t.page); if (n) n.textContent = i + 1;
+  telas.forEach((t, i) => { const n = $('.lp-n', t.page); if (n) n.textContent = i + 1;
     $$('[data-pn]', t.page).forEach(el => { const k = primeira[el.dataset.pn]; el.textContent = k == null ? '' : k + 1; }); });
   return med;
 }
@@ -333,23 +333,18 @@ function aoMostrar(t) {
   if (t.lp.id === 'colheita') multiplica();
 }
 
-/* barra abaixo da página: o refrão do capítulo (não cobre o texto) */
+/* topo: o player com a faixa do mês da página (padrão dos livros); nas páginas do verso, o refrão fica acima do rodapé */
+function faixaPagina() { const vis = visiveis().map(k => telas[k]).filter(Boolean); const t = vis.find(x => x.lp.mes != null); return t ? M[t.lp.mes].nn : '01'; }
 function barra() {
-  const b = $('#barra');
-  if (faixaN) {   // a faixa inteira tocando: o player fica no rodapé enquanto se folheia
-    const m = M[+faixaN - 1], on = !faixaAu.paused;
-    b.dataset.mes = ''; b.innerHTML = `<button class="pill" type="button" id="bt-faixa" aria-pressed="${on}"><i class="pi play" aria-hidden="true">${on ? '❚❚' : '▶'}</i><span>${m.nn} ${m.faixa}<small id="faixa-t">${tempoFaixa()}</small></span></button><button class="nav fx-x" type="button" id="bt-faixa-x" aria-label="Fechar a faixa">✕</button>`;
-    $('#bt-faixa').onclick = () => tocaFaixa(faixaN); $('#bt-faixa-x').onclick = fechaFaixa; return;
-  }
-  const vis = visiveis().map(k => telas[k]).filter(Boolean);
-  const v = vis.find(t => t.lp.parte === 'verso');
-  if (!v) { b.innerHTML = ''; b.dataset.mes = ''; return; }
-  const m = M[v.lp.mes];
-  if (b.dataset.mes == v.lp.mes && b.innerHTML) return;
-  b.dataset.mes = v.lp.mes;
-  b.innerHTML = `<button class="pill" type="button" id="bt-refrao"><i class="pi play" aria-hidden="true">▶</i><span>${T('Refrão')} · ${m.faixa}</span></button><button class="ouvir" type="button" data-faixa="${m.nn}">${T('Ouvir a faixa inteira')}</button>`;
-  $('#bt-refrao').onclick = () => { if (refraoTocando) { refraoBt(false); return; } if (!CFG.som) ligaSom(true);
-    if (faixaN) fechaFaixa(); refraoBt(true); toca('refrao-' + m.nn, 1, `(refrão de ${m.faixa})`, () => refraoBt(false, true)); };
+  const tocando = faixaToca(), nn = tocando ? faixaN : faixaPagina(), m = M[+nn - 1];
+  LP.faixa({ tocando, rotulo: faixaN === nn && faixaN ? (tocando ? T('Tocando') + ' · ' : '') + tempoFaixa() : T('Ouvir'), titulo: `${m.nn} ${m.fx || m.faixa}`, prog: faixaAu.duration ? faixaAu.currentTime / faixaAu.duration * 100 : 0 });
+  if (livro) { const i = livro.getCurrentPageIndex(); $$('#palco .lp-ant').forEach(b => b.disabled = i <= 0); $$('#palco .lp-pro').forEach(b => b.disabled = i >= telas.length - 1); }
+  const v = visiveis().map(k => telas[k]).filter(Boolean).find(t => t.lp.parte === 'verso');
+  if (!v || tocando) { LP.flutua(''); return; }
+  const r = M[v.lp.mes];
+  LP.flutua(`<button type="button" id="bt-refrao" data-mes="${v.lp.mes}"><i class="pi play" aria-hidden="true">${refraoTocando ? '■' : '▶'}</i> ${T("Refrão")} · ${r.fx || r.faixa}</button>`, f => {
+    $('#bt-refrao', f).onclick = () => { if (refraoTocando) { refraoBt(false); return; } if (!CFG.som) ligaSom(true);
+      refraoBt(true); toca('refrao-' + r.nn, 1, `(refrão de ${r.faixa})`, () => refraoBt(false, true)); }; });
 }
 /* a faixa inteira toca dentro do livro (o leitor não sai da página) */
 const mmss = x => isFinite(x) ? `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}` : '';
@@ -377,9 +372,9 @@ function tocaFaixa2(nn) {
   if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: m.faixa, artist: 'Lidomar', album: 'Parábolas' }); } catch (e) {}
   barra();
 }
-function fechaFaixa() { faixaAu.pause(); faixaN = null; $('#barra').innerHTML = ''; barra(); }
-faixaAu.addEventListener('timeupdate', () => { const t = $('#faixa-t'); if (t) t.textContent = tempoFaixa(); });
-['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, () => { const bt = $('#bt-faixa'); if (bt) { bt.querySelector('.pi').textContent = faixaAu.paused ? '▶' : '❚❚'; bt.setAttribute('aria-pressed', !faixaAu.paused); } }));
+function fechaFaixa() { faixaAu.pause(); faixaN = null; barra(); }
+faixaAu.addEventListener('timeupdate', barra);
+['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, barra));
 faixaAu.addEventListener('ended', fechaFaixa);
 faixaAu.addEventListener('error', () => { if (faixaN && faixaAu.src) { fechaFaixa(); legenda(navigator.onLine ? 'A faixa não carregou. Toque de novo.' : SEM_REDE, 2600); } });
 function refraoBt(on, acabou) {
@@ -422,17 +417,17 @@ palco.addEventListener('click', e => {
   if (livro.getCurrentPageIndex() === 0) { if (x > .5) avanca(); return; }
   if (x > .5) avanca(); else volta();
 });
-$('#ant').onclick = volta; $('#prox').onclick = avanca;
+document.addEventListener('click', e => { const b = e.target.closest('#palco .lp-vp'); if (!b) return; e.preventDefault(); if (b.classList.contains('lp-pro')) avanca(); else volta(); });
+LP.topo({ ouvir: () => tocaFaixa(faixaToca() ? faixaN : faixaPagina()) });
 addEventListener('hashchange', () => { const i = telaDaAncora(location.hash); if (i != null && i !== atualTela) irTela(i); });
 // no Safari do iPad, em certos tamanhos de tela, uma camada invisível do folhear cobre os botões ‹ ›:
 // o toque é conferido pela posição e a página vira mesmo assim (o clique que viria depois é descartado)
 let viaPonto = 0;
 const sobre = (e, el) => { const r = el.getBoundingClientRect(); return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
 document.addEventListener('pointerup', e => { if (!e.target.closest || !e.target.closest('#palco')) return;
-  for (const [id, f] of [['prox', avanca], ['ant', volta]]) { const el = document.getElementById(id); if (el && sobre(e, el)) { viaPonto = Date.now(); f(); return; } } }, true);
+  for (const [c, f] of [['.lp-pro', avanca], ['.lp-ant', volta]]) for (const el of $$('#palco ' + c)) if (sobre(e, el) && !el.disabled) { viaPonto = Date.now(); f(); return; } }, true);
 document.addEventListener('click', e => { if (Date.now() - viaPonto < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
 addEventListener('keydown', e => { if (e.target.closest('textarea,input')) return; if (e.key === 'ArrowRight') avanca(); else if (e.key === 'ArrowLeft') volta(); else if (e.key === 'Escape') { fechaNota(); fechaCfg(); } });
-$('#sair').addEventListener('touchend', e => { e.preventDefault(); location.href = '/#literatura'; }, { passive: false });
 
 /* ---------------- capa ---------------- */
 let capaMolhou = false;

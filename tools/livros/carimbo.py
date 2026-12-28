@@ -10,5 +10,6 @@ for pag in sorted(glob.glob('literatura/*/index.html') + glob.glob('literatura/*
     for nome in ('livro.js', 'livro.css'):
         if os.path.exists(f'{d}/{nome}'):
             novo = re.sub(r'(["/]' + re.escape(nome) + r')\?v=[0-9a-f]+', r'\g<1>?v=' + h(f'{d}/{nome}'), novo)
-    novo = re.sub(r'(/literatura/ler-offline\.js)\?v=[0-9a-f]+', r'\g<1>?v=' + h('literatura/ler-offline.js'), novo)
+    for comum in ('ler-offline.js', 'padrao.js', 'padrao.css'):   # arquivos comuns a todos os livros
+        novo = re.sub(r'(/literatura/' + re.escape(comum) + r')\?v=\w+', r'\g<1>?v=' + h('literatura/' + comum), novo)
     if novo != s: open(pag, 'w', encoding='utf-8').write(novo); print('carimbo:', pag)

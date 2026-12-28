@@ -11,7 +11,7 @@ Comando de ajuste: corrija o .md e rode de novo.
 """
 import sys, os, re, html, json, hashlib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dante'))
-from livro_idioma import BOTAO, SCRIPT, HEAD as IDIOMA
+from livro_idioma import SCRIPT, HEAD as IDIOMA
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/semeador/txt'
 SRC_EN = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/semeador/txt-en'
@@ -150,7 +150,7 @@ def capitulo(k):
                 meio.append(f'<div class="gesto" data-g="{k}"><p class="g-dica"><span aria-hidden="true">✋</span> {esc(GESTO[k])}</p><div class="g-area"></div><p class="g-res" aria-live="polite"></p><button class="pill mini mostrar" type="button">Show</button></div>')
                 gesto_feito = True; continue
             if parte == 'campo' and re.match(r'^\*\*[A-ZÇ]+\*\*', b):
-                topo.append(f'<p class="rot kn">The field this month</p><h2 class="mes kn" id="{mes}"><span class="mes-n">{NOME[k]}</span><span class="sr"> · {esc(PARABOLA[k])}</span></h2>')
+                topo.append(f'<p class="rot kn">The field this month</p><h2 class="mes kn" id="{mes}"><span class="mes-n">{NOME[k]}</span><span class="sr"> · {esc(PARABOLA[k])}</span></h2>' + '<p class="lp-off">' + OFF_BT + '</p>')
                 meio.append(f'<p class="estacao kn">{esc(ESTACAO[EST[k]])}</p>')
                 continue
             if parte == 'campo' and re.match(r'^\*[^*]+ · [^*]+\*$', b) and 'Faixa' not in b: continue   # a estação (já posta em inglês)
@@ -240,7 +240,6 @@ def capa():
             '<h1 class="capa-tit"><span>The Year</span> <span>of the</span> <span>Sower</span> <small>an almanac of the Parables</small></h1>'
             '<p class="capa-autor">Lidomar</p>'
             '<p class="capa-bt">' + pill(PDF, 'Download PDF', ic='↓', cls='pdf') + '<button class="pill mini continuar" type="button" hidden>Continue</button></p>'
-            '<p class="capa-off">' + OFF_BT + '</p>'
             '</section>')
 
 def epigrafe():
@@ -248,7 +247,7 @@ def epigrafe():
     linhas = [plano(l[1:]).strip() for l in s.split('\n') if l.startswith('>')]
     cap = re.search(r'\n\*(The Gezer Calendar[^*]+)\*', s).group(1)
     fim = s.strip().split('\n')[-1].strip()
-    return ('<section class="lp p-epigrafe" id="epigrafe" data-parte="epigrafe">'
+    return ('<section class="lp p-epigrafe" id="epigrafe" data-parte="epigrafe"><p class="gz-ed"><a class="lp-idioma" href="../" data-ed="pt" hreflang="pt-BR" lang="pt-BR">Ler em português ›</a></p>'
             + figura('05-epigrafe-gezer.webp', 'Watercolour: a small limestone tablet with engraved lines, the Gezer Calendar', cls='aq peq')
             + '<div class="gezer">' + ''.join(f'<p class="gz">{esc(l)}</p>' for l in linhas) + '</div>'
             + f'<p class="gz-cap">{esc(cap)}</p><p class="gz-fim">{esc(fim)}</p></section>')
@@ -375,14 +374,14 @@ def quarta():
             + f'<p class="q-lead">{inl(bl[0])}</p>' + ''.join(f'<p>{inl(b)}</p>' for b in bl[1:])
             + figura('00-campo-outono-mestre.webp', "Watercolour: the book's field on the shore of the Sea of Galilee, with the olive tree at the edge", cls='aq peq')
             + '<p class="assin">Lidomar</p><p class="q-bt"><button class="pill" data-compartilhar type="button"><i class="pi" aria-hidden="true">↗</i><span>Share the book</span></button></p>'
-            + '<p class="q-off">' + OFF_BT + '</p></section>')
+            + '</section>')
 
 corpo = (capa() + epigrafe() + dedicatoria() + prefacio() + sumario() + guia() + semente()
          + ''.join(capitulo(k) for k in range(12))
          + eira() + colheita() + chuva() + notas() + ano_agricola() + interlocutores() + ouca() + ficha() + quarta())
 
 # ---------------- o que o livro.js precisa (textos da interface em inglês) ----------------
-TR = {'Sumário': 'Contents', 'Notas do campo': 'Field Notes', 'Som': 'Sound', 'Sem som': 'Sound off', 'Refrão': 'Refrain', 'Ouvir a faixa inteira': 'Listen to the whole track',
+TR = {'Ouvir': 'Listen', 'Tocando': 'Playing', 'Página anterior': 'Previous page', 'Próxima página': 'Next page', 'Sumário': 'Contents', 'Notas do campo': 'Field Notes', 'Som': 'Sound', 'Sem som': 'Sound off', 'Refrão': 'Refrain', 'Ouvir a faixa inteira': 'Listen to the whole track',
       'pausada': 'paused', 'carregando…': 'loading…', 'Guardado neste aparelho ✓': 'Saved on this device ✓', 'Nada escrito ainda.': 'Nothing written yet.',
       'Resposta guardada. Ela volta na eira, em setembro.': 'Answer saved. It comes back on the threshing floor, in September.',
       'Escreva algo antes de guardar.': 'Write something before saving.', 'A roda do ano': 'The wheel of the year', 'faixa': 'track',
@@ -411,7 +410,7 @@ TR = {'Sumário': 'Contents', 'Notas do campo': 'Field Notes', 'Som': 'Sound', '
 TRP = [[r'^Continuar na página (\d+)$', r'Continue on page $1'], [r'^\(refrão de (.+)\)$', r'(refrain of $1)'], [r'^\(abertura de (.+)\)$', r'(opening of $1)'],
        [r'^A sua palavra virou espiga: (.+)$', r'Your word has become an ear of wheat: $1'], [r'^A sua semente: (.+) · (\d+) de 12 meses$', r'Your seed: $1 · $2 of 12 months'],
        [r'^Em outubro, eu plantei: (.+)$', r'In October, I planted: $1'], [r'^Nó (\d+)$', r'Knot $1']]
-DADOS = {'meses': [{'nome': NOME[k], 'slug': MESES[k], 'est': EST[k], 'nn': META[k]['nn'], 'faixa': f'{META[k]["faixa"]} ({FX_EN[k]})', 'parabola': PARABOLA[k], 'tema': PARABOLA[k]} for k in range(12)],
+DADOS = {'meses': [{'nome': NOME[k], 'slug': MESES[k], 'est': EST[k], 'nn': META[k]['nn'], 'faixa': f'{META[k]["faixa"]} ({FX_EN[k]})', 'fx': FX_EN[k], 'parabola': PARABOLA[k], 'tema': PARABOLA[k]} for k in range(12)],
          'perguntas': [], 'compartilhar': None, 'k': 'semeador-en-', 'base': '../', 'lang': 'en', 'url': URL,
          'ab': ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'], 'tr': TR, 'trp': TRP}
 for k in range(12):
@@ -461,22 +460,14 @@ pagina = f'''<!DOCTYPE html>
 <meta name="theme-color" content="#eed6b8">
 <link rel="preload" href="../fonts/eb-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/im-fell-english-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/literatura/padrao.css?v=VPAD">
 <link rel="stylesheet" href="../livro.css?v={ver('livro.css')}">
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
-<header class="topo">
- <a class="chip sair" id="sair" href="/#literatura" aria-label="Back to Literature">‹ Literature</a>
- <span class="topo-d">{BOTAO('en')}<button class="chip" id="bt-som" type="button" aria-pressed="false" aria-label="Sound">♪ <span>Sound</span></button><button class="chip" id="bt-cfg" type="button" aria-label="Settings: sound, movement and gestures" aria-expanded="false">⚙</button></span>
-</header>
+<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Listen</small><b>The Year of the Sower</b></span></button><span class="lp-acoes"><button id="bt-som" type="button" aria-pressed="false" aria-label="Sound">♪<span class="sr">Sound</span></button><button id="bt-cfg" type="button" aria-label="Settings: sound, movement and gestures" aria-expanded="false">⚙</button></span><a class="lp-site" id="sair" href="/#literatura" aria-label="Books at lidomar.art">lidomar.art ↗</a></header>
 <div id="palco"><div id="livro"></div></div>
 <main id="fonte">{corpo}</main>
-<footer class="pe">
- <button class="nav" id="ant" type="button" aria-label="Previous page">‹</button>
- <div class="barra" id="barra"></div>
- <button class="nav" id="prox" type="button" aria-label="Next page">›</button>
- <p class="lic" aria-hidden="true">Text and images under CC BY-SA 4.0 · Lidomar</p>
-</footer>
 <button id="semente-canto" type="button" hidden aria-label="Your seed"></button>
 <div class="legenda" id="legenda" aria-live="polite"></div>
 <div id="gaveta" hidden role="dialog" aria-modal="true" aria-label="Field note"><div class="gv-in"><button class="gv-x" type="button" aria-label="Close the note">✕</button><div class="gv-c"></div><p class="gv-dica">Tap to close</p></div></div>
@@ -488,6 +479,7 @@ pagina = f'''<!DOCTYPE html>
 <script>window.SEMEADOR={json.dumps(DADOS, ensure_ascii=False)};</script>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v={ver('ler-offline.js')}"></script>
+<script src="/literatura/padrao.js?v=VPAD"></script>
 <script src="../livro.js?v={ver('livro.js')}"></script>
 {SCRIPT('en')}
 </body>

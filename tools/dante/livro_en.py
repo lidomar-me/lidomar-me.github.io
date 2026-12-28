@@ -175,9 +175,9 @@ OFF = ('<span class="off-box" data-off-box><button class="pill mini off-bt" type
        '<button class="pill mini off-rm" type="button" data-off-remover hidden>Remove from device</button></span>')
 BT_PDF = f'<a class="pill mini pdf" href="{PDF}" download><i class="pi" aria-hidden="true">⤓</i><span>Download PDF</span></a>'
 LPS.append(lp('capa', 'capa', [f'<figure class="capa-img"><img src="../img/{cap}.webp" alt="{html.escape(capalt)}" width="1654" height="2339" fetchpriority="high"></figure>',
-                               f'<p class="capa-bt">{BT_PDF}{OFF}</p>']))
+                               f'<p class="capa-bt">{BT_PDF}</p>']))
 LPS.append(lp('rosto', 'rosto', ["<div class=\"rosto\"><h1>Dante's Nine</h1><p class=\"r-sub\">a novel</p>", velas(9, cls='velas grandes'),
-                                 '<p class="r-autor">Lidomar</p><p class="r-alb">From the album <em>9 de Dante</em></p></div>'], 'Title page'))
+                                 '<p class="r-autor">Lidomar</p><p class="r-alb">From the album <em>9 de Dante</em></p><a class="lp-idioma" href="../" data-ed="pt" lang="pt-BR" hreflang="pt-BR">Ler em português ›</a></div>'], 'Title page'))
 PT = {t.split(' · ')[0]: c for t, c in secoes(md('paratexts'))}
 ep = PT['A2'].strip().split('\n\n')
 LPS.append(lp('epigrafe', 'epigrafe', [f'<blockquote class="epigrafe"><p>{inl(ep[0].lstrip("> "))}</p><footer>{inl(ep[1].strip("*"))}</footer></blockquote>'], 'Epigraph'))
@@ -211,7 +211,7 @@ for n in range(1, 10):
     assert list(S) == ['Ravenna', 'The memory', 'The vision', 'The dawn'], (n, list(S))
     fm, fv = faixa('memoria', n), faixa('visao', n)
     h2 = f'<h2 class="ab-t"><span class="ab-rot">{noite_de(n)}</span><span class="ab-sep"> · </span><span class="ab-tit">{html.escape(NOITES[n])}</span></h2>'
-    LPS.append(lp(f'noite-{n}', 'abertura', [h2, velas(n), painel(RAVENA[n][0], alt('ravena', n), 'painel ab-p'), epigrafe(epi)], noite_de(n), n, fm))
+    LPS.append(lp(f'noite-{n}', 'abertura', [h2, velas(n), painel(RAVENA[n][0], alt('ravena', n), 'painel ab-p'), epigrafe(epi), f'<p class="lp-off">{OFF}</p>'], noite_de(n), n, fm))
     LPS.append(lp(f'noite-{n}-ravena', 'texto', ['<h3 class="kn">Ravenna</h3>'] + paragrafos(S['Ravenna']), f'{noite_de(n)} · Ravenna', n, fm))
     LPS.append(lp(f'noite-{n}-memoria', 'texto', [painel(MEMORIA[n][0], alt('memoria', n)), '<h3 class="kn">The memory</h3>'] + paragrafos(S['The memory']),
                   f'{noite_de(n)} · The memory', n, fm, 'com-painel'))
@@ -307,7 +307,7 @@ LIVRO = {'lanca': NOVE_PT['lanca'], 'pronto': NOVE_PT['pronto'], 'publicado': NO
          'noites': NOITES, 'ret': RET, 'k': 'nove-de-dante-en-', 'base': '../', 'lang': 'en',
          'faixas': {f'{n:02d}': {'t': ft_txt(n), 'dur': FX[n]['dur'], 'audio': bool(FX[n].get('audio'))} for n in FX},
          'compartilhar': COMPARTILHAR,
-         'ui': {'sumario': 'Contents', 'fxPagina': 'Play the track for this part of the night', 'naoSite': 'This track is not on the site yet.', 'pausada': 'paused', 'carregando': 'loading…',
+         'ui': {'sumario': 'Contents', 'ouvir': 'Listen', 'tocando': 'Playing', 'ant': 'Previous page', 'pro': 'Next page', 'fxPagina': 'Play the track for this part of the night', 'naoSite': 'This track is not on the site yet.', 'pausada': 'paused', 'carregando': 'loading…',
                 'naoCarregou': 'the track did not load. Tap again.', 'fechaFx': 'Close the track', 'volta': 'Back to reading', 'pagina': 'page',
                 'cont': 'Continue on the %s night', 'noite': '%s night', 'material': 'Material', 'vermelho': 'The red', 'lerNoite': 'Read the night ›',
                 'tit': "Dante's Nine · Lidomar", 'url': SITE + URL_EN}}
@@ -342,7 +342,7 @@ for parte in ('visao', 'memoria', 'ravena'):
             'license': LIC, 'creditText': 'Lidomar · lidomar.art', 'acquireLicensePage': U + '#ficha'})
 
 # idioma: só segue a escolha gravada no seletor do site; sem escolha, o endereço abre direto (o Google e os links completos não são redirecionados)
-from livro_idioma import BOTAO, SCRIPT, HEAD as IDIOMA
+from livro_idioma import SCRIPT, HEAD as IDIOMA
 IDIOMA_HEAD = IDIOMA('en')
 
 HEAD = f'''<!doctype html>
@@ -392,18 +392,13 @@ HEAD = f'''<!doctype html>
 <link rel="preload" href="../fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/cinzel-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../livro.css?v=VCSS">
+<link rel="stylesheet" href="/literatura/padrao.css?v=VPAD">
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(GAL, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
-<header id="topo">
- <a class="chip sair" id="sair" href="/#literatura" aria-label="Back to Literature">‹ Literature</a>
- <span class="topo-t">Dante's Nine</span>
- {BOTAO('en')}
- <a class="chip" id="bt-site" href="/#a-nove-de-dante" aria-label="On the site: the album 9 de Dante">↗ lidomar.art</a>
-</header>
+<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Listen</small><b>9 de Dante</b></span></button><span class="lp-acoes"></span><a class="lp-site" href="/#literatura" aria-label="Books at lidomar.art">lidomar.art ↗</a></header>
 <div id="palco"><div id="livro"></div></div>
-<nav id="navs" aria-label="Turn the page"><button class="nav" type="button" id="ant" aria-label="Previous page">‹</button><div id="barra" aria-live="polite"></div><button class="nav" type="button" id="prox" aria-label="Next page">›</button></nav>
 <main id="fonte">'''
 
 TAIL = f'''</main>
@@ -415,6 +410,7 @@ TAIL = f'''</main>
 <script>window.NOVE={json.dumps(LIVRO, ensure_ascii=False)};</script>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v=VOFF"></script>
+<script src="/literatura/padrao.js?v=VPAD"></script>
 <script src="../livro.js?v=VJS"></script>
 {SCRIPT('en')}
 </body>

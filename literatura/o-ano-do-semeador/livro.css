@@ -239,3 +239,19 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 .chip.lg a[aria-current]{opacity:1;border-bottom:1px solid currentColor}
 .chip.lg span{opacity:.45}
 .topo .chip{white-space:nowrap}
+/* padrão comum dos livros (28/12/2026): topo com o player do mês, rodapé Sumário · ‹ n › · Notas do campo dentro da página */
+:root{--lp-fg:var(--tit);--lp-ac:var(--ocre);--lp-bg:#f4e6d0;--lp-li:#c9a77a99}
+.lp-topo{font-family:var(--fell)}
+.lp-ouvir b{font-weight:400;font-size:15px}
+#palco{inset:calc(58px + env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom)) 4px}
+.pc{bottom:52px}
+.lp-rod{font-family:var(--fell);color:var(--ocre);border-top-color:#c9a77a44}
+.lp-rod .lp-e,.lp-rod .lp-d{font-size:15px}
+.legenda{bottom:calc(122px + env(safe-area-inset-bottom))}
+.lp-flutua button{background:var(--trigo);color:var(--tit);border-color:var(--ouro2);font-family:var(--fell);font-size:16px;box-shadow:0 4px 14px #3a241433}
+.lp-flutua .pi{font-style:normal;font-size:12px;margin-right:4px}
+.gz-ed{text-align:center;margin:.6em 0 0}
+.gz-ed .lp-idioma{margin-top:0;font-family:var(--fell);font-size:17px;color:var(--ocre);border-color:var(--ouro2)}
+.lp-rod .lp-n{font:16px var(--gar);font-variant-numeric:lining-nums;color:var(--tit)}
+.pc .gz-ed{position:absolute;top:12px;right:12px;margin:0;z-index:2}
+.gz-ed .lp-idioma{padding:6px 13px;font-size:15px;background:#fffefbcc}

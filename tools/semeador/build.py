@@ -14,7 +14,7 @@ Regras (comando do site, 14/12/2026):
 """
 import sys, os, re, html, json, hashlib
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dante'))
-from livro_idioma import BOTAO, SCRIPT, HEAD as IDIOMA   # edição em inglês em /en/ (build_en.py)
+from livro_idioma import SCRIPT, HEAD as IDIOMA   # edição em inglês em /en/ (build_en.py)
 
 SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/semeador/txt'
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -141,7 +141,7 @@ def capitulo(k):
             if re.match(r'^\*\(No livro digital', b):
                 continue
             if parte == 'campo' and re.match(r'^\*\*[A-ZÇ]+\*\*$', b):
-                topo.append(f'<p class="rot kn">O campo neste mês</p><h2 class="mes kn" id="{mes}"><span class="mes-n">{NOME[k]}</span><span class="sr"> · {esc(meta["parabola"])}</span></h2>')
+                topo.append(f'<p class="rot kn">O campo neste mês</p><h2 class="mes kn" id="{mes}"><span class="mes-n">{NOME[k]}</span><span class="sr"> · {esc(meta["parabola"])}</span></h2>' + '<p class="lp-off">' + OFF_BT + '</p>')
                 continue
             if parte == 'campo' and re.match(r'^\*[^*]+ · [^*]+\*$', b) and 'Faixa' not in b:
                 meio.append(f'<p class="estacao kn">{esc(plano(b))}</p>'); continue
@@ -248,7 +248,6 @@ def capa():
             '<h1 class="capa-tit"><span>O Ano do</span> <span>Semeador</span> <small>um almanaque das Parábolas</small></h1>'
             '<p class="capa-autor">Lidomar</p>'
             '<p class="capa-bt">' + pill('O_Ano_do_Semeador.pdf?v=2', 'Baixar PDF', ic='↓', cls='pdf') + '<button class="pill mini continuar" type="button" hidden>Continuar</button></p>'
-            '<p class="capa-off">' + OFF_BT + '</p>'
             '</section>')
 
 def epigrafe():
@@ -256,7 +255,7 @@ def epigrafe():
     linhas = [plano(l[1:]).strip() for l in s.split('\n') if l.startswith('>')]
     cap = re.search(r'\n\*(Calendário de Gezer[^*]+)\*', s).group(1)
     fim = s.strip().split('\n')[-1].strip()
-    return ('<section class="lp p-epigrafe" id="epigrafe" data-parte="epigrafe">'
+    return ('<section class="lp p-epigrafe" id="epigrafe" data-parte="epigrafe"><p class="gz-ed"><a class="lp-idioma" href="en/" data-ed="en" hreflang="en" lang="en">Read in English ›</a></p>'
             + figura('05-epigrafe-gezer.webp', 'Aquarela: uma pequena placa de calcário com linhas gravadas, o Calendário de Gezer', cls='aq peq')
             + '<div class="gezer">' + ''.join(f'<p class="gz">{esc(l)}</p>' for l in linhas) + '</div>'
             + f'<p class="gz-cap">{esc(cap)}</p><p class="gz-fim">{esc(fim)}</p></section>')
@@ -400,7 +399,7 @@ def quarta():
             + f'<p class="q-lead">{inl(bl[0])}</p>' + ''.join(f'<p>{inl(b)}</p>' for b in bl[1:])
             + figura('00-campo-outono-mestre.webp', 'Aquarela: o campo do livro à beira do Mar da Galileia, com a oliveira na borda', cls='aq peq')
             + '<p class="assin">Lidomar</p><p class="q-bt"><button class="pill" data-compartilhar type="button"><i class="pi" aria-hidden="true">↗</i><span>Compartilhar o livro</span></button></p>'
-            + '<p class="q-off">' + OFF_BT + '</p></section>')
+            + '</section>')
 
 # ---------------- página ----------------
 corpo = (capa() + epigrafe() + dedicatoria() + prefacio() + sumario() + guia() + semente()
@@ -463,22 +462,14 @@ pagina = f'''<!DOCTYPE html>
 <meta name="theme-color" content="#eed6b8">
 <link rel="preload" href="fonts/eb-garamond-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/im-fell-english-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/literatura/padrao.css?v=VPAD">
 <link rel="stylesheet" href="livro.css?v={v('livro.css')}">
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
-<header class="topo">
- <a class="chip sair" id="sair" href="/#literatura" aria-label="Voltar para a Literatura">‹ Literatura</a>
- <span class="topo-d">{BOTAO("pt")}<button class="chip" id="bt-som" type="button" aria-pressed="false" aria-label="Som">♪ <span>Som</span></button><button class="chip" id="bt-cfg" type="button" aria-label="Ajustes: som, movimento e gestos" aria-expanded="false">⚙</button></span>
-</header>
+<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Ouvir</small><b>O Ano do Semeador</b></span></button><span class="lp-acoes"><button id="bt-som" type="button" aria-pressed="false" aria-label="Som">♪<span class="sr">Som</span></button><button id="bt-cfg" type="button" aria-label="Ajustes: som, movimento e gestos" aria-expanded="false">⚙</button></span><a class="lp-site" id="sair" href="/#literatura" aria-label="Livros em lidomar.art">lidomar.art ↗</a></header>
 <div id="palco"><div id="livro"></div></div>
 <main id="fonte">{corpo}</main>
-<footer class="pe">
- <button class="nav" id="ant" type="button" aria-label="Página anterior">‹</button>
- <div class="barra" id="barra"></div>
- <button class="nav" id="prox" type="button" aria-label="Próxima página">›</button>
- <p class="lic" aria-hidden="true">Texto e imagens sob CC BY-SA 4.0 · Lidomar</p>
-</footer>
 <button id="semente-canto" type="button" hidden aria-label="A sua semente"></button>
 <div class="legenda" id="legenda" aria-live="polite"></div>
 <div id="gaveta" hidden role="dialog" aria-modal="true" aria-label="Nota do campo"><div class="gv-in"><button class="gv-x" type="button" aria-label="Fechar a nota">✕</button><div class="gv-c"></div><p class="gv-dica">Toque para fechar</p></div></div>
@@ -490,6 +481,7 @@ pagina = f'''<!DOCTYPE html>
 <script>window.SEMEADOR={json.dumps(DADOS, ensure_ascii=False)};</script>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v={v('../ler-offline.js')}"></script>
+<script src="/literatura/padrao.js?v=VPAD"></script>
 <script src="livro.js?v={v('livro.js')}"></script>
 {SCRIPT("pt")}
 </body>

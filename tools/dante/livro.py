@@ -17,7 +17,7 @@ PASTA = os.path.join(RAIZ, 'literatura', 'nove-de-dante')
 SITE = 'https://lidomar.art'
 PDF = 'Nove_de_Dante.pdf?v=3'   # v=3 (19/12/2026): pacote consolidado, 37.09 com 5:14
 PDF_EN = 'Dantes_Nine.pdf?v=1'   # edição em inglês (27/12/2026): /en/, gerada por livro_en.py
-from livro_idioma import BOTAO, SCRIPT, HEAD as IDIOMA
+from livro_idioma import SCRIPT, HEAD as IDIOMA
 md = lambda n: open(os.path.join(TXT, f'nove-de-dante-{n}.md'), encoding='utf-8').read()
 
 s = open(os.path.join(RAIZ, 'data.js'), encoding='utf-8').read()
@@ -108,9 +108,9 @@ OFF = ('<span class="off-box" data-off-box><button class="pill mini off-bt" type
        '<button class="pill mini off-rm" type="button" data-off-remover hidden>Remover do aparelho</button></span>')
 BT_PDF = f'<a class="pill mini pdf" href="{PDF}" download><i class="pi" aria-hidden="true">⤓</i><span>Baixar PDF</span></a>'
 LPS.append(lp('capa', 'capa', [f'<figure class="capa-img"><img src="img/{cap}.webp" alt="{html.escape(capalt)}" width="1654" height="2339" fetchpriority="high"></figure>',
-                               f'<p class="capa-bt">{BT_PDF}{OFF}</p>']))
+                               f'<p class="capa-bt">{BT_PDF}</p>']))
 LPS.append(lp('rosto', 'rosto', ['<div class="rosto"><h1>Nove de Dante</h1><p class="r-sub">romance</p>', velas(9, cls='velas grandes'),
-                                 '<p class="r-autor">Lidomar</p><p class="r-alb">A partir do álbum <em>9 de Dante</em></p></div>'], 'Folha de rosto'))
+                                 '<p class="r-autor">Lidomar</p><p class="r-alb">A partir do álbum <em>9 de Dante</em></p><a class="lp-idioma" href="en/" data-ed="en" lang="en" hreflang="en">Read in English ›</a></div>'], 'Folha de rosto'))
 A2 = secoes(md('paratextos'))
 PT = {t.split(' · ')[0]: c for t, c in A2}
 ep = PT['A2'].strip().split('\n\n')
@@ -151,7 +151,7 @@ for n in range(1, 10):
     fm, fv = faixa('memoria', n), faixa('visao', n)
     assert [int(x) for x in linha_fx] == [fm, fv], (n, linha_fx)
     h2 = f'<h2 class="ab-t"><span class="ab-rot">{ORDINAL[n - 1]} noite</span><span class="ab-sep"> · </span><span class="ab-tit">{NOITES[n]}</span></h2>'
-    LPS.append(lp(f'noite-{n}', 'abertura', [h2, velas(n), painel(RAVENA[n][0], alt('ravena', n), 'painel ab-p'), epigrafe(epi)],
+    LPS.append(lp(f'noite-{n}', 'abertura', [h2, velas(n), painel(RAVENA[n][0], alt('ravena', n), 'painel ab-p'), epigrafe(epi), f'<p class="lp-off">{OFF}</p>'],
                   f'{ORDINAL[n - 1]} noite', n, fm))
     LPS.append(lp(f'noite-{n}-ravena', 'texto', ['<h3 class="kn">Ravena</h3>'] + paragrafos(S['Ravena']), f'{ORDINAL[n - 1]} noite · Ravena', n, fm))
     LPS.append(lp(f'noite-{n}-memoria', 'texto', [painel(MEMORIA[n][0], alt('memoria', n)), '<h3 class="kn">A memória</h3>'] + paragrafos(S['A memória']),
@@ -322,18 +322,13 @@ HEAD = f'''<!doctype html>
 <link rel="preload" href="fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cinzel-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="livro.css?v=VCSS">
+<link rel="stylesheet" href="/literatura/padrao.css?v=VPAD">
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(GAL, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
-<header id="topo">
- <a class="chip sair" id="sair" href="/#literatura" aria-label="Voltar para a Literatura">‹ Literatura</a>
- <span class="topo-t">Nove de Dante</span>
- {BOTAO("pt")}
- <a class="chip" id="bt-site" href="/#a-nove-de-dante" aria-label="Ler no site: o álbum 9 de Dante">↗ lidomar.art</a>
-</header>
+<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Ouvir</small><b>9 de Dante</b></span></button><span class="lp-acoes"></span><a class="lp-site" href="/#literatura" aria-label="Livros em lidomar.art">lidomar.art ↗</a></header>
 <div id="palco"><div id="livro"></div></div>
-<nav id="navs" aria-label="Virar a página"><button class="nav" type="button" id="ant" aria-label="Página anterior">‹</button><div id="barra" aria-live="polite"></div><button class="nav" type="button" id="prox" aria-label="Próxima página">›</button></nav>
 <main id="fonte">'''
 
 TAIL = f'''</main>
@@ -345,6 +340,7 @@ TAIL = f'''</main>
 <script>window.NOVE={json.dumps(LIVRO, ensure_ascii=False)};</script>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v=VOFF"></script>
+<script src="/literatura/padrao.js?v=VPAD"></script>
 <script src="livro.js?v=VJS"></script>
 {SCRIPT("pt")}
 </body>

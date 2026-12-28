@@ -458,7 +458,7 @@ def capa():
     return lp_sec('capa', 'capa', f'<figure class="capa-img"><img src="img/imagem-mestre.webp" alt="{esc(ALT["imagem-mestre"])}: a mesa comprida de pedra na caverna, os mestres sentados dos dois lados e o anfitrião ao fundo" width="1100" height="909" fetchpriority="high"></figure>'
                   '<div class="capa-txt"><p class="capa-sobre">Um livro para ler, tocar e ouvir</p><h1>O Banquete das Respostas</h1><p class="capa-autor">Lidomar</p>'
                   '<p class="capa-sub">Livro do álbum <em>Respostas Geniais — Arte que Acalma</em></p>'
-                  f'<p class="capa-bt"><a class="pill mini pdf" href="O_Banquete_das_Respostas.pdf?v=2" download><span>Baixar PDF</span></a>{OFF_BT}</p></div>')
+                  f'<p class="capa-bt"><a class="pill mini pdf" href="O_Banquete_das_Respostas.pdf?v=2" download><span>Baixar PDF</span></a></p></div>')
 
 
 OFF_BT = ('<span class="off-box" data-off-box><button class="pill mini off-bt" type="button" data-off-baixar><i class="pi" aria-hidden="true">⤓</i><span>Ler sem internet</span></button>'
@@ -469,7 +469,7 @@ def convite():
     t = sec(PAR, 1)
     q = [l[1:].strip() for l in t.split('\n') if l.startswith('>')]
     corpo = ''.join(f'<p>{inl(l)}</p>' if l else '<p class="esp"></p>' for l in q)
-    return lp_sec('convite', 'convite', '<button class="selo" type="button" data-selo aria-label="O selo da mão: tocar abre o livro">'
+    return lp_sec('convite', 'convite', '<p class="cv-ed"><a class="lp-idioma" href="/literatura/banquet-of-answers/" data-ed="en" hreflang="en" lang="en">Read in English ›</a></p><button class="selo" type="button" data-selo aria-label="O selo da mão: tocar abre o livro">'
                   '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M24 50c-6-6-9-12-8-16 1-3 4-2 5 1l2 4V18c0-3 4-3 4 0v12-16c0-3 4-3 4 0v16-14c0-3 4-3 4 0v15-11c0-3 4-3 4 0v19c0 6-2 9-5 11z"/></svg></button>'
                   f'<div class="convite-txt">{corpo}</div>', titulo='Convite')
 
@@ -543,7 +543,7 @@ def abertura(c, intro):
     intro_h = ''.join(f'<p class="ab-intro">{inl(i)}</p>' for i in intro)
     fxs = ''.join(f'<li>{play_faixa(nn)}</li>' for nn in c[5])
     return lp_sec('abre-' + c[0], 'abertura', f'<p class="ab-rot">{esc(rot)}</p><h2 class="ab-t">{esc(tit)}</h2>' + (f'<p class="ab-num">{num}</p>' if num else '')
-                  + intro_h + f'<ul class="ab-fx">{fxs}</ul>', cena=c, titulo=tit, cls='escura')
+                  + intro_h + f'<ul class="ab-fx">{fxs}</ul><p class="lp-off">{OFF_BT}</p>', cena=c, titulo=tit, cls='escura')
 
 
 def notas():
@@ -580,8 +580,7 @@ def ficha_tecnica():
             corpo.append(f'<p><a href="{l}" rel="license noopener" target="_blank">{esc(l)}</a></p>')
         else:
             corpo.append(f'<p>{inl(l)}</p>')
-    return lp_sec('ficha', 'ficha', '<h2 class="cd-t">Ficha técnica</h2>' + ''.join(corpo).replace('<p><strong>O Banquete das Respostas</strong></p>', '<p class="ft-tit">O Banquete das Respostas</p>')
-                  + '<p class="ft-gemeo"><a href="https://lidomar.art/literatura/banquet-of-answers/" hreflang="en" lang="en">Also in English: The Banquet of Answers</a></p>', titulo='Ficha técnica', cls='notas')
+    return lp_sec('ficha', 'ficha', '<h2 class="cd-t">Ficha técnica</h2>' + ''.join(corpo).replace('<p><strong>O Banquete das Respostas</strong></p>', '<p class="ft-tit">O Banquete das Respostas</p>'), titulo='Ficha técnica', cls='notas')
 
 
 def ouca_album():
@@ -598,7 +597,7 @@ def quarta():
     corpo = ''.join(f'<p>{inl(l)}</p>' for l in QUARTA)
     return lp_sec('quarta', 'quarta', figura('quarta') + f'<div class="q-txt">{corpo}</div>'
                   '<p class="q-bt"><button class="pill" data-compartilhar type="button"><i class="pi" aria-hidden="true">↗</i><span>Compartilhar o livro</span></button></p>'
-                  f'<p class="q-bt"><a class="pill mini pdf" href="O_Banquete_das_Respostas.pdf?v=2" download><span>Baixar PDF</span></a>{OFF_BT}</p>', titulo='Quarta capa')
+                  f'<p class="q-bt"><a class="pill mini pdf" href="O_Banquete_das_Respostas.pdf?v=2" download><span>Baixar PDF</span></a></p>', titulo='Quarta capa')
 
 
 # ---------------- montagem ----------------
@@ -691,27 +690,14 @@ pagina = f'''<!DOCTYPE html>
 <meta name="theme-color" content="#1a2240">
 <link rel="preload" href="fonts/eb-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/cinzel-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/literatura/padrao.css?v=VPAD">
 <link rel="stylesheet" href="livro.css?v={v('livro.css')}">
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
-<header class="topo">
- <a class="chip sair" id="sair" href="/#literatura" aria-label="Voltar para a Literatura">‹ Literatura</a>
- <span class="topo-d">
-  <button class="chip ic-bt" id="bt-info" type="button" aria-label="Quem está falando nesta página"><b class="i-ic">i</b></button>
-  <button class="chip ic-bt" id="bt-cad" type="button" aria-label="O caderninho da Aprendiz"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h11a1 1 0 011 1v16a1 1 0 01-1 1H6z"/><path d="M9 3v18M12 8h4M12 11h4"/></svg><i class="cad-n" id="cad-n" hidden></i></button>
-  <button class="chip" id="bt-som" type="button" aria-pressed="false" aria-label="Som">♪ <span>Som</span></button>
-  <button class="chip ic-bt" id="bt-cfg" type="button" aria-label="Ajustes: som, movimento e gestos" aria-expanded="false">⚙</button>
- </span>
-</header>
+<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Ouvir</small><b>O Banquete das Respostas</b></span></button><span class="lp-acoes"><button id="bt-info" type="button" aria-label="Quem está falando nesta página"><b class="i-ic">i</b></button><button id="bt-cad" type="button" aria-label="O caderninho da Aprendiz"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h11a1 1 0 011 1v16a1 1 0 01-1 1H6z"/><path d="M9 3v18M12 8h4M12 11h4"/></svg><i class="cad-n" id="cad-n" hidden></i></button><button id="bt-som" type="button" aria-pressed="false" aria-label="Som">♪<span class="sr">Som</span></button><button id="bt-cfg" type="button" aria-label="Ajustes: som, movimento e gestos" aria-expanded="false">⚙</button></span><a class="lp-site" id="sair" href="/#literatura" aria-label="Livros em lidomar.art">lidomar.art ↗</a></header>
 <div id="palco"><div id="livro"></div></div>
 <main id="fonte">{corpo}</main>
-<footer class="pe">
- <button class="nav" id="ant" type="button" aria-label="Página anterior">‹</button>
- <div class="barra" id="barra"></div>
- <button class="nav" id="prox" type="button" aria-label="Próxima página">›</button>
- <p class="lic" aria-hidden="true">Texto e imagens sob CC BY-SA 4.0 · Lidomar vs IA</p>
-</footer>
 <div class="legenda" id="legenda" aria-live="polite"></div>
 <div id="gaveta" hidden role="dialog" aria-modal="true" aria-label="Fichas"><div class="gv-in"><button class="gv-x" type="button" aria-label="Fechar">✕</button><div class="gv-c"></div><p class="gv-dica">Toque fora ou deslize para baixo para fechar</p></div></div>
 <div id="cfg" hidden role="dialog" aria-label="Ajustes"><div class="cfg-in"><p class="cfg-t">Ajustes</p>
@@ -722,6 +708,7 @@ pagina = f'''<!DOCTYPE html>
 <script>window.BANQUETE={json.dumps(DADOS, ensure_ascii=False)};</script>
 <script src="/vendor/page-flip.browser.js"></script>
 <script src="/literatura/ler-offline.js?v={v('../ler-offline.js')}"></script>
+<script src="/literatura/padrao.js?v=VPAD"></script>
 <script src="livro.js?v={v('livro.js')}"></script>
 </body>
 </html>

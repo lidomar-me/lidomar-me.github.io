@@ -10,7 +10,7 @@ const D = window.NOVE;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const K = D.k || 'nove-de-dante-';
 // edição em inglês (/en/): textos de interface em D.ui; os caminhos relativos sobem um nível (D.base)
-const U = Object.assign({ sumario: 'Sumário', fxPagina: 'Ouvir a faixa desta parte da noite', naoSite: 'Esta faixa ainda não está no site.', pausada: 'pausada', carregando: 'carregando…', naoCarregou: 'a faixa não carregou. Toque de novo.', fechaFx: 'Fechar a faixa', volta: 'Voltar à leitura', pagina: 'página', cont: n => `Continuar na ${D.ordinal[n - 1].toLowerCase()} noite`, noite: n => `${D.ordinal[n - 1]} noite`, material: 'Material', vermelho: 'O vermelho', lerNoite: 'Ler a noite ›', tit: 'Nove de Dante · Lidomar', url: 'https://lidomar.art/literatura/nove-de-dante/' }, D.ui || {});
+const U = Object.assign({ sumario: 'Sumário', ouvir: 'Ouvir', tocando: 'Tocando', ant: 'Página anterior', pro: 'Próxima página', fxPagina: 'Ouvir a faixa desta parte da noite', naoSite: 'Esta faixa ainda não está no site.', pausada: 'pausada', carregando: 'carregando…', naoCarregou: 'a faixa não carregou. Toque de novo.', fechaFx: 'Fechar a faixa', volta: 'Voltar à leitura', pagina: 'página', cont: n => `Continuar na ${D.ordinal[n - 1].toLowerCase()} noite`, noite: n => `${D.ordinal[n - 1]} noite`, material: 'Material', vermelho: 'O vermelho', lerNoite: 'Ler a noite ›', tit: 'Nove de Dante · Lidomar', url: 'https://lidomar.art/literatura/nove-de-dante/' }, D.ui || {});
 if (typeof U.cont === 'string') { const c = U.cont; U.cont = n => c.replace('%s', D.ordinalCont[n - 1]); }
 if (typeof U.noite === 'string') { const c = U.noite; U.noite = n => c.replace('%s', D.ordinal[n - 1]); }
 const B = D.base || '';
@@ -46,7 +46,7 @@ function tamanho() {
   const r = $('#palco').getBoundingClientRect();
   let h = Math.floor(r.height), w = Math.floor(h / 1.5);
   duplo = r.width >= w * 2 + 16 && r.width > 760;
-  if (!duplo) { w = Math.floor(Math.min(r.width, h / 1.25)); if (h > w * 1.85) h = Math.floor(w * 1.85); }
+  if (!duplo) { w = Math.floor(Math.min(r.width, h / 1.25)); if (h > w * 2.15) h = Math.floor(w * 2.15); }   // no celular a página ocupa a altura toda: o rodapé fica embaixo
   return [w, h];
 }
 function novaTela(lp, extra) {
@@ -55,8 +55,7 @@ function novaTela(lp, extra) {
   pg.className = 'pg p-' + lp.parte + (lp.parte === 'capa' ? ' sem-rod' : '') + (extra ? ' ' + extra : '');
   pg.dataset.lp = lp.id;
   const pc = document.createElement('div'); pc.className = 'pc'; pg.appendChild(pc);
-  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', `<div class="rod"><button type="button" data-ir="sumario">☰ ${U.sumario}</button><span class="n"></span>`
-    + `<button type="button" data-rod-faixa${lp.faixa ? '' : ' hidden'} aria-label="${U.fxPagina}">▶</button></div>`);
+  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', LP.rodape({ sumario: '☰ ' + U.sumario, ant: U.ant, pro: U.pro }));
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
@@ -144,7 +143,7 @@ function paginar() {
     }
   }
   if (med.firstChild) guarda.appendChild(med.firstChild);
-  telas.forEach((t, i) => { const n = $('.rod .n', t.page); if (n) n.textContent = i + 1;
+  telas.forEach((t, i) => { const n = $('.lp-n', t.page); if (n) n.textContent = i + 1;
     $$('[data-pn]', t.page).forEach(el => { const k = primeira[el.dataset.pn]; el.textContent = k == null ? '' : k + 1; }); });
   return med;
 }
@@ -232,33 +231,31 @@ function tocaFaixa(nn) {
     faixaN = nn; faixaAu.src = baixada ? arq + '?off=1' : arq;
   }
   faixaAu.play().catch(() => {});   // direto do toque (iPhone)
-  legenda(`(37.${nn} ${D.faixas[nn].t})`);
+  // o nome da faixa aparece no topo
   if ('mediaSession' in navigator) try { navigator.mediaSession.metadata = new MediaMetadata({ title: D.faixas[nn].t, artist: 'Lidomar', album: '9 de Dante', artwork: [{ src: '/img/capas/nove-de-dante-720.webp', sizes: '720x720', type: 'image/webp' }] }); } catch (e) {}
   barra();
 }
 function fechaFaixa() { faixaAu.pause(); faixaN = null; barra(); }
-faixaAu.addEventListener('timeupdate', () => { const t = $('#faixa-t'); if (t) t.textContent = tempo(); });
-['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, () => { const bt = $('#bt-faixa'); if (bt) { $('.pi', bt).textContent = faixaAu.paused ? '▶' : '❚❚'; bt.setAttribute('aria-pressed', !faixaAu.paused); } }));
+faixaAu.addEventListener('timeupdate', () => barra());
+['play', 'pause'].forEach(ev => faixaAu.addEventListener(ev, () => barra()));
 faixaAu.addEventListener('ended', fechaFaixa);
 faixaAu.addEventListener('error', () => { if (!faixaN || !faixaAu.src) return; const nn = faixaN; fechaFaixa();
   legenda(navigator.onLine ? `37.${nn} ${D.faixas[nn].t}${': ' + U.naoCarregou}` : SEM_REDE, 3200); });
 
+// a música do capítulo (da página aberta); nas páginas sem faixa, a primeira do álbum
+function faixaPagina() { return visiveis().map(k => telas[k] && telas[k].lp.faixa).filter(Boolean).pop() || '01'; }
 function barra() {
-  const b = $('#barra');
-  if (faixaN) {
-    const on = !faixaAu.paused;
-    b.innerHTML = `<button class="pill" type="button" id="bt-faixa" aria-pressed="${on}"><i class="pi" aria-hidden="true">${on ? '❚❚' : '▶'}</i><span>37.${faixaN} ${D.faixas[faixaN].t}<small id="faixa-t">${tempo()}</small></span></button><button class="nav fx-x" type="button" id="bt-faixa-x" aria-label="${U.fechaFx}">✕</button>`;
-    $('#bt-faixa').onclick = () => tocaFaixa(faixaN); $('#bt-faixa-x').onclick = fechaFaixa; return;
-  }
+  const tocando = !!faixaN && !faixaAu.paused, f = tocando ? faixaN : (faixaN || faixaPagina());
+  LP.faixa({ tocando, rotulo: tocando ? U.tocando + ' · ' + tempo() : U.ouvir, titulo: `37.${f} ${D.faixas[f].t}`, prog: faixaAu.duration ? faixaAu.currentTime / faixaAu.duration * 100 : 0 });
+  if (livro) { const i = livro.getCurrentPageIndex(), ult = visiveis().includes(livro.getPageCount() - 1);
+    $$('#palco .lp-ant').forEach(b => b.disabled = i <= 0); $$('#palco .lp-pro').forEach(b => b.disabled = ult); }
   if (voltaPara != null) {
-    b.innerHTML = `<button class="pill" type="button" id="bt-volta"><i class="pi" aria-hidden="true">↩</i><span>${U.volta}<small>${U.pagina} ${voltaPara + 1}</small></span></button>`;
-    $('#bt-volta').onclick = () => { const v = voltaPara; voltaPara = null; irTela(v); barra(); }; return;
+    LP.flutua(`<button type="button" id="bt-volta">↩ ${U.volta}<small>${U.pagina} ${voltaPara + 1}</small></button>`, f => { $('#bt-volta', f).onclick = () => { const v = voltaPara; voltaPara = null; irTela(v); barra(); }; }); return;
   }
   if (continuar) {
-    b.innerHTML = `<button class="pill" type="button" id="bt-cont"><i class="pi" aria-hidden="true">☾</i><span>${U.cont(continuar)}</span></button>`;
-    $('#bt-cont').onclick = () => { const n = continuar; continuar = null; irLp('noite-' + n); barra(); }; return;
+    LP.flutua(`<button type="button" id="bt-cont">☾ ${U.cont(continuar)}</button>`, f => { $('#bt-cont', f).onclick = () => { const n = continuar; continuar = null; irLp('noite-' + n); barra(); }; }); return;
   }
-  b.innerHTML = '';
+  LP.flutua('');
 }
 
 /* ---------------- tela cheia ---------------- */
@@ -279,7 +276,7 @@ const INTERATIVO = '#palco button, #palco a';
 ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest(INTERATIVO)) e.stopPropagation(); }, { capture: true, passive: true }));
 document.addEventListener('click', e => {
   const fx = e.target.closest('[data-faixa]'); if (fx && fx.tagName === 'BUTTON') { e.preventDefault(); tocaFaixa(fx.dataset.faixa); return; }
-  if (e.target.closest('[data-rod-faixa]')) { e.preventDefault(); const t = telas[livro ? livro.getCurrentPageIndex() : atual]; const f = t && (visiveis().map(k => telas[k] && telas[k].lp.faixa).filter(Boolean).pop()); if (f) tocaFaixa(f); return; }
+  const vp = e.target.closest('.lp-vp'); if (vp) { e.preventDefault(); if (vp.classList.contains('lp-pro')) avanca(); else volta(); return; }
   const ir = e.target.closest('[data-ir]'); if (ir) { e.preventDefault(); const de = livro ? livro.getCurrentPageIndex() : null;
     if (ir.dataset.ir === 'sumario' && de != null && telas[de] && telas[de].lp.id !== 'sumario') voltaPara = de; else voltaPara = null; irLp(ir.dataset.ir); barra(); return; }
   const it = e.target.closest('[data-ir-tc]'); if (it) { e.preventDefault(); fechaTC(); irLp(it.dataset.irTc); return; }
@@ -299,13 +296,12 @@ palco.addEventListener('click', e => {
   if (livro.getCurrentPageIndex() === 0) { if (x > .5) avanca(); return; }
   if (x > .5) avanca(); else volta();
 });
-$('#ant').onclick = volta; $('#prox').onclick = avanca;
 // no Safari do iPad, em certos tamanhos de tela, uma camada invisível do folhear cobre os botões ‹ ›:
 // o toque é conferido pela posição e a página vira mesmo assim (o clique que viria depois é descartado)
 let viaPonto = 0;
 const sobre = (e, el) => { const r = el.getBoundingClientRect(); return r.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
 document.addEventListener('pointerup', e => { if (!e.target.closest || !e.target.closest('#palco')) return;
-  for (const [id, f] of [['prox', avanca], ['ant', volta]]) { const el = document.getElementById(id); if (el && sobre(e, el)) { viaPonto = Date.now(); f(); return; } } }, true);
+  for (const [sel, f] of [['.lp-pro', avanca], ['.lp-ant', volta]]) for (const el of $$('#palco ' + sel)) if (!el.disabled && sobre(e, el)) { viaPonto = Date.now(); f(); return; } }, true);
 // diagnóstico no aparelho: abra o livro com ?diag=1 para ver o estado do folhear e onde o toque caiu
 if (/[?&]diag\b/.test(location.search)) { const dg = document.createElement('div'); dg.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#000c;color:#ff0;font:12px monospace;padding:4px 8px;pointer-events:none';
   document.body.appendChild(dg); let alvo = '-'; const v = (document.querySelector('script[src*="livro.js"]') || {}).src || '';
@@ -313,7 +309,7 @@ if (/[?&]diag\b/.test(location.search)) { const dg = document.createElement('div
   setInterval(() => { dg.textContent = `v=${v.split('v=')[1] || '?'} tablet=${TABLET} ipad=${IPAD} pag=${livro && livro.getCurrentPageIndex()}/${livro && livro.getPageCount()} ${livro && livro.getOrientation()} ${livro && livro.getState()} tela=${innerWidth}x${innerHeight} toque=${alvo}`; }, 400); }
 document.addEventListener('click', e => { if (Date.now() - viaPonto < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
 addEventListener('keydown', e => { if (!tc.hidden) { if (e.key === 'Escape') fechaTC(); return; } if (e.key === 'ArrowRight') avanca(); else if (e.key === 'ArrowLeft') volta(); });
-$('#sair').addEventListener('touchend', e => { e.preventDefault(); location.href = '/#literatura'; }, { passive: false });
+LP.topo({ ouvir: () => { if (faixaN && !faixaAu.paused) { faixaAu.pause(); return; } const f = faixaPagina(); if (f) tocaFaixa(f); } });
 addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h in primeira && telas[atual] && telas[atual].lp.id !== h) irLp(h); });
 
 /* ---------------- compartilhar ---------------- */

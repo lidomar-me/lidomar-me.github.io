@@ -212,3 +212,16 @@ a{color:var(--ouro)}
 .chip.lg a[aria-current]{color:var(--creme);border-bottom:1px solid currentColor}
 .chip.lg span{opacity:.5}
 #topo .topo-t{flex:1;text-align:center}
+/* padrão comum (28/12/2026): topo com o player do capítulo, rodapé Sumário · ‹ n › na página, sem a barra de baixo */
+:root{--lp-fg:var(--creme);--lp-ac:var(--ouro);--lp-bg:#000;--lp-li:#2a2218}
+.lp-topo{font-family:var(--gar)}
+.lp-ouvir b{font-family:var(--gar);font-size:15px}
+.lp-site{font:15px var(--gar)}
+#palco{inset:calc(58px + env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom)) 4px}
+.pc{bottom:52px}
+.lp-rod{font-family:var(--cin);letter-spacing:.06em}
+.lp-rod .lp-e{font-size:13px}
+.lp-rod .lp-n{font:13px var(--cin);color:var(--apagado)}
+.lp-flutua button{font-family:var(--gar);background:var(--pill)}
+#legenda{bottom:calc(122px + env(safe-area-inset-bottom))}
+.lic{display:none}
