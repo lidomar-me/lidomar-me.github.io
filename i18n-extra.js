@@ -110,6 +110,15 @@
   L.forEach(l => { W.I18N_PAD[l] = (P[l] || []).concat(W.I18N_PAD[l] || []); });
 })();
 
+/* Eras · edição em inglês (card) · início */
+(() => {
+  const W = window, L = ['en', 'es', 'de'];
+  const UI = [["What Is Yet to Be Born", "What Is Yet to Be Born", "Lo que va a nacer", "Was geboren wird"], ["From fire to our own days, twenty-two chapters on what dies and what is born in every era. To read and to hear · in English, with the songs sung in Portuguese.", "From fire to our own days, twenty-two chapters on what dies and what is born in every era. To read and to hear · in English, with the songs sung in Portuguese.", "Del fuego a nuestros días, veintidós capítulos sobre lo que muere y lo que nace en cada era. Para leer y escuchar · edición en inglés, con las canciones cantadas en portugués.", "Vom Feuer bis in unsere Tage: zweiundzwanzig Kapitel darüber, was in jeder Ära stirbt und was geboren wird. Zum Lesen und Hören · englische Ausgabe, die Lieder auf Portugiesisch gesungen."], ["Eras · What Is Yet to Be Born, a book by Lidomar.\n\nFrom fire to our own days, twenty-two chapters on what dies and what is born in every era. There is a question in this book. The answer has your face.\n\nRead it here, with the songs playing inside the book:", "Eras · What Is Yet to Be Born, a book by Lidomar.\n\nFrom fire to our own days, twenty-two chapters on what dies and what is born in every era. There is a question in this book. The answer has your face.\n\nRead it here, with the songs playing inside the book:", "Eras · What Is Yet to Be Born, un libro de Lidomar (edición en inglés).\n\nDel fuego a nuestros días, veintidós capítulos sobre lo que muere y lo que nace en cada era. Hay una pregunta en este libro. La respuesta tiene tu rostro.\n\nLéelo aquí, con las canciones sonando dentro del libro:", "Eras · What Is Yet to Be Born, ein Buch von Lidomar (englische Ausgabe).\n\nVom Feuer bis in unsere Tage: zweiundzwanzig Kapitel darüber, was in jeder Ära stirbt und was geboren wird. In diesem Buch steht eine Frage. Die Antwort hat dein Gesicht.\n\nLies es hier, mit den Liedern im Buch:"]];
+  W.I18N_DIC = W.I18N_DIC || {};
+  L.forEach((l, i) => { const d = W.I18N_DIC[l] = W.I18N_DIC[l] || {}; UI.forEach(r => { d[r[0]] = r[i + 1]; }); });
+})();
+/* Eras · edição em inglês (card) · fim */
+
 /* 9 de Dante · início */
 (() => {
   const W = window, L = ['en', 'es', 'de'];

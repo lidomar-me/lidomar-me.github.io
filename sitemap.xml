@@ -179,6 +179,14 @@
   <url>
     <loc>https://lidomar.art/literatura/eras/</loc>
     <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lidomar.art/literatura/eras/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lidomar.art/literatura/eras-en/"/>
+  </url>
+  <url>
+    <loc>https://lidomar.art/literatura/eras-en/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lidomar.art/literatura/eras/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lidomar.art/literatura/eras-en/"/>
   </url>
   <url>
     <loc>https://lidomar.art/literatura/nove-de-dante/</loc>

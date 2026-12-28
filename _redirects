@@ -3,5 +3,8 @@
 #  - o livro inteiro (leitura e PDF): tire o "#" das duas linhas e apague o card de D.livros em data.js
 # /literatura/eras/Eras_O_Que_Vai_Nascer.pdf /#a-eras 302
 # /literatura/eras/* /#a-eras 302
+# Eras · What Is Yet to Be Born (edição em inglês): as mesmas chaves, com COM_PDF=false em literatura/eras-en/index.html e o card "eras-en"
+# /literatura/eras-en/Eras_What_Is_Yet_to_Be_Born.pdf /#a-eras 302
+# /literatura/eras-en/* /#a-eras 302
 /admin/ /admin 301
 /admin / 200
