@@ -318,6 +318,7 @@ function barra() {
   try { livro; } catch (e) { return; }   // ainda abrindo: o livro chama barra() de novo ao montar
   const tocando = faixaToca(), nn = faixaN || faixaPagina(), f = D.faixas[nn];
   LP.faixa({ tocando, rotulo: faixaN ? (tocando ? 'Tocando · ' : '') + tempoFaixa() : 'Ouvir', titulo: `${nn} ${f.t}`, prog: faixaAu.duration ? faixaAu.currentTime / faixaAu.duration * 100 : 0 });
+  LP.capa(livro && livro.getCurrentPageIndex() === 0);
   if (livro) { const i = livro.getCurrentPageIndex(); $$('#palco .lp-ant').forEach(b => b.disabled = i <= 0); $$('#palco .lp-pro').forEach(b => b.disabled = i >= telas.length - 1); }
   if (refraoTocando) { const r = D.faixas[refraoTocando];
     LP.flutua(`<button type="button" id="bt-refrao" aria-pressed="true">■ Refrão · ${r.t}<small>toque para parar</small></button>`, b => { b.firstChild.onclick = () => refraoBt(false); }); return; }

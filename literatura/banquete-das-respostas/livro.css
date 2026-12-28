@@ -432,3 +432,6 @@ blockquote{margin:.4em 0 .7em;padding:0}
 .pc .cv-ed{position:absolute;top:6px;right:10px;margin:0;z-index:2}
 .cv-ed .lp-idioma{margin:0;padding:6px 13px;font:15px var(--gar);color:var(--ocre);border-color:var(--ouro2);background:#fbf9f4cc}
 @media (max-width:480px){.lp-topo{gap:6px;padding-left:8px;padding-right:6px}.lp-acoes{gap:4px}.lp-acoes button{width:34px;height:34px;font-size:15px}.lp-acoes .i-ic{width:20px;height:20px;font-size:15px}.lp-acoes svg{width:18px;height:18px}.lp-site{font-size:12.5px}}
+/* 28/12: rodapé mais perto do pé da tela no celular; a cor do livro também atrás das barras do navegador */
+html{background:#111733}
+#palco{bottom:calc(4px + env(safe-area-inset-bottom) * .35)}

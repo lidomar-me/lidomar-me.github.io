@@ -225,3 +225,6 @@ a{color:var(--ouro)}
 .lp-flutua button{font-family:var(--gar);background:var(--pill)}
 #legenda{bottom:calc(122px + env(safe-area-inset-bottom))}
 .lic{display:none}
+/* 28/12: rodapé mais perto do pé da tela no celular; a cor do livro também atrás das barras do navegador */
+html{background:#000}
+#palco{bottom:calc(4px + env(safe-area-inset-bottom) * .35)}

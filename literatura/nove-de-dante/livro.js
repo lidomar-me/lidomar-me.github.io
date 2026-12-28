@@ -55,7 +55,7 @@ function novaTela(lp, extra) {
   pg.className = 'pg p-' + lp.parte + (lp.parte === 'capa' ? ' sem-rod' : '') + (extra ? ' ' + extra : '');
   pg.dataset.lp = lp.id;
   const pc = document.createElement('div'); pc.className = 'pc'; pg.appendChild(pc);
-  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', LP.rodape({ sumario: '☰ ' + U.sumario, ant: U.ant, pro: U.pro }));
+  if (lp.parte !== 'capa') pg.insertAdjacentHTML('beforeend', LP.rodape({ sumario: '☰ ' + U.sumario, notas: (D.lang === 'en' ? 'Glossary' : 'Glossário') + ' ✎', irNotas: 'glossario', ant: U.ant, pro: U.pro }));
   page.appendChild(pg); return page;
 }
 const passa = pc => pc.scrollHeight > pc.clientHeight + 1;
@@ -247,6 +247,7 @@ function faixaPagina() { return visiveis().map(k => telas[k] && telas[k].lp.faix
 function barra() {
   const tocando = !!faixaN && !faixaAu.paused, f = tocando ? faixaN : (faixaN || faixaPagina());
   LP.faixa({ tocando, rotulo: tocando ? U.tocando + ' · ' + tempo() : U.ouvir, titulo: `37.${f} ${D.faixas[f].t}`, prog: faixaAu.duration ? faixaAu.currentTime / faixaAu.duration * 100 : 0 });
+  LP.capa(livro && livro.getCurrentPageIndex() === 0);
   if (livro) { const i = livro.getCurrentPageIndex(), ult = visiveis().includes(livro.getPageCount() - 1);
     $$('#palco .lp-ant').forEach(b => b.disabled = i <= 0); $$('#palco .lp-pro').forEach(b => b.disabled = ult); }
   if (voltaPara != null) {

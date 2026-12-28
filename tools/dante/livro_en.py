@@ -397,7 +397,7 @@ HEAD = f'''<!doctype html>
 <script type="application/ld+json">{json.dumps(GAL, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
-<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Listen</small><b>9 de Dante</b></span></button><span class="lp-acoes"></span><a class="lp-site" href="/#literatura" aria-label="Books at lidomar.art">lidomar.art ↗</a></header>
+<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Listen</small><b>9 de Dante</b></span></button><span class="lp-acoes"></span><a class="lp-site" href="/#literatura" aria-label="Books at lidomar.art">lidomar.art ↗︎</a></header>
 <div id="palco"><div id="livro"></div></div>
 <main id="fonte">'''
 

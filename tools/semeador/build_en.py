@@ -465,7 +465,7 @@ pagina = f'''<!DOCTYPE html>
 <script type="application/ld+json">{json.dumps(LD, ensure_ascii=False)}</script>
 </head>
 <body class="sem-js">
-<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Listen</small><b>The Year of the Sower</b></span></button><span class="lp-acoes"><button id="bt-som" type="button" aria-pressed="false" aria-label="Sound">♪<span class="sr">Sound</span></button><button id="bt-cfg" type="button" aria-label="Settings: sound, movement and gestures" aria-expanded="false">⚙</button></span><a class="lp-site" id="sair" href="/#literatura" aria-label="Books at lidomar.art">lidomar.art ↗</a></header>
+<header id="topo" class="lp-topo"><button class="lp-ouvir" id="lp-ouvir" type="button" aria-pressed="false"><i class="lp-ic" aria-hidden="true">▶</i><span><small>Listen</small><b>The Year of the Sower</b></span></button><span class="lp-acoes"><button id="bt-som" type="button" aria-pressed="false" aria-label="Sound">♪<span class="sr">Sound</span></button><button id="bt-cfg" type="button" aria-label="Settings: sound, movement and gestures" aria-expanded="false">⚙</button></span><a class="lp-site" id="sair" href="/#literatura" aria-label="Books at lidomar.art">lidomar.art ↗︎</a></header>
 <div id="palco"><div id="livro"></div></div>
 <main id="fonte">{corpo}</main>
 <button id="semente-canto" type="button" hidden aria-label="Your seed"></button>

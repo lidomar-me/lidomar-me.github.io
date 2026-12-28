@@ -338,6 +338,7 @@ function faixaPagina() { const vis = visiveis().map(k => telas[k]).filter(Boolea
 function barra() {
   const tocando = faixaToca(), nn = tocando ? faixaN : faixaPagina(), m = M[+nn - 1];
   LP.faixa({ tocando, rotulo: faixaN === nn && faixaN ? (tocando ? T('Tocando') + ' · ' : '') + tempoFaixa() : T('Ouvir'), titulo: `${m.nn} ${m.fx || m.faixa}`, prog: faixaAu.duration ? faixaAu.currentTime / faixaAu.duration * 100 : 0 });
+  LP.capa(livro && livro.getCurrentPageIndex() === 0);
   if (livro) { const i = livro.getCurrentPageIndex(); $$('#palco .lp-ant').forEach(b => b.disabled = i <= 0); $$('#palco .lp-pro').forEach(b => b.disabled = i >= telas.length - 1); }
   const v = visiveis().map(k => telas[k]).filter(Boolean).find(t => t.lp.parte === 'verso');
   if (!v || tocando) { LP.flutua(''); return; }

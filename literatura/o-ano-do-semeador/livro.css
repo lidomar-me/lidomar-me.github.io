@@ -255,3 +255,6 @@ body.sem-js #fonte .lp{background:radial-gradient(ellipse at center,var(--papel-
 .lp-rod .lp-n{font:16px var(--gar);font-variant-numeric:lining-nums;color:var(--tit)}
 .pc .gz-ed{position:absolute;top:12px;right:12px;margin:0;z-index:2}
 .gz-ed .lp-idioma{padding:6px 13px;font-size:15px;background:#fffefbcc}
+/* 28/12: rodapé mais perto do pé da tela no celular; a cor do livro também atrás das barras do navegador */
+html{background:#e2c9a6}
+#palco{bottom:calc(4px + env(safe-area-inset-bottom) * .35)}

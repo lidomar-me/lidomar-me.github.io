@@ -24,8 +24,8 @@
   border-top:1px solid var(--lp-li,transparent);color:var(--lp-ac,inherit)}
 .lp-rod .lp-e{justify-self:start}.lp-rod .lp-d{justify-self:end}
 .lp-rod .lp-e,.lp-rod .lp-d{border:0;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer;min-height:44px;padding:0 6px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
-.lp-rod .lp-c{display:flex;align-items:center;gap:4px}
-.lp-rod .lp-vp{width:40px;height:36px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:600 20px/1 system-ui,sans-serif;cursor:pointer;padding:0 0 2px;touch-action:manipulation}
+.lp-rod .lp-c{display:flex;align-items:center;gap:14px}
+.lp-rod .lp-vp{width:44px;height:38px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:600 20px/1 system-ui,sans-serif;cursor:pointer;padding:0 0 2px;touch-action:manipulation}
 .lp-rod .lp-vp:disabled{opacity:.3;cursor:default}
 .lp-rod .lp-n{min-width:3em;text-align:center;font-size:14px}
 /* aviso flutuante (Voltar à leitura, Continuar) logo acima do rodapé */
@@ -36,3 +36,8 @@
 /* Ler em outro idioma (só na página 2) e Ler sem internet (no começo dos capítulos) */
 .lp-idioma{display:inline-block;margin-top:1.6em;border:1px solid var(--lp-ac,currentColor);color:var(--lp-ac,inherit);border-radius:999px;padding:9px 18px;font-size:15px;text-decoration:none}
 .lp-off{text-align:center;margin:1em 0 .4em!important}
+/* na capa, só "lidomar.art ↗" no topo (como no Eras) */
+body.lp-na-capa .lp-topo{background:none;border-color:transparent}
+body.lp-na-capa .lp-topo::after,body.lp-na-capa .lp-ouvir,body.lp-na-capa .lp-acoes{visibility:hidden}
+.lp-seta{font-family:system-ui,sans-serif;font-variant-emoji:text}
+body.lp-na-capa .lp-flutua{top:calc(10px + env(safe-area-inset-top));bottom:auto;left:10px;transform:none;z-index:61}
