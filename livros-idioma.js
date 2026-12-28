@@ -26,7 +26,7 @@
       const h = '/' + (a.getAttribute('href') || '').replace(/^\//, '');
       a.style.display = esconde.has(h) ? 'none' : '';
     });
-    document.querySelectorAll('a.alb-livro').forEach(a => {
+    document.querySelectorAll('a.alb-livro, a[href*="literatura/"]:not(.lit-card):not(.lit-mini)').forEach(a => {   // botão do álbum, "Ler o livro" das artes e outros links para o livro
       const h = '/' + (a.getAttribute('href') || '').replace(/^\//, '');
       if (!a.dataset.orig) a.dataset.orig = h;
       const o = a.dataset.orig, par = Object.entries(troca).find(([k, v]) => k === o || v === o);

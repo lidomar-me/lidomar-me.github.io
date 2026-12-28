@@ -55,6 +55,7 @@ def miniatura(slug, f):
 
 s = open('data.js', encoding='utf-8').read(); D = json.loads(s[s.index('=') + 1:s.rstrip().rindex(';')])
 g = D['galeria']
+eras = [it for it in g['itens'] if it['id'].startswith('ol-eras-')]   # Eras (27/12/2026): itens dados pelo autor, imagens em img/faixas/; ficam em primeiro
 itens = [it for it in g['itens'] if not it['id'].startswith(('ol-', 'pr-')) and it.get('estilo') != 'Capa']
 for it in itens:
     if it['titulo'] == 'Painel das ilustrações': it['estilo'] = 'Painéis e Retábulos'
@@ -68,7 +69,7 @@ for slug, nome in LIVROS:
         novos.append({'id': f'ol-{slug}-{base}'[:90], 'src': f'literatura/{slug}/img/{f}', 'thumb': miniatura(slug, f), 'titulo': t, 'estilo': 'Obras Literárias', 'sub': nome, 'livro': slug, 'album': '', 'desc': d})
 for slug, f, t in PAINEIS:
     novos.append({'id': 'pr-' + f.rsplit('.', 1)[0], 'src': f'literatura/{slug}/img/{f}', 'thumb': miniatura(slug, f), 'titulo': t, 'estilo': 'Painéis e Retábulos', 'sub': '', 'livro': slug, 'album': '', 'desc': ''})
-g['itens'] = novos + itens
+g['itens'] = eras + novos + itens
 g['estilos'] = ESTILOS
 g['hd'] = sorted(os.path.basename(p)[:-10] for p in glob.glob('img/capas/*-1200.webp'))
 open('data.js', 'w', encoding='utf-8').write('window.LIDO=' + json.dumps(D, separators=(',', ':'), ensure_ascii=False) + ';\n')
