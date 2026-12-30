@@ -208,3 +208,12 @@
     CT.forEach(r => { c[r[0]] = r[i + 1]; }); UI.forEach(r => { d[r[0]] = r[i + 1]; }); });
 })();
 /* Eras · fim */
+
+/* Trincheiras e Armistício · edição em inglês (card) · início */
+(() => {
+  const W = window, L = ['en', 'es', 'de'];
+  const UI = [["The chains we carry and the freedom we build", "The chains we carry and the freedom we build", "Las cadenas que cargamos y la libertad que se construye", "Die Ketten, die wir tragen, und die Freiheit, die man sich baut"], ["Nineteen chapters on the chains no one sees, the wars we did not choose and the armistice that is built. To read and to hear.", "Nineteen chapters on the chains no one sees, the wars we did not choose and the armistice that is built. To read and to hear.", "Diecinueve capítulos sobre las cadenas que nadie ve, las guerras que no elegimos y el armisticio que se construye. Para leer y escuchar · edición en inglés.", "Neunzehn Kapitel über die Ketten, die niemand sieht, die Kriege, die wir nicht gewählt haben, und den Waffenstillstand, den man sich baut. Zum Lesen und Hören · englische Ausgabe."], ["Trenches and Armistice, a book by Lidomar.\n\nNineteen chapters on the chains we carry and the freedom we build: from the Sunday table to work, and to what lives inside us.\n\nRead it on the site, with the songs of the album, or download the PDF:", "Trenches and Armistice, a book by Lidomar.\n\nNineteen chapters on the chains we carry and the freedom we build: from the Sunday table to work, and to what lives inside us.\n\nRead it on the site, with the songs of the album, or download the PDF:", "Trenches and Armistice, un libro de Lidomar (edición en inglés).\n\nDiecinueve capítulos sobre las cadenas que cargamos y la libertad que se construye: de la mesa del domingo al trabajo, y a lo que vive dentro de nosotros.\n\nLéelo en el sitio, con las canciones del álbum, o descarga el PDF:", "Trenches and Armistice, ein Buch von Lidomar (englische Ausgabe).\n\nNeunzehn Kapitel über die Ketten, die wir tragen, und die Freiheit, die man sich baut: vom Sonntagstisch bis zur Arbeit und zu dem, was in uns wohnt.\n\nLies es auf der Website, mit den Liedern des Albums, oder lade das PDF herunter:"]];
+  W.I18N_DIC = W.I18N_DIC || {};
+  L.forEach((l, i) => { const d = W.I18N_DIC[l] = W.I18N_DIC[l] || {}; UI.forEach(r => { d[r[0]] = r[i + 1]; }); });
+})();
+/* Trincheiras e Armistício · edição em inglês (card) · fim */
