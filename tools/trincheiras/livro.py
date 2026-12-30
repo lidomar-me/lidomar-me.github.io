@@ -37,7 +37,7 @@ IDCAP = ['prologo'] + [f'cap-{n}' for n in range(1, 20)] + ['epilogo']
 ED = {
  'pt': dict(pasta='trincheiras-e-armisticio', lang='pt-BR', titulo='Trincheiras e Armistício', sub='As correntes que carregamos e a liberdade que se constrói',
             pdf='Trincheiras_e_Armisticio.pdf', capa='trincheiras-e-armisticio-capa-em-pe.webp', card='trincheiras-e-armisticio-capa-card.webp',
-            og='trincheiras-e-armisticio-og-600.jpg', ogDest='trincheiras-e-armisticio.jpg', outra='en',
+            og='trincheiras-e-armisticio-og-600.jpg', ogDest='trincheiras-e-armisticio-livro.jpg', outra='en',   # a prévia do álbum 32 já usa trincheiras-e-armisticio.jpg
             seoT='Trincheiras e Armistício · livro de Lidomar',
             seoD='As correntes que ninguém vê, as guerras que não escolhemos e o armistício que se constrói. Livro do álbum Trincheiras e Armistício, para ler e ouvir.',
             ui={}, baixar='Baixar PDF', compart='Compartilhar o livro', sairRot='Livros em lidomar.art', ouvirAlb='O álbum no site', plat='Nas plataformas, na página do artista:',
