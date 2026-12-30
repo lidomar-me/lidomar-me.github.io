@@ -172,7 +172,6 @@ def gera(ed):
             corpo = [f'<figure class="ab-fig"><img data-src="{p["img"]}" src="{VAZIO}" alt="{html.escape(p["alt"])}" width="1024" height="1536" decoding="async"></figure>',
                      f'<div class="ab-tx"><h2 class="ab-t"><span class="ab-rot">{inl(h3s[0])}</span><span class="ab-sep"> · </span><span class="ab-tit">{inl(h3s[1])}</span></h2>',
                      f'<p class="ab-epi">{inl(epi)}</p>' if epi else '',
-                     f'<button class="ab-fx" type="button" data-faixa="{nn}"><i class="pi" aria-hidden="true">▶</i><span>32.{nn} {html.escape(nome_fx(nn))}</span></button>',
                      f'<p class="lp-off">{OFF}</p></div>']
             LPS.append(lp(id_, 'abertura', corpo, tit, n))
             if resto: LPS.append(lp(f'{id_}-texto', 'texto', blocos(resto), tit, n))
@@ -187,8 +186,8 @@ def gera(ed):
                 if b.startswith('- '):
                     for l in b.split('\n'):
                         m = re.match(r'^- \*\*(.+?)\*\* — 32\.(\d\d) (.+)$', l.strip()); assert m, l
-                        corpo.append(f'<div class="oa-w"><button class="oa-l" type="button" data-faixa="{m.group(2)}"><i class="oa-pi" aria-hidden="true">▶</i><span class="oa-n">32.{m.group(2)}</span>'
-                                     f'<span class="oa-t">{inl(m.group(3))}</span><span class="oa-d">{FX[m.group(2)]["dur"]}</span><span class="oa-c">{inl(m.group(1))}</span></button></div>')
+                        corpo.append(f'<div class="oa-w"><div class="oa-l"><span class="oa-n">32.{m.group(2)}</span>'   # lista sem botão: a música toca só pelo player do topo
+                                     f'<span class="oa-t">{inl(m.group(3))}</span><span class="oa-d">{FX[m.group(2)]["dur"]}</span><span class="oa-c">{inl(m.group(1))}</span></div></div>')
                 else: corpo += blocos(b)
             plat = [l for l in ALB['links'] if l[2] != 'suno']
             corpo.append(f'<p class="oa-bt"><a class="pill" href="{SITE}/#a-{ALBUM}"><i class="pi" aria-hidden="true">♪</i><span>{E["ouvirAlb"]}</span></a></p>')

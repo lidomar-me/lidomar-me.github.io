@@ -230,11 +230,11 @@ html{background:#000}
 #palco{bottom:calc(4px + env(safe-area-inset-bottom) * .35)}
 
 /* ---------------- Trincheiras e Armistício ---------------- */
-:root{--noite:#08131d;--preto:var(--noite);--creme:#ece3cf;--ouro:#d2ae62;--det:#a8925f;--carmim:#e0953c;--pill:#0f1d2a;--pill-b:#3b5266;--apagado:#8b97a3;--fs:21px;
+:root{--noite:#08131d;--preto:var(--noite);--creme:#ece3cf;--ouro:#d2ae62;--det:#a8925f;--carmim:#e0953c;--pill:#0f1d2a;--pill-b:#3b5266;--apagado:#8b97a3;--fs:24px;
  --lp-fg:var(--creme);--lp-ac:var(--ouro);--lp-bg:var(--noite);--lp-li:#1f3242}
 html,body{background:var(--noite)}
 .page,.pg,.painel,.painel .tc-bt,#tc{background:var(--noite)}
-@media (max-width:700px){:root{--fs:18px}}
+/* letra igual à do Nove de Dante (24 px), no celular e no computador */
 .pc{line-height:1.5}
 .pc p{margin:0 0 .65em}
 .pc h3{font:400 .74em/1.5 var(--cin);letter-spacing:.24em;margin:.3em 0 1em}
@@ -308,3 +308,7 @@ html,body{background:var(--noite)}
 .pg.p-quarta .pc{background:radial-gradient(ellipse 90% 60% at 50% 100%,#13283a 0,transparent 70%)}
 /* a abertura no tom das bordas das ilustrações (quase preto azulado): a imagem se funde ao fundo */
 .pg.p-abertura,.pg.p-abertura .pc{background:#02070b}
+/* quarta capa: texto de contracapa, um pouco menor, para caber inteira numa tela */
+.quarta{font-size:.74em}
+.quarta .q-bt{font-size:1.1em}
+@media (max-height:720px){.quarta{font-size:.64em}}
