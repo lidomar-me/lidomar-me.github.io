@@ -332,7 +332,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612310954', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612311020', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -472,9 +472,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612310954').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612311020').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612310954'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612311020'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1320,10 +1320,29 @@ function inicioQuadro(u8) {
   for (let i = 0; i < u8.length - 4000; i++) { const n = tam(i); if (n && tam(i + n) && tam(i + n + tam(i + n))) return i; }
   return 0;
 }
-async function trechoAudio(t, dur) {
-  const kbps = /\/(pv2|f64)\//.test(t.audio) ? 64 : 96, bps = kbps * 125;
-  const ini = t.completa ? Math.min(Math.max(0, (t.seg || 60) * .3), Math.max(0, (t.seg || 0) - dur)) : OF(t);
-  const a = Math.floor(ini * bps), b = Math.floor((ini + dur + 2) * bps);
+/* Início do Reels: alguns segundos antes do refrão, achado na letra sincronizada (o bloco de versos que se repete).
+   Usa a última volta do refrão que ainda cabe na duração escolhida; se nenhuma couber, a primeira. */
+const REF_ANTES = 2.5;
+function refraoIni(t, dur) {
+  const y = t && t.sync; if (!y || y.length < 4) return null;
+  const nrm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  const cnt = {}; y.forEach(l => { const k = nrm(l[2]); cnt[k] = (cnt[k] || 0) + 1; });
+  const ini = {};
+  y.forEach((l, i) => { const k = nrm(l[2]); if (!k || cnt[k] < 2) return; const p = y[i - 1]; if (p && cnt[nrm(p[2])] >= 2 && l[0] - p[1] < 4) return; (ini[k] = ini[k] || []).push(l[0]); });
+  let best = null; for (const k in ini) { const v = ini[k]; if (v.length >= 2 && (!best || v.length > best.length || (v.length === best.length && v[0] < best[0]))) best = v; }
+  if (!best) return null;
+  const cabe = best.filter(x => x - REF_ANTES + dur <= (t.seg || 0) + .5);
+  return Math.max(0, (cabe.length ? cabe[cabe.length - 1] : best[0]) - REF_ANTES);
+}
+async function trechoAudio(t, dur, reels) {
+  let bps = (/\/(pv2|f64)\//.test(t.audio) ? 64 : 96) * 125;
+  const rf = reels && t.completa ? refraoIni(t, dur) : null;
+  const ini = rf != null ? rf : t.completa ? Math.min(Math.max(0, (t.seg || 60) * .3), Math.max(0, (t.seg || 0) - dur)) : OF(t);
+  // taxa real do arquivo (os álbuns novos estão em 256 kbps): tamanho total ÷ duração
+  let tag = 0;   // metatags (ID3) no começo do arquivo ficam fora da conta
+  if (t.completa && t.seg) { try { const r0 = await fetch(t.audio, { headers: { Range: 'bytes=0-9' } }); const m = /\/(\d+)\s*$/.exec(r0.headers.get('Content-Range') || '');
+    if (m && r0.status === 206) { const h = new Uint8Array(await r0.arrayBuffer()); if (h[0] === 73 && h[1] === 68 && h[2] === 51) tag = 10 + ((h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9]); bps = (+m[1] - tag) / t.seg; } } catch (e) {} }
+  const a = tag + Math.floor(ini * bps), b = tag + Math.floor((ini + dur + 2) * bps);
   const r = await fetch(t.audio, { headers: { Range: `bytes=${a}-${b}` } });
   let buf = await r.arrayBuffer();
   if (r.status === 200 && buf.byteLength > b) buf = buf.slice(a, b + 1);
@@ -1418,7 +1437,7 @@ $('#shVid').onclick = async () => {
     const capa = t.a ? capaX(t.a, 720) : shObj.img;
     const im = await carregaImg(capa).catch(() => carregaImg(shObj.img));
     let ab = null;
-    try { const { buf } = await trechoAudio(t, DUR); ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); }); } catch (e) {}
+    try { const { buf } = await trechoAudio(t, DUR, shDest === 'reels'); ab = await new Promise((ok, no) => { const p = ctx.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); }); } catch (e) {}
     if (ab && ab.duration < DUR) DUR = Math.max(3, ab.duration - .1);
     const H = FMT[shDest].H;
     const cfg = ab ? await suportaWebCodecs(H, ab.sampleRate, Math.min(2, ab.numberOfChannels)) : null;
@@ -3375,7 +3394,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612310954');
+    const w = new Worker('mp3w.js?v=202612311020');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3662,7 +3681,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612310954' }).src.replace(/app\.js/, 'mp3s.js?v=202612310954'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612311020' }).src.replace(/app\.js/, 'mp3s.js?v=202612311020'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
