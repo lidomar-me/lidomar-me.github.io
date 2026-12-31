@@ -108,6 +108,8 @@ for n in range(1, 21):
     assert abs(sg - d) <= 2.5, (n, FX[n]['dur'], sg)
     fx.append({'n': n, 'title': f"39.{n:02d} {FX[n]['titulo']}", 'dur': FX[n]['dur'], 'desc': FX[n]['info'],
                'audio': au, 'seg': sg, 'of': 0, 'pv': sg, 'completa': True})
+    vt = next((x for x in (velho or {}).get('faixas', []) if x['n'] == n), {})
+    if vt.get('sync'): fx[-1]['sync'] = vt['sync']   # letra sincronizada (tools/letras/sincroniza.py) se mantém
 pdf_v = (velho or {}).get('cadPdf', 'cadernos/uruguay-campesino.pdf?v=1')
 ALBUM = {'slug': SLUG, 'titulo': TITULO, 'sub': SUB,
          'tituloTr': {'en': trad.TITULO[0], 'es': TITULO, 'de': trad.TITULO[2]},

@@ -332,7 +332,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612310929', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202612310954', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -472,9 +472,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612310929').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612310954').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612310929'); }
+  } catch (e) { return new Worker('mp3s.js?v=202612310954'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -2456,7 +2456,7 @@ function heroHTML() {
   return `<section class="hero" style="${cores(a)}"><div class="hero-in">
    <div class="hero-txt">
     <span class="rot">Lidomar · ${pub.length} álbuns · ${PLAY.length} faixas · ${horas} horas de música</span>
-    <h1>${esc(txt(cfg.titulo) || a.titulo)}</h1>
+    <h1>${esc(txt(cfg.titulo) || (a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo)}</h1>
     <p class="lead">${esc(lead)}</p>
     <div class="hero-acoes">
      <span class="metal-lbl">${metal(68, `data-play-album="${a.slug}"`, 'Ouvir o álbum')}Ouvir o álbum</span>
@@ -2480,7 +2480,7 @@ function vitDestaque() {
   const a = DEST(), ehPA = a.slug === 'parabolas';
   const lead = txt(cfg.texto) || (ehPA ? 'Doze canções inspiradas nas histórias contadas por Jesus. Ouça e leia o Caderno da Obra, faixa a faixa.' : (a.desc || a.sub || (a.coletanea && COL[a.coletanea] ? COL[a.coletanea].desc : 'Um álbum de Lidomar.')));
   return `<article class="vit-card vit-dest" style="${cores(a)}"><a class="vit-capa" href="${linkA(a)}" aria-label="Abrir ${esc(nomeA(a))}"><img src="${capaX(a, 720)}" alt="Capa de ${esc(nomeA(a))}"></a>
-   <div class="vit-txt"><div class="vit-cab"><span class="rot">Destaque${a.coletanea ? ' · ' + esc(COL[a.coletanea].titulo) : ''}</span><h1>${esc(txt(cfg.titulo) || a.titulo)}</h1></div><p class="lead">${esc(lead)}</p>
+   <div class="vit-txt"><div class="vit-cab"><span class="rot">Destaque${a.coletanea ? ' · ' + esc(COL[a.coletanea].titulo) : ''}</span><h1>${esc(txt(cfg.titulo) || (a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo)}</h1></div><p class="lead">${esc(lead)}</p>
     <div class="hero-acoes"><span class="metal-lbl">${metal(48, `data-play-album="${a.slug}"`, 'Ouvir o álbum')}Ouvir</span>${ehPA ? `<a class="btn contorno" href="#parabolas-apresentacao">${icon('book')}Caderno</a>` : `<a class="btn contorno" href="${linkA(a)}">${icon('disc')}Ver o álbum</a>`}</div>
     <p class="hero-meta">Lidomar · ${a.ano || ''} · ${a.faixas.length} faixas · ${min(totalSeg(a))}</p>
     ${VIVO.adm ? `<button class="btn adm-btn" data-adm-destaque>${icon('edit')}Trocar destaque</button>` : ''}</div></article>`;
@@ -3375,7 +3375,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612310929');
+    const w = new Worker('mp3w.js?v=202612310954');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3662,7 +3662,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612310929' }).src.replace(/app\.js/, 'mp3s.js?v=202612310929'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612310954' }).src.replace(/app\.js/, 'mp3s.js?v=202612310954'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
