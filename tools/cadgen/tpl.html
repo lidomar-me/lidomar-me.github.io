@@ -134,27 +134,29 @@ let cap = 0;
 const secao = s => {
   cap++; const num = String(cap).padStart(2, '0');
   if (s.atos) {
-    const us = D.atos.map(([t, d, ns]) => ({ inteira: true, html: `<div class="card ato-card"><h3>${esc(t)}</h3><p class="d">${esc(d)}</p><ol>${ns.filter(n => D.faixas[n]).map(n => `<li><b>${String(n).padStart(2, '0')}</b><span>${esc(D.faixas[n].titulo)}</span><i>${esc(D.faixas[n].dur)}</i></li>`).join('')}</ol></div>` }));
+    const us = D.atos.map(([t, d, ns]) => ({ inteira: true, html: `<div class="card ato-card"><h3>${esc(t)}</h3><p class="d">${esc(d)}</p><ol>${ns.filter(n => D.faixas[n]).map(n => `<li><b>${String(n).padStart(2, '0')}</b><span>${esc(D.faixas[n].titulo)}</span><i>${esc(D.faixas[n].dur)}</i></li>`).join('')}</ol></div>` })).concat((s.blocos || []).map(bl => ({ kids: blocoKids(bl) })));
     return flui(s.id, 'Capítulo', num, hdr(s.tit, s.sub), hdr(s.tit), us);
   }
   if (s.creditos) {
-    return flui(s.id, 'Capítulo', num, hdr(s.tit, s.sub), hdr(s.tit), [{ inteira: true, html: `<div class="card"><div class="cred">${s.creditos.map(([a, b]) => `<div>${esc(a)}</div><div>${esc(b)}</div>`).join('')}</div></div>` }]);
+    return flui(s.id, 'Capítulo', num, hdr(s.tit, s.sub), hdr(s.tit), [{ inteira: true, html: `<div class="card"><div class="cred">${s.creditos.map(([a, b]) => `<div>${esc(a)}</div><div>${esc(b)}</div>`).join('')}</div>${s.nota ? `<p class="d" style="margin-top:18px;font:italic 400 18px/1.55 Lato;color:var(--suave)">${esc(s.nota)}</p>` : ''}</div>` }]);
   }
   return flui(s.id, 'Capítulo', num, hdr(s.tit, s.sub), hdr(s.tit), (s.blocos || []).map(bl => ({ kids: blocoKids(bl) })));
 };
 for (const s of D.secoes) secao(s);
 // faixas, por ato
+const ROT = D.rotulos || {};
 D.atos.forEach(([t, d, ns], ia) => {
   const us = [];
   for (const n of ns) {
     const f = D.faixas[n]; if (!f) continue;
     us.push({ inteira: true, html: `<div class="card fx"><div class="fx-top"><b>${String(n).padStart(2, '0')}</b><h3>${esc(f.titulo)}</h3><i>${esc(f.dur)}</i></div><p class="gen">${esc(f.genero)}</p><div class="fx-g">
-      <div class="mini"><h4>Tema</h4><p>${esc(f.tema)}</p></div>
-      <div class="mini"><h4>Imagens-chave</h4><ul>${(f.imagens || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
-      <div class="mini l2"><h4>Direção musical</h4><p>${esc(f.direcao)}</p></div>
-      <div class="mini l2"><h4>Função na obra</h4><p>${esc(f.funcao)}</p></div></div></div>` });
+      ${f.tema ? `<div class="mini${(f.imagens || []).length ? '' : ' l2'}"><h4>${esc(ROT.tema || 'Tema')}</h4><p>${esc(f.tema)}</p></div>` : ''}
+      ${(f.imagens || []).length ? `<div class="mini"><h4>Imagens-chave</h4><ul>${f.imagens.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      ${f.direcao ? `<div class="mini l2"><h4>${esc(ROT.direcao || 'Direção musical')}</h4><p style="white-space:pre-line">${esc(f.direcao)}</p></div>` : ''}
+      ${f.funcao ? `<div class="mini l2"><h4>Função na obra</h4><p>${esc(f.funcao)}</p></div>` : ''}</div></div>` });
     const L = []; for (const x of f.letra || []) { if (x == null) continue; if (Array.isArray(x)) { if (L.length) L.push(''); L.push(...x.map(String)); } else L.push(String(x)); }
     if (L.length) us.push({ tit: 'Letra · ' + f.titulo, cls: 'letra', kids: L.map(x => x.trim() ? `<p>${esc(x)}</p>` : '<p class="v"></p>') });
+    else if (D.semLetra) us.push({ tit: 'Letra · ' + f.titulo, cls: 'letra', kids: [`<p><em>${esc(D.semLetra)}</em></p>`] });
   }
   const m = t.match(/^([IVXLC]+)\s*·\s*(.*)$/);
   flui('ato' + ia, 'Ato', m ? m[1] : String(ia + 1), hdr(m ? m[2] : t, d), hdr(m ? m[2] : t), us);

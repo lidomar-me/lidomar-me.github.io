@@ -23,7 +23,7 @@ def dados(a):
     return {'titulo': a['titulo'], 'sub': c.get('sub') or a.get('desc') or '', 'ano': a.get('ano', ''),
             'capa': 'file://' + REPO + '/' + a['capa'] + '-720.webp', 'links': [l for l in (a.get('links') or []) if l[1].startswith('http')],
             'nf': len(c['faixas']), 'secoes': c['secoes'], 'finais': c['finais'], 'atos': c['atos'],
-            'faixas': c['faixas'], 'pal': paleta(a.get('cores') or ['#C3A78D', '#DFD0C2', '#433222', '#2B2016'])}
+            'faixas': c['faixas'], 'rotulos': c.get('rotulos') or {}, 'semLetra': c.get('semLetra'), 'pal': paleta(a.get('cores') or ['#C3A78D', '#DFD0C2', '#433222', '#2B2016'])}
 
 def gera(pw, a, saida_tmp):
     tpl = open(f'{AQUI}/tpl.html').read().replace('url(F/', f'url(file://{AQUI}/node_modules/@fontsource/')
