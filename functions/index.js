@@ -96,6 +96,7 @@ async function principal({ request, env, next }) {
         .transform(res);
     }
     let slug = url.searchParams.get('a'), alb = null;
+    if (slug && D.redirA && D.redirA[slug]) return Response.redirect(`${url.origin}/?a=${D.redirA[slug]}`, 301);   // endereço antigo de álbum (MOTION 31 → leaving-behind)
     try { const o = await env.MEDIA.get('docs/albuns.json'); alb = o ? await o.json() : null; } catch (e) {}
     if (!slug) {
       // página inicial: prévia fixa do site (capa de TRAVEL · Open Road), sem depender do álbum do dia

@@ -90,7 +90,7 @@ const capaX = (a, s = 720) => capaA(a, s) || capaReserva(a);
 const art = (t, s = 540) => t.imgBase ? `${t.imgBase}-${t.imgSz ? (t.imgSz.find(z => z >= s) || t.imgSz[t.imgSz.length - 1]) : s <= 160 ? 160 : 540}.webp` : (capaA(t.a, s <= 160 ? 320 : s) || capaReserva(t.a));
 const trT = x => (window.I18N && I18N.tt) ? I18N.tt(x) : x;   // nome de faixa no idioma escolhido
 const trF = x => (window.I18N && I18N.f) ? I18N.f(x) : x;    // descritivo de faixa no idioma escolhido
-const nomeA = a => a.coletanea ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.single != null ? trT(a.titulo) : (a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo;   // tituloTr: nome traduzido quando a obra pede (Eras)
+const nomeA = a => a.coletanea && !String(a.titulo).startsWith(COL[a.coletanea].titulo) ? `${COL[a.coletanea].titulo} · ${a.titulo}` : a.single != null ? trT(a.titulo) : (a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo;   // tituloTr: nome traduzido quando a obra pede (Eras)
 const seoT = a => a && a.seo && (!window.I18N || I18N.lang === 'pt') ? a.seo.t : '';   // título de busca (só em português)
 const linkA = a => a.slug === 'parabolas' ? '#parabolas' : '#a-' + a.slug;
 const CADS = D.cadernos || {};
@@ -332,7 +332,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202701011544', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202701012017', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -472,9 +472,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202701011544').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202701012017').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202701011544'); }
+  } catch (e) { return new Worker('mp3s.js?v=202701012017'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1169,7 +1169,7 @@ function infoFaixa(t) {
   }
   if (!partes.length && t.desc) partes.push(trF(trC(t.desc)));
   if (!partes.length) partes.push([a.sub, a.desc].filter(Boolean).map(trC).join('\n\n') || 'Faixa de ' + nomeA(a) + '.');
-  const link = b ? ['#' + b + (b === 'parabolas' ? '' : '-' + String(t.n).padStart(2, '0')), 'Ver no Caderno da Obra'] : [linkA(a), 'Ir para o ' + (a.single != null ? 'single' : 'álbum')];
+  const link = b ? ['#' + b + (b === 'parabolas' ? '' : '-' + String(t.n).padStart(2, '0')), C && C.soFaixas ? 'Abrir a página da faixa' : 'Ver no Caderno da Obra'] : [linkA(a), 'Ir para o ' + (a.single != null ? 'single' : 'álbum')];
   const tg = gm && gm.faixas && gm.faixas[t.n - 1];
   const link2 = tg ? [linkT(Object.assign({ a: gm }, tg)), (gm.lingua || 'pt') === 'en' ? 'Faixa gêmea em inglês' : 'Faixa gêmea em português', tg.title] : null;
   mostraInfo(t.title, nomeA(a) + (a.single == null ? ' · faixa ' + t.n : ''), partes.join('\n\n'), link, link2, f && f.img ? [f.img, imgAlt(t, t.n, f)] : null);
@@ -1728,12 +1728,12 @@ function albumPg(slug) {
     <h1 id="albTit">${esc((a.tituloTr && a.tituloTr[(window.I18N && I18N.lang) || 'pt']) || a.titulo)}${a.desc || a.sub ? ` <span class="info-btn" role="button" tabindex="0" data-info-a="${esc(a.slug)}" aria-label="Sobre ${esc(a.titulo)}">i</span>` : ''}</h1>
     ${a.sub ? `<p class="alb-sub">${esc(a.sub)}</p>` : ''}
     <a class="alb-art" href="#sobre"><img src="${D.artista.foto}-600.webp" alt="">Lidomar</a>
-    <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? (a.numObra && a.genero && /^PT\d+M\d+S$/.test(a.duracao || '') ? `Álbum ${a.numObra} · ${a.ano} · ${a.faixas.length} faixas · ${a.duracao.replace(/^PT(\d+)M(\d+)S$/, '$1 min $2 s')} · ${a.genero}` : `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}`) : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
+    <p class="alb-linha">${a.single != null ? (ok ? `Single · ${a.ano} · ${a.faixas[0].dur}` : 'Single · em breve') : ok ? (a.numObra && a.genero && /^PT(\d+H)?\d+M\d+S$/.test(a.duracao || '') ? `Álbum ${a.numObra} · ${a.ano} · ${a.faixas.length} faixas · ${a.duracao.replace(/^PT(?:(\d+)H)?(\d+)M(\d+)S$/, (x, h, m, s) => (+h ? h + ' h ' + String(m).padStart(2, '0') : m) + ' min ' + (+h ? String(s).padStart(2, '0') : s) + ' s')} · ${a.genero}` : `Álbum · ${a.ano} · ${a.faixas.length} faixas · ${min(totalSeg(a))}`) : `Em breve · ${a.faixas.length || a.qtd} faixas`}</p>
 
     ${seloLanc(a)}
     ${!ok && ids.length ? `<p class="alb-antes">${ids.length} faixa${ids.length === 1 ? '' : 's'} já para ouvir, antes do lançamento</p>` : ''}
     ${tem ? ctlLinha('a:' + slug, metal(68, `data-play-album="${slug}"`, 'Tocar o álbum')) : ''}
-    ${ok || (a.folhear && !temLivro(slug, a)) ? `<div class="alb-cad-linha">${ok ? offBtn('a:' + slug) : ''}${temLivro(slug, a) ? '' : a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear<i class="fx"> o Caderno da Obra</i></span></button>` : cadBase(a) ? `<a class="alb-flip" href="#${cadBase(a)}">${icon('book')}<span>Caderno da Obra</span></a>` : ''}${cadPdfBtn(a)}</div>` : ''}
+    ${ok || (a.folhear && !temLivro(slug, a)) ? `<div class="alb-cad-linha">${ok ? offBtn('a:' + slug) : ''}${temLivro(slug, a) ? '' : a.folhear ? `<button class="alb-flip" data-folhear="${slug}">${icon('book')}<span>Folhear<i class="fx"> o Caderno da Obra</i></span></button>` : cadBase(a) && !(CADS[cadBase(a)] || {}).soFaixas ? `<a class="alb-flip" href="#${cadBase(a)}">${icon('book')}<span>Caderno da Obra</span></a>` : ''}${cadPdfBtn(a)}</div>` : ''}
     ${livroDe(slug) ? `<a class="alb-livro" href="${esc(livroDe(slug).url)}">${icon('book')}<span>Ler o livro</span></a>` : a.livroDe && livroDe(a.livroDe) ? `<a class="alb-livro" href="${esc(livroDe(a.livroDe).url)}">${icon('book')}<span>Ler o livro (em português)</span></a>` : ''}
    </div></div>
    ${a.single != null && VIVO.adm ? `<div class="wrap adm-zona">${admSingle(a)}</div>` : ''}
@@ -2093,7 +2093,7 @@ function livroNoite(L) {
 /* Imagem própria de cada faixa (Eras, 2ª edição do Caderno, 23/12/2026): quadrada, 320/720/1200 com srcset,
    largura e altura declaradas; toque abre em tela cheia. A letra hebraica já vem desenhada na imagem: nada por cima. */
 // com a cena descrita (f.alt, Uruguay Campesino): "nome da faixa: cena", no idioma da página; sem ela, o texto do Eras
-const imgAlt = (t, n, f) => { const tt = String(t ? trT(t.title) : '').replace(/^\d+\.\d\d /, '').replace(/\s*\u2068[^\u2069]*\u2069\s*$/, ''); return f && f.alt ? `${tt}: ${trF(f.alt)}` : `${trS('Imagem da faixa')} 38.${nn(n)}, ${tt}`; };
+const imgAlt = (t, n, f) => { const tt = String(t ? trT(t.title) : '').replace(/^\d+\.\d\d /, '').replace(/\s*\u2068[^\u2069]*\u2069\s*$/, ''); return f && f.alt ? (f.altFixo ? trF(f.alt) : `${tt}: ${trF(f.alt)}`) : `${trS('Imagem da faixa')} 38.${nn(n)}, ${tt}`; };
 const fxImg = (b, alt, cls, primeira) => `<button class="${cls}" type="button" data-tela-cheia="${esc(b)}-1200.webp" data-tela-alt="${esc(alt)}" aria-label="${esc(trS('Ver a imagem em tela cheia'))}"><img src="${esc(b)}-720.webp" srcset="${esc(b)}-320.webp 320w, ${esc(b)}-720.webp 720w, ${esc(b)}-1200.webp 1200w" sizes="(max-width:700px) 100vw, 640px" width="1200" height="1200" alt="${esc(alt)}" ${primeira ? 'fetchpriority="high"' : 'loading="lazy"'}></button>`;
 function cxFaixa(C, n) {
   const f = C.faixas[n], t = cxT(C, n), id = C.slug + ':' + n, A = BY[C.slug];
@@ -2165,7 +2165,18 @@ const reservaPg = r => `<section class="band reserva"><div class="wrap">
   const liga = () => { embrulha(document.body); ob.observe(document.body, { childList: true, subtree: true, characterData: true }); };
   document.body ? liga() : addEventListener('DOMContentLoaded', liga);
 })();
+/* Páginas só das faixas (MOTION: Leaving Behind, 01/01/2027): álbum sem Caderno da Obra cujas faixas têm endereço próprio
+   (#leaving-01…30). É a página da faixa do Caderno, sem abas nem menu de Caderno; #leaving sozinho leva ao álbum. */
+function soFaixaRota(C, k) {
+  if (!(/^\d{2}$/.test(k || '') && C.faixas[+k])) { setTimeout(() => location.replace('#a-' + C.slug)); return [albumPg(C.slug), C.titulo + ' · Lidomar']; }
+  const d = document.createElement('div'); d.innerHTML = cxFaixa(C, +k);
+  d.querySelectorAll('.abas').forEach(x => x.remove());
+  const mb = d.querySelector('.cad-menu-btn'); if (mb) mb.outerHTML = `<a class="cad-mini" href="#a-${esc(C.slug)}">‹ ${esc(trS('Ir para o álbum'))}</a>`;
+  d.querySelectorAll('a[href^="#"]').forEach(x => { const h = x.getAttribute('href'); if (h === '#' + C.base) x.setAttribute('href', '#a-' + C.slug); else if (!new RegExp('^#(' + C.base + '-\\d{2}$|a-)').test(h)) x.remove(); });
+  return [d.innerHTML, C.faixas[+k].titulo + ' · ' + C.titulo];
+}
 function cxRota(C, k) {
+  if (C.soFaixas) return soFaixaRota(C, k);
   if (!k) return [cxCapa(C), C.titulo + ' · Lidomar'];
   if (/^\d{2}$/.test(k) && C.faixas[+k]) return [cxFaixa(C, +k), C.faixas[+k].titulo + ' · ' + C.titulo];
   const x = C.secoes.concat(C.finais).find(s => s.id === k);
@@ -2196,6 +2207,7 @@ function rota() {
   } else if (reservaDe(h)) { nav = 'inicio'; const r = reservaDe(h); html = reservaPg(r); titulo = r.titulo + ' · em breve · Lidomar';
   } else if ((m = h.match(/^([a-z]+)(?:-(.+))?$/)) && m[1] !== 'parabolas' && CADS[m[1]] && BY[CADS[m[1]].slug]) {
     nav = 'discografia'; [html, titulo] = cxRota(cadDe(m[1]), m[2]);
+  } else if ((m = h.match(/^a-(.+)$/)) && !BY[m[1]] && (D.redirA || {})[m[1]]) { location.replace('#a-' + D.redirA[m[1]]); return;   // endereço antigo (MOTION 31 → leaving-behind)
   } else if ((m = h.match(/^a-(.+)$/)) && BY[m[1]]) { if (m[1] === 'parabolas') { location.replace('#parabolas'); return; } nav = 'discografia'; html = albumPg(m[1]); titulo = seoT(BY[m[1]]) || nomeA(BY[m[1]]) + ' · Lidomar'; }
   else if ((m = h.match(/^c-(.+)$/)) && COL[m[1]]) { nav = 'discografia'; html = colecao(m[1]); titulo = COL[m[1]].titulo + ' · Lidomar'; }
   else if (h === 'curtidas' || h === 'baixadas') { nav = 'inicio'; html = curHub(); titulo = 'Suas músicas · Lidomar'; if (h === 'baixadas' && CONTA.on) alvo = 'baixadas'; }
@@ -3395,7 +3407,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202701011544');
+    const w = new Worker('mp3w.js?v=202701012017');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3682,7 +3694,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202701011544' }).src.replace(/app\.js/, 'mp3s.js?v=202701011544'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202701012017' }).src.replace(/app\.js/, 'mp3s.js?v=202701012017'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));
