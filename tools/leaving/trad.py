@@ -154,3 +154,10 @@ BIO = {
  'es': 'MOTION: Leaving Behind es el primer álbum de la colección MOTION, música de compañía para viajar. Son 30 pistas instrumentales sobre el momento de partir, que atraviesan la viola nordestina, el folk-rock celta, el roots rock americano y los metales de los Balcanes, cada lenguaje contagiando al siguiente.',
  'de': 'MOTION: Leaving Behind ist das erste Album der Sammlung MOTION, Begleitmusik für Reisen. Es sind 30 Instrumentalstücke über den Moment des Aufbruchs, die nordostbrasilianische Viola, keltischen Folk-Rock, amerikanischen Roots Rock und Balkan-Blech durchqueren, jede Sprache steckt die nächste an.',
 }
+
+FROT = {'pt': ('Gênero', 'Andamento', 'Instrumentos', 'Voz', 'Bloco', 'Duração', 'Ano', 'Faixa instrumental'),
+        'en': ('Genre', 'Tempo', 'Instruments', 'Voice', 'Block', 'Length', 'Year', 'Instrumental track'),
+        'es': ('Género', 'Tempo', 'Instrumentos', 'Voz', 'Bloque', 'Duración', 'Año', 'Pista instrumental'),
+        'de': ('Genre', 'Tempo', 'Instrumente', 'Stimme', 'Block', 'Dauer', 'Jahr', 'Instrumentaltitel')}
+ATE = {'en': ' to ', 'es': ' a ', 'de': ' bis '}
+VOZ = {'en': 'instrumental, no lyrics', 'es': 'instrumental, sin letra', 'de': 'instrumental, ohne Text'}

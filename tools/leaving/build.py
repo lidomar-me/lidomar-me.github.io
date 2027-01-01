@@ -12,7 +12,7 @@ O áudio já está em audio/f/leaving-behind-NN.mp3 (256 kbps). Comando de ajust
 import json, os, re, shutil, subprocess, sys
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import trad
+import trad, ficha
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TX, IMG = open(sys.argv[1], encoding='utf-8').read(), sys.argv[2]
@@ -94,12 +94,20 @@ for a in D['albuns']:
     if a.get('coletanea') == 'motion' and a['status'] == 'em-breve' and m and 32 <= int(m.group(1)) <= 40:
         a['num'] = int(m.group(1)) + 9; a['rotulo'] = f"MOTION {a['num']}"
 
+# ficha em linhas curtas: Gênero · Andamento · Instrumentos · Voz · Bloco · Duração · Ano (+ "Faixa instrumental")
+def fichaTxt(n, lg):
+    d, gen, anda, inst, voz, bloco, ano = ficha.FICHA[n]
+    assert d == FX[n]['info'], n
+    assert bloco == FX[n]['bloco'].split(' · ', 1)[1], (n, bloco)
+    Rl = trad.FROT[lg]
+    if lg != 'pt': anda = anda.replace(' a ', trad.ATE[lg]); voz = trad.VOZ[lg]
+    return '\n'.join([f'{Rl[0]}: {gen}', f'{Rl[1]}: {anda}', f'{Rl[2]}: {inst}', f'{Rl[3]}: {voz}', f'{Rl[4]}: {bloco}', f"{Rl[5]}: {FX[n]['dur']}", f'{Rl[6]}: {ano}', Rl[7]])
 # páginas das faixas, sem Caderno da Obra
 R = trad.ROT['pt']
 D['cadernos'][BASE] = {'slug': SLUG, 'base': BASE, 'titulo': TITULO, 'sub': SUB, 'soFaixas': True,
     'atos': [[nome, '', list(range(a, b + 1))] for nome, a, b in BLOCOS], 'secoes': [], 'finais': [],
     'faixas': {str(n): {'titulo': FX[n]['titulo'], 'ato': FX[n]['bloco'], 'genero': FX[n]['genero'], 'dur': FX[n]['dur'], 'info': FX[n]['info'], 'tema': FX[n]['info'],
-                        'direcao': f"{R[2]}: {FX[n]['dur']}\n{R[3]}: 2026\n{R[4]}", 'letra': [],
+                        'direcao': fichaTxt(n, 'pt'), 'letra': [],
                         'img': f'img/faixas/{SLUG}/r{(n - 1) % 6 + 1}', 'alt': trad.ALT[RELOGIOS[(n - 1) % 6][1]][0], 'altFixo': True} for n in range(1, 31)},
     'rotulos': {'tema': 'Descritivo', 'direcao': 'Ficha'}, 'semLetra': 'Faixa instrumental.'}
 BIO_PT = ('MOTION: Leaving Behind é o primeiro álbum da coletânea MOTION, música de companhia para viagem. São 30 faixas instrumentais sobre o momento de partir, '
@@ -114,7 +122,7 @@ for i, lg in enumerate(L):
     for k, v in trad.GEN.items(): U[k] = v[i]
     for n in range(1, 31):
         U[FX[n]['info']] = trad.DESC[n][i]
-        U[f"{R[2]}: {FX[n]['dur']}\n{R[3]}: 2026\n{R[4]}"] = f"{Rl[2]}: {FX[n]['dur']}\n{Rl[3]}: 2026\n{Rl[4]}"
+        U[fichaTxt(n, 'pt')] = fichaTxt(n, lg)
     for k, v in trad.ALT.items(): U[v[0]] = v[i + 1]
 pj = os.path.join(RAIZ, 'tools', 'i18n-fx-extra.json'); J = json.load(open(pj, encoding='utf-8'))
 for lg in L:

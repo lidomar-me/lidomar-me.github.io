@@ -1499,3 +1499,10 @@ bdi[lang=he]{font-family:"Frank Ruhl Libre","Times New Roman",serif;font-weight:
 
 /* 28/12/2026: o Ler sem internet fica dentro dos livros, no começo dos capítulos (não no cartão) */
 .lit-off{display:none!important}
+/* (i) das faixas de MOTION: Leaving Behind (01/01/2027): imagem até ~40% da tela, descritivo em destaque,
+   ficha em linhas curtas; só o painel rola e o X fica fixo no topo */
+.info-dlg[data-so] .info-card{max-height:86vh;overscroll-behavior:contain}
+.info-dlg[data-so] .info-x{position:sticky;top:0;float:right;margin:-12px -10px 0 8px;z-index:2;background:var(--papel);border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.info-dlg[data-so] .info-img{width:auto;max-width:100%;max-height:40vh;margin:6px auto 14px}
+.info-dlg[data-so] .info-dest{font-size:17px;line-height:1.55;font-weight:600;margin:0 0 14px;white-space:normal}
+.info-dlg[data-so] #infoTxt{font-size:15px;line-height:1.6;color:var(--suave,inherit);margin-bottom:14px}
