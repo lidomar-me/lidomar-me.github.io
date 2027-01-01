@@ -137,3 +137,27 @@ BIO = {  # parágrafo da bio (pt do arquivo; en, es, de)
  'es': 'En Uruguay Campesino, Lidomar cruza la frontera y canta en español el campo uruguayo: cinco canciones de viaje y un año de estaciones, entre milongas, chamamé, vidalita y pericón. Es un álbum sobre lo que no se posee: la tierra, el tiempo y el viento.',
  'de': 'In Ländliches Uruguay (Uruguay Campesino) überquert Lidomar die Grenze und besingt auf Spanisch das Land Uruguays: fünf Reiselieder und ein Jahr voller Jahreszeiten, zwischen Milongas, Chamamé, Vidalita und Pericón. Es ist ein Album über das, was man nicht besitzen kann: die Erde, die Zeit und den Wind.',
 }
+
+# cenas das imagens das faixas (texto alternativo): pt, en, es, de
+CENA = {
+ 1: ('andarilhos de costas numa estrada de terra', 'wanderers seen from behind on a dirt road', 'caminantes de espaldas en un camino de tierra', 'Wanderer von hinten auf einem Feldweg'),
+ 2: ('cavaleiro a passo na beira de um rio, com garças', 'a rider walking his horse along a riverbank, with herons', 'jinete al paso a orillas de un río, con garzas', 'ein Reiter im Schritt am Flussufer, mit Reihern'),
+ 3: ('duas cadeiras de palha vazias e uma cuia de mate ao anoitecer', 'two empty straw chairs and a mate gourd at dusk', 'dos sillas de paja vacías y un mate al anochecer', 'zwei leere Strohstühle und ein Mate-Becher in der Abenddämmerung'),
+ 4: ('duas margens de um rio, com músicos em cada lado', 'two banks of a river, with musicians on each side', 'dos orillas de un río, con músicos a cada lado', 'zwei Ufer eines Flusses, mit Musikern auf jeder Seite'),
+ 5: ('rio sinuoso levando ramos e flores', 'a winding river carrying branches and flowers', 'río sinuoso que lleva ramas y flores', 'ein gewundener Fluss, der Zweige und Blumen trägt'),
+ 6: ('campina sob um sol enorme, rede vazia e cachorro dormindo', 'a meadow under a huge sun, an empty hammock and a sleeping dog', 'campo bajo un sol enorme, hamaca vacía y perro dormido', 'eine Wiese unter einer riesigen Sonne, eine leere Hängematte und ein schlafender Hund'),
+ 7: ('ombu imenso com um menino sentado nas raízes', 'a huge ombú with a boy sitting among its roots', 'ombú inmenso con un niño sentado en las raíces', 'ein riesiger Ombú mit einem Jungen, der zwischen den Wurzeln sitzt'),
+ 8: ('ninho de joão-de-barro e revoada de pássaros', 'an ovenbird nest and a flock of birds in flight', 'nido de hornero y bandada de pájaros', 'ein Töpfervogelnest und ein Vogelschwarm im Flug'),
+ 9: ('velho armazém de campanha com a porta aberta', 'an old country general store with its door open', 'viejo almacén de campaña con la puerta abierta', 'ein alter Landkramladen mit offener Tür'),
+ 10: ('rancho com uma longa coluna de fumaça', 'a ranch hut with a long column of smoke', 'rancho con una larga columna de humo', 'eine Hütte mit einer langen Rauchsäule'),
+ 11: ('homem idoso de chapéu e poncho, de costas, diante do campo arado', 'an old man in hat and poncho, seen from behind, facing a ploughed field', 'hombre mayor de sombrero y poncho, de espaldas, frente al campo arado', 'ein alter Mann mit Hut und Poncho, von hinten, vor einem gepflügten Feld'),
+ 12: ('mulher de costas numa coxilha, braço erguido, sol nascendo', 'a woman seen from behind on a rolling hill, arm raised, at sunrise', 'mujer de espaldas en una cuchilla, brazo en alto, al salir el sol', 'eine Frau von hinten auf einem Hügel, den Arm erhoben, bei Sonnenaufgang'),
+ 13: ('pessoa no meio de uma rua, com casas dos dois lados', 'a person in the middle of a street, with houses on both sides', 'persona en medio de una calle, con casas a ambos lados', 'eine Person mitten auf einer Straße, mit Häusern auf beiden Seiten'),
+ 14: ('cavalo solto galopando sob nuvens de tempestade', 'a loose horse galloping under storm clouds', 'caballo suelto galopando bajo nubes de tormenta', 'ein freies Pferd im Galopp unter Gewitterwolken'),
+ 15: ('lua cheia enorme e homem sentado com violão', 'a huge full moon and a man sitting with a guitar', 'luna llena enorme y hombre sentado con guitarra', 'ein riesiger Vollmond und ein Mann, der mit einer Gitarre sitzt'),
+ 16: ('campo arado e cerca que se desmancha', 'a ploughed field and a fence falling apart', 'campo arado y alambrado que se deshace', 'ein gepflügtes Feld und ein Zaun, der zerfällt'),
+ 17: ('rebanho de ovelhas numa coxilha verde', 'a flock of sheep on a green rolling hill', 'majada de ovejas en una cuchilla verde', 'eine Schafherde auf einem grünen Hügel'),
+ 18: ('galpão de tosquia e lã que vira nuvem', 'a shearing shed and wool turning into a cloud', 'galpón de esquila y lana que se vuelve nube', 'ein Scherschuppen und Wolle, die zur Wolke wird'),
+ 19: ('roda de casais dançando em volta da fogueira', 'a circle of couples dancing around a bonfire', 'rueda de parejas bailando alrededor del fogón', 'ein Kreis tanzender Paare um ein Lagerfeuer'),
+ 20: ('lençóis brancos no varal, sem ninguém', 'white sheets on a clothesline, with no one around', 'sábanas blancas en el tendedero, sin nadie', 'weiße Laken auf der Wäscheleine, niemand ist da'),
+}

@@ -332,7 +332,7 @@ async function diagOff(onde, t) {
   try {
     const url = t ? new URL(t.audio, location.href) : null, k = url ? url.origin + url.pathname : '';
     const naCache = k ? !!(await caches.match(k, { cacheName: 'lido-off' })) : false;
-    const w = !!(await caches.match(new URL('mp3s.js?v=202612311020', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
+    const w = !!(await caches.match(new URL('mp3s.js?v=202701011529', location.href).href, { ignoreSearch: true })), l = !!(await caches.match(new URL('vendor/lame.min.js', location.href).href, { ignoreSearch: true }));
     diag(onde, `id=${t && t.id} baixada=${t ? OFFS.has(t.id) : '-'} cache=${naCache} sw=${navigator.serviceWorker && navigator.serviceWorker.controller ? 'ativo' : 'nao'} cont=${CONT.on} mp3s=${w} lame=${l} online=${navigator.onLine} src=${(au.getAttribute('src') || '').slice(0, 60)} err=${au.error ? au.error.code : '-'}`);
   } catch (e) { diag(onde, 'falha no diagOff ' + e); }
 }
@@ -472,9 +472,9 @@ const ENC = { w: null, seq: 0, pend: new Map() };
 // guardada no aparelho) e o Worker nasce de um blob, já com a biblioteca dentro.
 async function criaEnc() {
   try {
-    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202612311020').then(r => { if (!r.ok) throw 0; return r.text(); })]);
+    const [a, b] = await Promise.all([fetch('vendor/lame.min.js').then(r => { if (!r.ok) throw 0; return r.text(); }), fetch('mp3s.js?v=202701011529').then(r => { if (!r.ok) throw 0; return r.text(); })]);
     return new Worker(URL.createObjectURL(new Blob([a + '\n' + b.replace(/importScripts\([^)]*\);?/, '')], { type: 'text/javascript' })));
-  } catch (e) { return new Worker('mp3s.js?v=202612311020'); }
+  } catch (e) { return new Worker('mp3s.js?v=202701011529'); }
 }
 function encoda(L, R, novo) {
   if (!ENC.p) ENC.p = criaEnc().then(w => { ENC.w = w; w.onmessage = e => { const f = ENC.pend.get(e.data.id); ENC.pend.delete(e.data.id); if (f) f(e.data.b); }; return w; });
@@ -1172,7 +1172,7 @@ function infoFaixa(t) {
   const link = b ? ['#' + b + (b === 'parabolas' ? '' : '-' + String(t.n).padStart(2, '0')), 'Ver no Caderno da Obra'] : [linkA(a), 'Ir para o ' + (a.single != null ? 'single' : 'álbum')];
   const tg = gm && gm.faixas && gm.faixas[t.n - 1];
   const link2 = tg ? [linkT(Object.assign({ a: gm }, tg)), (gm.lingua || 'pt') === 'en' ? 'Faixa gêmea em inglês' : 'Faixa gêmea em português', tg.title] : null;
-  mostraInfo(t.title, nomeA(a) + (a.single == null ? ' · faixa ' + t.n : ''), partes.join('\n\n'), link, link2, f && f.img ? [f.img, imgAlt(t, t.n)] : null);
+  mostraInfo(t.title, nomeA(a) + (a.single == null ? ' · faixa ' + t.n : ''), partes.join('\n\n'), link, link2, f && f.img ? [f.img, imgAlt(t, t.n, f)] : null);
 }
 const infoBtn = id => `<span class="info-btn" role="button" tabindex="0" data-info-t="${esc(id)}" aria-label="Sobre esta faixa">i</span>`;
 function abreInfo(el) {
@@ -2081,7 +2081,7 @@ function cxSecao(C, id) {
   let c = capCab(num, x.tit, x.sub || '');
   if (x.atos) c += C.atos.map(([nome, desc, ns]) => `<div class="cartao cx-ato"><h3>${esc(nome)}</h3><p>${esc(desc)}</p><ol>${ns.map(n => `<li><a href="#${C.base}-${nn(n)}" data-cx-id="${C.slug}:${n}"><b>${nn(n)}</b> ${esc(C.faixas[n].titulo)}</a> <small>${esc(C.faixas[n].dur)}</small></li>`).join('')}</ol></div>`).join('');
   c += cxBlocos(x.blocos);
-  if (x.galeria) c += `<div class="cx-galeria">${Object.keys(C.faixas).filter(k => C.faixas[k].img).map(k => { const b = C.faixas[k].img, alt = imgAlt(cxT(C, +k), +k); return `<a href="#${C.base}-${nn(+k)}" data-cx-id="${C.slug}:${k}"><img src="${esc(b)}-320.webp" width="320" height="320" alt="${esc(alt)}" loading="lazy"><span>${nn(+k)}</span></a>`; }).join('')}</div>`;
+  if (x.galeria) c += `<div class="cx-galeria">${Object.keys(C.faixas).filter(k => C.faixas[k].img).map(k => { const b = C.faixas[k].img, alt = imgAlt(cxT(C, +k), +k, C.faixas[k]); return `<a href="#${C.base}-${nn(+k)}" data-cx-id="${C.slug}:${k}"><img src="${esc(b)}-320.webp" width="320" height="320" alt="${esc(alt)}" loading="lazy"><span>${nn(+k)}</span></a>`; }).join('')}</div>`;
   if (x.creditos) c += `<div class="cartao"><h3>Créditos</h3><dl class="creditos">${x.creditos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${x.nota ? `<p class="cred-nota">${esc(x.nota)}</p>` : ''}</div>`;
   return cadShell(C.base + '-' + id, x.tit, `<article class="cap">${c}</article>`);
 }
@@ -2092,14 +2092,15 @@ function livroNoite(L) {
 }
 /* Imagem própria de cada faixa (Eras, 2ª edição do Caderno, 23/12/2026): quadrada, 320/720/1200 com srcset,
    largura e altura declaradas; toque abre em tela cheia. A letra hebraica já vem desenhada na imagem: nada por cima. */
-const imgAlt = (t, n) => { const tt = String(t ? trT(t.title) : '').replace(/^\d+\.\d\d /, '').replace(/\s*\u2068[^\u2069]*\u2069\s*$/, ''); return `${trS('Imagem da faixa')} 38.${nn(n)}, ${tt}`; };
+// com a cena descrita (f.alt, Uruguay Campesino): "nome da faixa: cena", no idioma da página; sem ela, o texto do Eras
+const imgAlt = (t, n, f) => { const tt = String(t ? trT(t.title) : '').replace(/^\d+\.\d\d /, '').replace(/\s*\u2068[^\u2069]*\u2069\s*$/, ''); return f && f.alt ? `${tt}: ${trF(f.alt)}` : `${trS('Imagem da faixa')} 38.${nn(n)}, ${tt}`; };
 const fxImg = (b, alt, cls, primeira) => `<button class="${cls}" type="button" data-tela-cheia="${esc(b)}-1200.webp" data-tela-alt="${esc(alt)}" aria-label="${esc(trS('Ver a imagem em tela cheia'))}"><img src="${esc(b)}-720.webp" srcset="${esc(b)}-320.webp 320w, ${esc(b)}-720.webp 720w, ${esc(b)}-1200.webp 1200w" sizes="(max-width:700px) 100vw, 640px" width="1200" height="1200" alt="${esc(alt)}" ${primeira ? 'fetchpriority="high"' : 'loading="lazy"'}></button>`;
 function cxFaixa(C, n) {
   const f = C.faixas[n], t = cxT(C, n), id = C.slug + ':' + n, A = BY[C.slug];
   const cont = {}; f.letra.forEach(v => { const k = v[0]; cont[k] = (cont[k] || 0) + 1; });
   const letra = f.letra.length ? f.letra.map(v => `<p class="estrofe ${cont[v[0]] > 1 ? 'refrao' : ''}">${v.map(esc).join('<br>')}</p>`).join('') : `<p class="estrofe"><em>${esc(C.semLetra || 'Faixa instrumental.')}</em></p>`;
   return cadShell(C.base + '-' + nn(n), nn(n) + ' · ' + f.titulo, `<article class="cap">
-   ${f.img ? fxImg(f.img, imgAlt(t, n), 'fx-img-topo', true) : ''}
+   ${f.img ? fxImg(f.img, imgAlt(t, n, f), 'fx-img-topo', true) : ''}
    <header class="fx-cab"><div>
      <span class="rot">Faixa</span><span class="cap-num">${nn(n)}</span>
      <h1>${esc(f.titulo)}</h1>
@@ -3394,7 +3395,7 @@ async function mp3LeveX(f, seg, aviso) {
   const buf = await f.arrayBuffer(), ctx = new OfflineAudioContext(2, 1, 44100), ab = await ctx.decodeAudioData(buf);
   const L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : null;
   return await new Promise((ok, falha) => {
-    const w = new Worker('mp3w.js?v=202612311020');
+    const w = new Worker('mp3w.js?v=202701011529');
     w.onmessage = e => { if (e.data.fim) { w.terminate(); ok(e.data.fim); } else if (aviso) aviso('Convertendo para 128 kbps… ' + Math.round(e.data.p * 100) + '%'); };
     w.onerror = er => { w.terminate(); falha(er); };
     w.postMessage({ L, R, rate: ab.sampleRate, kbps: 128 });
@@ -3681,7 +3682,7 @@ document.addEventListener('click', e => {
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
     // inclui o codificador do fluxo contínuo do iPhone (Worker): sem ele, as baixadas não tocam no modo avião
-    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202612311020' }).src.replace(/app\.js/, 'mp3s.js?v=202612311020'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
+    const urls = ['/', '/vendor/lame.min.js', ([...document.scripts].find(x => /app\.js/.test(x.src)) || { src: 'mp3s.js?v=202701011529' }).src.replace(/app\.js/, 'mp3s.js?v=202701011529'), ...[...document.querySelectorAll('script[src],link[rel=stylesheet][href],link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]')].map(x => x.src || x.href)]
       .filter(u => { try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; } });
     if (reg.active) reg.active.postMessage({ tipo: 'guardaApp', urls });
   }).catch(e => diag('sw', String(e && e.message || e)));

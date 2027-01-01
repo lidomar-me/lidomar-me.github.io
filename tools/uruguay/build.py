@@ -108,6 +108,9 @@ for n in range(1, 21):
     assert abs(sg - d) <= 2.5, (n, FX[n]['dur'], sg)
     fx.append({'n': n, 'title': f"39.{n:02d} {FX[n]['titulo']}", 'dur': FX[n]['dur'], 'desc': FX[n]['info'],
                'audio': au, 'seg': sg, 'of': 0, 'pv': sg, 'completa': True})
+    if os.path.exists(os.path.join(RAIZ, f'img/faixas/uruguay-{n:02d}-1200.webp')):   # imagem da faixa (padrão do Eras)
+        fx[-1].update({'imgBase': f'img/faixas/uruguay-{n:02d}', 'imgSz': [320, 720, 1200]})
+        C['faixas'][str(n)].update({'img': f'img/faixas/uruguay-{n:02d}', 'alt': trad.CENA[n][0]})
     vt = next((x for x in (velho or {}).get('faixas', []) if x['n'] == n), {})
     if vt.get('sync'): fx[-1]['sync'] = vt['sync']   # letra sincronizada (tools/letras/sincroniza.py) se mantém
 pdf_v = (velho or {}).get('cadPdf', 'cadernos/uruguay-campesino.pdf?v=1')
@@ -138,6 +141,8 @@ for n in range(1, 21):
         lin, anda, dire, voz = trad.F[n][lg]; R = trad.ROT[lg]
         UPD[lg]['s'][FX[n]['direcao']] = f'{R[1]}: {anda}\n{R[2]}: {dire}\n{R[3]}: {voz}'
         UPD[lg]['s'][FX[n]['genero']] = lin
+for n in trad.CENA:
+    for i, lg in enumerate(L): UPD[lg]['s'][trad.CENA[n][0]] = trad.CENA[n][i + 1]
 for lg, g in zip(L, ('Río de la Plata folk', 'Folk rioplatense', 'Folk vom Río de la Plata')): UPD[lg]['s']['Folk rioplatense'] = g
 pj = os.path.join(RAIZ, 'tools', 'i18n-fx-extra.json')
 J = json.load(open(pj, encoding='utf-8'))
