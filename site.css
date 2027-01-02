@@ -1506,3 +1506,6 @@ bdi[lang=he]{font-family:"Frank Ruhl Libre","Times New Roman",serif;font-weight:
 .info-dlg[data-so] .info-img{width:auto;max-width:100%;max-height:40vh;margin:6px auto 14px}
 .info-dlg[data-so] .info-dest{font-size:17px;line-height:1.55;font-weight:600;margin:0 0 14px;white-space:normal}
 .info-dlg[data-so] #infoTxt{font-size:15px;line-height:1.6;color:var(--suave,inherit);margin-bottom:14px}
+/* (i): imagem e descritivo escondidos de verdade quando a faixa não tem (o display:block da .info-img vencia o [hidden],
+   e a imagem de uma faixa aberta antes, do Eras por exemplo, aparecia quebrada no (i) de outro álbum) */
+.info-img[hidden],.info-dest[hidden]{display:none!important}
