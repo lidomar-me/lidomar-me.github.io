@@ -69,7 +69,8 @@ for n in range(1, 31):
     sg = round(float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout), 3)
     tot += sg; FX[n]['dur'] = mmss(sg)
     r = (n - 1) % 6 + 1
-    fx.append({'n': n, 'title': f"40.{n:02d} {FX[n]['titulo']}", 'dur': FX[n]['dur'], 'desc': FX[n]['info'], 'audio': au, 'seg': sg, 'of': 0, 'pv': sg,
+    # título sem o prefixo 40.NN: o número simples (1 a 30) já aparece na lista
+    fx.append({'n': n, 'title': FX[n]['titulo'], 'dur': FX[n]['dur'], 'desc': FX[n]['info'], 'audio': au, 'seg': sg, 'of': 0, 'pv': sg,
                'completa': True, 'imgBase': f'img/faixas/{SLUG}/r{r}', 'imgSz': [320, 720, 1200]})
     vt = next((x for x in antigo.get('faixas', []) if x.get('n') == n and antigo['slug'] == SLUG), {})
     if vt.get('sync'): fx[-1]['sync'] = vt['sync']
